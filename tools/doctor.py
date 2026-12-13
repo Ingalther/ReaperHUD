@@ -38,7 +38,7 @@ PARTS = ('resource', 'scripts', 'materials')  # where a HUD's files live; other 
 # files only a HUD ships: a folder or VPK that has one of these is a HUD (or a HUD mod) and mixes with this one
 HUD_MARKERS = {'scripts/hudlayout.res', 'resource/clientscheme.res', 'resource/ui/mainmenuoverride.res',
                'resource/ui/hudplayerhealth.res', 'scripts/hudanimations_manifest.txt'}
-TF2_EXES = ('tf_win64.exe', 'tf.exe', 'hl2.exe')
+TF2_EXES = ('tf_linux64', 'hl2_linux', 'tf_win64.exe', 'tf.exe', 'hl2.exe')
 
 lines = []  # the report
 
@@ -156,7 +156,18 @@ def move_out(path):
 
 def tf2_running():
     if os.name != 'nt':
-        return []
+        found = []
+        if os.path.isdir('/proc'):
+            for pid in os.listdir('/proc'):
+                if not pid.isdigit():
+                    continue
+                try:
+                    comm = open(f'/proc/{pid}/comm', encoding='utf-8', errors='replace').read().strip()
+                except OSError:
+                    continue
+                if comm in ('tf_linux64', 'hl2_linux') and comm not in found:
+                    found.append(comm)
+        return found
     try:
         out = subprocess.run(['tasklist', '/FO', 'CSV', '/NH'], capture_output=True, text=True, errors='replace',
                              timeout=20).stdout.lower()
@@ -166,7 +177,7 @@ def tf2_running():
 
 
 def steam_root():
-    """Steam's own folder (where userdata is): from the registry on Windows, else four levels up from tf."""
+    """Steam's own folder (where userdata is): from the registry on Windows, Linux Steam roots, else four levels up from tf."""
     if os.name == 'nt':
         try:
             import winreg
@@ -176,6 +187,10 @@ def steam_root():
                 return path
         except OSError:
             pass
+    else:
+        for root in vpk._linux_steam_roots():
+            if os.path.isdir(os.path.join(root, 'userdata')):
+                return root
     guess = os.path.normpath(os.path.join(TF, '..', '..', '..', '..'))
     return guess if os.path.isdir(os.path.join(guess, 'userdata')) else None
 

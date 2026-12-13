@@ -1,5 +1,5 @@
 // The Reaper HUD - made by Ingalther. Licence: CC BY-NC-SA 4.0 (credit required, no selling).
-#base "CollectionCraftingDialog_Base.res"
+#base "collectioncraftingdialog_base.res"
 "Resource/UI/econ/StrangeCountTransferDialog.res"
 {
 	"CollectionCraftingPanel"

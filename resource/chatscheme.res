@@ -810,5 +810,40 @@
 		"14"		"resource/linux_fonts/LiberationSans-Regular.ttf"
 		"15"		"resource/linux_fonts/LiberationSans-Bold.ttf"
 		"16"		"resource/linux_fonts/LiberationMono-Regular.ttf"
+		"17"
+		{
+			"font"		"resource/fonts/rajdhani-bold.ttf"
+			"name"		"Rajdhani"
+		}
+		"18"
+		{
+			"font"		"resource/fonts/rajdhani-semibold.ttf"
+			"name"		"Rajdhani SemiBold"
+		}
+		"19"
+		{
+			"font"		"resource/fonts/sharetechmono-regular.ttf"
+			"name"		"Share Tech Mono"
+		}
+		"20"
+		{
+			"font"		"resource/fonts/tektur-semibold.ttf"
+			"name"		"Tektur SemiBold"
+		}
+		"21"
+		{
+			"font"		"resource/fonts/barlowsemicondensed-regular.ttf"
+			"name"		"Barlow Semi Condensed"
+		}
+		"22"
+		{
+			"font"		"resource/fonts/barlowsemicondensed-semibold.ttf"
+			"name"		"Barlow Semi Condensed SemiBold"
+		}
+		"23"
+		{
+			"font"		"resource/fonts/barlowsemicondensed-bold.ttf"
+			"name"		"Barlow Semi Condensed"
+		}
 	}
 }

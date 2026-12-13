@@ -1,5 +1,5 @@
 // The Reaper HUD - made by Ingalther. Licence: CC BY-NC-SA 4.0 (credit required, no selling).
-#base "..\QuestItemTrackerPanel_InGame_Base.res"
+#base "../questitemtrackerpanel_ingame_base.res"
 "Resource/UI/HudAchievementTrackerItem.res"
 {
 	"ItemTrackerPanel"

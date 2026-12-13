@@ -135,8 +135,17 @@ def retint(val):
 
 
 # ------------------------------------------------------------------ fonts
-# shipped with the HUD (resource/fonts, SIL OFL): the game loads them through CustomFontFiles
-SHIPPED_FONTS = ('Rajdhani-Bold.ttf', 'Rajdhani-SemiBold.ttf', 'ShareTechMono-Regular.ttf', 'Tektur-SemiBold.ttf')
+# shipped with the HUD (resource/fonts, SIL OFL): loaded through CustomFontFiles using the block form
+# {"font" "..." "name" "..."} with lowercase paths so both Windows GDI and Linux Fontconfig/FreeType resolve them.
+SHIPPED_FONTS = (
+    ('Rajdhani-Bold.ttf', 'Rajdhani'),
+    ('Rajdhani-SemiBold.ttf', 'Rajdhani SemiBold'),
+    ('ShareTechMono-Regular.ttf', 'Share Tech Mono'),
+    ('Tektur-SemiBold.ttf', 'Tektur SemiBold'),
+    ('BarlowSemiCondensed-Regular.ttf', 'Barlow Semi Condensed'),
+    ('BarlowSemiCondensed-SemiBold.ttf', 'Barlow Semi Condensed SemiBold'),
+    ('BarlowSemiCondensed-Bold.ttf', 'Barlow Semi Condensed'),
+)
 # the in-game text face: chat, kill feed, the scoreboard, voice menu, target ID. Tektur (shipped, SIL OFL; a static
 # 600 weight cut of the variable font, family "Tektur SemiBold"): cut corners, more cyberpunk than Bahnschrift,
 # and it has Cyrillic, so Russian names do not come out as boxes
@@ -297,6 +306,7 @@ def retint_scheme(src_text):
     base = kv.find(scheme, 'BaseSettings')
     if base is not None:
         kv.setmany(base, **{'Tooltip.TextColor': '236 232 232 255', 'Tooltip.BgColor': '12 12 14 240'})
+    normalize_base(root)
     return kv.dump(root) + '\n'
 
 
@@ -338,7 +348,62 @@ def build_chatscheme(src_text, client_text):
     borders = kv.find(scheme, 'Borders')
     kv.remove(borders, 'RK_ChatWell')
     borders.append(['RK_ChatWell', scalable_border('chat_well', 0, 0), None])
+    files = kv.find(scheme, 'CustomFontFiles')
+    if files is None:
+        files = []
+        scheme.append(['CustomFontFiles', files, None])
+    append_custom_fonts(files)
     return kv.dump(root) + '\n'
+
+
+def append_custom_fonts(files):
+    """Append shipped TTFs using the block format {"font" "..." "name" "..."} required by Linux TF2."""
+    nums = [int(e[0]) for e in files if e[0].isdigit()]
+    next_id = max(nums + [0]) + 1
+    for i, (src_fn, fam) in enumerate(SHIPPED_FONTS):
+        blk = [['font', 'resource/fonts/' + src_fn.lower(), None], ['name', fam, None]]
+        files.append([str(next_id + i), blk, None])
+
+
+def add_linux_font_fallbacks(fonts):
+    """Keep Windows Bahnschrift untouched ([$WINDOWS]) while pairing it with shipped Barlow Semi Condensed ([$LINUX])."""
+    for fnt in fonts:
+        if not isinstance(fnt[1], list):
+            continue
+        for sub in fnt[1]:
+            if not isinstance(sub[1], list):
+                continue
+            entries = sub[1]
+            weight = 400
+            for e in entries:
+                if e[0].lower() == 'weight' and not isinstance(e[1], list):
+                    try:
+                        weight = int(e[1])
+                    except ValueError:
+                        pass
+            new_entries = []
+            for e in entries:
+                if e[0].lower() == 'name' and not isinstance(e[1], list) and e[2] is None:
+                    low = e[1].lower()
+                    if low == 'bahnschrift semicondensed':
+                        linux_fam = 'Barlow Semi Condensed' if weight <= 400 else 'Barlow Semi Condensed SemiBold'
+                        new_entries.append([e[0], e[1], '[$WINDOWS]'])
+                        new_entries.append([e[0], linux_fam, '[$LINUX]'])
+                        continue
+                    if low == 'bahnschrift semibold condensed':
+                        new_entries.append([e[0], e[1], '[$WINDOWS]'])
+                        new_entries.append([e[0], 'Barlow Semi Condensed', '[$LINUX]'])
+                        continue
+                elif e[0].lower() == 'weight' and not isinstance(e[1], list) and e[2] is None:
+                    # Ensure Barlow Semi Condensed Bold (700) is selected on Linux where Windows used SemiBold Condensed (600)
+                    has_sb_cond = any(x[0].lower() == 'name' and not isinstance(x[1], list)
+                                      and x[1].lower() == 'bahnschrift semibold condensed' for x in entries)
+                    if has_sb_cond and str(e[1]) == '600':
+                        new_entries.append([e[0], '600', '[$WINDOWS]'])
+                        new_entries.append([e[0], '700', '[$LINUX]'])
+                        continue
+                new_entries.append(e)
+            sub[1] = new_entries
 
 
 def build_scheme(src_text):
@@ -406,10 +471,9 @@ def build_scheme(src_text):
     for name, blk in {**RK_FONTS, **ingame.FONTS, **menu.FONTS, **loadout.FONTS, **extras.FONTS}.items():
         kv.remove(fonts, name)
         fonts.append([name, blk, None])
+    add_linux_font_fallbacks(fonts)
     files = kv.find(scheme, 'CustomFontFiles')
-    nums = [int(e[0]) for e in files if e[0].isdigit()]
-    for i, f in enumerate(SHIPPED_FONTS):
-        files.append([str(max(nums + [0]) + 1 + i), 'resource/fonts/' + f, None])
+    append_custom_fonts(files)
 
     borders = kv.find(scheme, 'Borders')
     changed = 0
@@ -1708,6 +1772,7 @@ def main():
                 changed = True
             if changed:
                 unpin(root)
+                normalize_base(root)
                 write(os.path.join(OUT, rel), kv.dump(root) + '\n')
                 shipped += 1
     print(f'  res files shipped: {shipped}')
@@ -1723,8 +1788,9 @@ def main():
         write(os.path.join(OUT, 'resource/sourcescheme.res'),
               retint_scheme(open(ss, encoding='utf-8', errors='replace').read()))
     os.makedirs(os.path.join(OUT, 'resource', 'fonts'), exist_ok=True)
-    for f in SHIPPED_FONTS + ('OFL.txt',):
-        shutil.copy(os.path.join(HERE, 'fonts', f), os.path.join(OUT, 'resource', 'fonts', f))
+    for src_fn, _ in SHIPPED_FONTS:
+        shutil.copy(os.path.join(HERE, 'fonts', src_fn), os.path.join(OUT, 'resource', 'fonts', src_fn.lower()))
+    shutil.copy(os.path.join(HERE, 'fonts', 'OFL.txt'), os.path.join(OUT, 'resource', 'fonts', 'ofl.txt'))
     write(os.path.join(OUT, 'resource/ui/chatfilters.res'), ingame.chat_filters())
     write(os.path.join(OUT, 'scripts/hudanimations_rk.txt'), ANIMS + blackwall.ANIMS + ingame.CHAT_ANIMS + ANIMS_HITMARKER + ANIMS_MENU)
     write(os.path.join(OUT, 'scripts/hudanimations_manifest.txt'),
@@ -1806,8 +1872,17 @@ def remove_other_copies(keep):
             print('removed another copy of the HUD (two copies mix their files) ->', p)
 
 
+def normalize_base(node):
+    """Lowercase #base include paths and convert backslashes for Linux case-sensitive filesystems."""
+    for ent in node:
+        if ent[0].lower() == '#base' and isinstance(ent[1], str):
+            ent[1] = ent[1].replace('\\', '/').lower()
+
+
 def set_desktop_icon(ico):
-    """Point the Steam desktop shortcut at the HUD's icon (original line kept as a comment)."""
+    """Point the Steam desktop shortcut at the HUD's icon (Windows only)."""
+    if os.name != 'nt':
+        return
     url = os.path.join(os.path.expanduser('~'), 'Desktop', 'Team Fortress 2.url')
     if not os.path.exists(url):
         return

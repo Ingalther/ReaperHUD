@@ -1,10 +1,26 @@
 __pycache__/
 *.pyc
+tools/.venv/
+*.sound.cache
+# update.bat's install check (tools/doctor.py) writes this next to it
 rk_report.txt
-rk_killsound.txt
-rk_crosshair.txt
-rk_crosshair_pick.txt
+# the build links music/menu.mp3 under the game's own menu music names (tools/build.py menu_music); the loadout
+# page's button sounds (tools/loadout.py sounds) are the HUD's own and stay
 sound/*
 !sound/ui/
 sound/ui/*
 !sound/ui/rk/
+# the kill sound picked in HUD Settings, kept by the build (tools/blackwall.py killsound_choice)
+rk_killsound.txt
+# the player own crosshair, kept by the build (tools/extras.py crosshair_own)
+rk_crosshair.txt
+# the HUD crosshair picked in HUD Settings, kept by the build (tools/extras.py crosshair_pick)
+rk_crosshair_pick.txt
+# the Discord bot's token, virtualenv and case database on the VDS
+discord/bot/.env
+discord/bot/venv/
+discord/bot/modbot.db
+__pycache__/
+*.pyc
+tools/.venv/
+*.sound.cache

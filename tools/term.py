@@ -32,8 +32,9 @@ class _Coloured:
 
 
 def colours():
-    if os.name != 'nt' or not sys.stdout.isatty():
+    if not sys.stdout.isatty() or os.environ.get('NO_COLOR'):
         return
-    os.system('')   # Windows 10+: turns the console's colour codes on
+    if os.name == 'nt':
+        os.system('')   # Windows 10+: turns the console's colour codes on
     sys.stdout = _Coloured(sys.stdout)
     sys.stderr = _Coloured(sys.stderr)

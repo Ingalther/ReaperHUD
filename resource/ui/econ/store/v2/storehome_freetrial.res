@@ -1,5 +1,5 @@
 // The Reaper HUD - made by Ingalther. Licence: CC BY-NC-SA 4.0 (credit required, no selling).
-#base "StoreHome_Base.res"
+#base "storehome_base.res"
 "Resource/UI/StoreHome_FreeTrial.res"
 {
 	"Callout"

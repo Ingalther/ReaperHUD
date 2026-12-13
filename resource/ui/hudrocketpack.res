@@ -1,5 +1,5 @@
 // The Reaper HUD - made by Ingalther. Licence: CC BY-NC-SA 4.0 (credit required, no selling).
-#base "HudItemEffectMeter.res"
+#base "huditemeffectmeter.res"
 "Resource/UI/HudRocketPack.res"
 {
 	"HudItemEffectMeter"
