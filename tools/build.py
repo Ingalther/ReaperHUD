@@ -1773,6 +1773,7 @@ def main():
             if changed:
                 unpin(root)
                 normalize_base(root)
+                silence_other_health_warnings(root, rel)
                 write(os.path.join(OUT, rel), kv.dump(root) + '\n')
                 shipped += 1
     print(f'  res files shipped: {shipped}')
@@ -1877,6 +1878,21 @@ def normalize_base(node):
     for ent in node:
         if ent[0].lower() == '#base' and isinstance(ent[1], str):
             ent[1] = ent[1].replace('\\', '/').lower()
+
+
+def silence_other_health_warnings(root, rel):
+    """Prevent non-player health panels (spectator, target ID, killcam, disguise, match status) from firing
+    HudHealthDyingPulse and playing the player's low-HP Blackwall sound when viewing a low-HP teammate."""
+    if rel == 'resource/ui/hudplayerhealth.res':
+        return
+    for ent in kv.walk(root):
+        if not isinstance(ent[1], list):
+            continue
+        blk = ent[1]
+        ctrl = (kv.get(blk, 'ControlName') or '').lower()
+        fld = (kv.get(blk, 'fieldName') or '').lower()
+        if kv.get(blk, 'HealthDeathWarning') is not None or ctrl == 'ctfspectatorguihealth' or fld == 'spectatorguihealth':
+            kv.set(blk, 'HealthDeathWarning', '0.0')
 
 
 def set_desktop_icon(ico):

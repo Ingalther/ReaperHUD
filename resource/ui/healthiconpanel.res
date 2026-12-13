@@ -28,5 +28,6 @@
 		"TFFont"		"HudFontSmall"
 		"TextColor"		"HudOffWhite"
 		"autoResize"		"1"
+		"HealthDeathWarning"		"0.0"
 	}
 }

@@ -97,7 +97,7 @@
 		"visible"		"1"
 		"enabled"		"1"
 		"HealthBonusPosAdj"		"10"
-		"HealthDeathWarning"		"0.49"
+		"HealthDeathWarning"		"0.0"
 		"TFFont"		"HudFontSmall"
 		"HealthDeathWarningColor"		"HUDDeathWarning"
 		"TextColor"		"HudOffWhite"
