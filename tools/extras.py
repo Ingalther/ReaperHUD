@@ -134,7 +134,7 @@ def crosshair(draw):
 XH_CARD = 40                # HUD Settings: a crosshair's card, square, units
 
 
-def crosshair_card(img, hover=False, label=None):
+def crosshair_card(img, hover=False, label=None, band=True):
     """Its card in HUD Settings: black glass with the crosshair at 2.5 times its size in the middle; under the pointer
     a crimson wash and a crimson frame, and on the HUD's own crosshairs a red band across its foot: CLOSE TF2 / RUN
     UPDATE.BAT (they show only after that). label: text instead of a crosshair (DEFAULT)."""
@@ -159,12 +159,12 @@ def crosshair_card(img, hover=False, label=None):
         t = Tex(im.width, im.height, ss=2)
         t.text(im.width / 2, im.height / 2, label, ('raj7', im.height * 0.28), c(WHITE if hover else GREY), 'mm')
         im.alpha_composite(t.result())
-    if hover and img is not None:
+    if hover and band and img is not None:
         W_, H_ = im.width, im.height
         t = Tex(W_, H_, ss=2)
-        t.rect(0, H_ * 0.62, W_, H_, c((150, 10, 24), 245))
-        t.text(W_ / 2, H_ * 0.725, 'CLOSE TF2', ('raj7', H_ * 0.135), c(WHITE), 'mm')
-        t.text(W_ / 2, H_ * 0.885, 'RUN UPDATE.BAT', ('raj7', H_ * 0.118), c(WHITE), 'mm')
+        t.rect(0, H_ * 0.50, W_, H_, c((150, 10, 24), 245))
+        for i, line in enumerate(('PICK IT, THEN', 'CLOSE TF2 AND', 'RUN UPDATE.BAT')):
+            t.text(W_ / 2, H_ * (0.585 + i * 0.145), line, ('raj7', H_ * 0.118), c(WHITE), 'mm')
         band = t.result()
         mask = Image.new('L', (W_, H_), 0)                # inside the card's cut corner
         k = W_ / w
@@ -183,6 +183,7 @@ def crosshairs(root, out):
         out.thumb(f'xhair_{name}', img, mips=True)
         out.thumb(f'xh_{name}', crosshair_card(img), mips=False)
         out.thumb(f'xh_{name}_h', crosshair_card(img, hover=True), mips=False)
+        out.thumb(f'xh_{name}_s', crosshair_card(img, hover=True, band=False), mips=False)
     out.thumb('xh_default', crosshair_card(None, label='TF2'), mips=False)
     out.thumb('xh_default_h', crosshair_card(None, hover=True, label='TF2'), mips=False)
     for n, lbl in (('mine', 'MINE'), ('save', 'SAVE')):
@@ -262,6 +263,7 @@ XH_PICK_MARK = 'rk_xhairpick_'
 XH_SIZE = 28                # the drawn crosshair, units (M)
 XH_SIZES = {'s': 20, 'm': 28, 'l': 40}   # HUD Settings' SIZE
 _pick = []
+_raw = []
 
 
 def crosshair_pick(root, tf):
@@ -287,9 +289,16 @@ def crosshair_pick(root, tf):
                 pass
     elif os.path.isfile(store):
         pick = open(store, encoding='utf-8').read().strip().lower()
+    _raw.append(pick)
     pick = pick if pick in [n for n, _, _ in CROSSHAIRS] else None
     _pick.append(pick)
     return pick
+
+
+def crosshair_choice():
+    """What the last pick was: a HUD crosshair's name, 'default', 'mine' (or the older 'off'), or None; after
+    crosshair_pick."""
+    return _raw[0] if _raw else None
 
 
 def crosshair_panel(root, pick):
@@ -314,8 +323,8 @@ def crosshair_section(motd, y, add, label_block, card_button, block, red, grey, 
     """HUD Settings' CROSSHAIR row: a card per crosshair and DEFAULT, their names under them, a note on the right."""
     add(motd, 'RK_PopupSection4', label_block('RK_PopupSection4', 22, y, 300, 12, 'CROSSHAIR', 'RK_Mono', red))
     cards = [(n, lbl, f'engine exec rk_crosshair_hud; host_writeconfig {XH_PICK_MARK}{n}') for n, lbl, _ in CROSSHAIRS]
-    cards.append(('default', 'DEFAULT', f'engine exec rk_crosshair_default; host_writeconfig {XH_PICK_MARK}off'))
-    cards.append(('mine', 'MINE', f'engine exec rk_crosshair_mine; host_writeconfig {XH_PICK_MARK}off'))
+    cards.append(('default', 'DEFAULT', f'engine exec rk_crosshair_default; host_writeconfig {XH_PICK_MARK}default'))
+    cards.append(('mine', 'MINE', f'engine exec rk_crosshair_mine; host_writeconfig {XH_PICK_MARK}mine'))
     cards.append(('save', 'SAVE MINE', 'engine host_writeconfig rk_crosshair_save'))
     for i, (n, lbl, command) in enumerate(cards):
         name = f'RK_Xh_{n}'

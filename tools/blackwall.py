@@ -414,8 +414,19 @@ CHOICE = 'rk_killsound.txt'
 MARK = 'rk_killsound_'
 
 
+_ks = []
+
+
 def killsound_choice(root, tf):
-    """The pick: from the newest mark HUD Settings wrote (then the marks go), else the one kept from before."""
+    """The pick: from the newest mark HUD Settings wrote (then the marks go), else the one kept from before. Read
+    once a build (HUD Settings marks the pick in red too)."""
+    if _ks:
+        return _ks[0]
+    _ks.append(_killsound_choice(root, tf))
+    return _ks[0]
+
+
+def _killsound_choice(root, tf):
     store = os.path.join(root, CHOICE)
     cfg = os.path.join(tf, 'cfg') if tf else None
     marks = []
@@ -547,7 +558,7 @@ def killsound_section(motd, y, add, label_block, card_button, block, red, grey, 
             'host_writeconfig ' + MARK)
     cards = [(n, lbl, pick + n, f'ui/rk/{n}.wav') for n, lbl, *_ in KILLSOUNDS]
     cards += [('tf2', 'TF2', pick + 'tf2', 'UI/buttonclick.wav'),
-              ('off', 'OFF', 'engine tf_dingalingaling_lasthit 0', 'UI/buttonclick.wav')]
+              ('off', 'OFF', 'engine tf_dingalingaling_lasthit 0; host_writeconfig ' + MARK + 'off', 'UI/buttonclick.wav')]
     for i, (n, lbl, command, snd) in enumerate(cards):
         name = f'RK_Ks_{n}'
         x = 22 + i * (KS_CARD + 8)

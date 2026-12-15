@@ -179,12 +179,46 @@ def hud_settings_popup(motd):
     for i, value in enumerate(('s', 'm', 'l')):
         popup_button(motd, f'RK_XhSize_{value}', nx + 32 + i * 40, 311, value.upper(), picks.command('xhsize', value),
                      w=36, h=14)
+    mark_picks(motd)
     kx = 22 + (len(blackwall.KILLSOUNDS) + 2) * (blackwall.KS_CARD + 8) + 6
     add(motd, 'RK_PopupDeathLabel', label_block('RK_PopupDeathLabel', kx, 390, 80, 14, 'DEATH SCREEN', 'RK_Small',
                                                 RED))
     for i, (value, text) in enumerate((('off', 'OFF'), ('on', 'FLATLINE'))):
         popup_button(motd, f'RK_Flat_{value}', kx + 82 + i * 64, 389, text, picks.command('flatline', value), w=60,
                      h=14)
+    selected(motd, f"RK_Flat_{picks.get('flatline')}")
+
+
+def selected(motd, name):
+    """A popup button drawn as picked: crimson, dark lettering."""
+    blk = kv.find(motd, name)
+    if blk is not None:
+        kv.setmany(blk, defaultBgColor_override=RED, defaultFgColor_override='7 7 9 255')
+
+
+def mark_picks(motd):
+    """What update.bat applied, in red, so the player sees what is on (a click shows only after update.bat: a
+    menu cannot read a setting). The cards' resting pictures turn to their crimson ones, the buttons crimson."""
+    import picks
+    import extras
+    import blackwall
+    selected(motd, f"RK_Dist_{picks.get('spread')}")
+    selected(motd, f"RK_XhSize_{picks.get('xhsize')}")
+    xh = extras.crosshair_choice()
+    if xh in [n for n, _, _ in extras.CROSSHAIRS]:
+        card, img = f'RK_Card_RK_Xh_{xh}', f'xh_{xh}_s'
+    elif xh in ('default', 'mine'):
+        card, img = f'RK_Card_RK_Xh_{xh}', f'xh_{xh}_h'
+    else:
+        card = img = None
+    ks = blackwall.killsound_choice(None, None) if blackwall._ks else None
+    cards = [(card, img)] if card else []
+    if ks:
+        cards.append((f'RK_Card_RK_Ks_{ks}', f'ksc_{ks}_h'))
+    for card, img in cards:
+        blk = kv.find(motd, card)
+        if blk is not None:
+            kv.set(blk, 'image', T + img)
 
 
 def popup_button(motd, name, x, y, text, command, w=92, h=18):
