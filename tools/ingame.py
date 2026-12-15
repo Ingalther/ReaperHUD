@@ -420,10 +420,13 @@ CENTRE_LINE = 396
 HEALTH_DY = round(CENTRE_LINE - (CARD[1] + CARD[3] / 2))
 AMMO_DY = round(CENTRE_LINE - (AMMO[1] + AMMO[3] / 2))
 # HUD Settings' DISTANCE (picks.py, through update.bat) moves the CENTRED cards: CLOSE (INNER 160, the default), WIDE
-# (200), or CORNERS, the cards back in the bottom corners at the preview's boxes (left / right anchored, feet on its
-# bottom line), the item strips over the ammo card at the screen's edge. MINMODE is not changed by it.
-SPREADS = {'close': 160, 'wide': 200}
+# (195), or CORNERS, the cards at the screen's sides (CORNER_EDGE, left / right anchored) at the preview's height (feet on
+# its bottom line, clear of a Spy's disguise card under the health card), the item strips over the ammo card. On 16:9
+# the three are about 35 units apart. MINMODE is not changed by it.
+SPREADS = {'close': 160, 'wide': 195}
 CORNERS = False
+CORNER_EDGE = 8                               # CORNERS: the cards this far from the screen's sides
+CORNER_PULL = CARD[0] - CORNER_EDGE           # how far out of the preview's boxes (25 from the edge) they move
 
 
 def set_spread(mode):
@@ -1019,6 +1022,10 @@ def centred(x):
     """A corner-layout x -> the CENTRED layout's: the health card's family (left-anchored numbers) moves so the card ends
     INNER left of the centre, the ammo card's family ('rN', from the right edge) so the card starts INNER right of it."""
     if CORNERS:
+        if isinstance(x, int):
+            return x - CORNER_PULL
+        if x.startswith('r'):
+            return 'r%d' % (int(x[1:]) - CORNER_PULL)
         return x
     if isinstance(x, int):
         return 'c%d' % (x - CARD[0] - INNER - CARD[2])
@@ -1260,7 +1267,7 @@ def strip_box(row=0, alt=False):
     if alt:  # MINMODE: under the ammo plate, more rows going down
         return 'c%d' % minmode.A_X, minmode.METER_Y + row * STRIP_STEP, w, h
     if CORNERS:  # over the ammo card, at the screen's edge
-        return 'r%d' % x, y - row * STRIP_STEP, w, h
+        return 'r%d' % (x - CORNER_PULL), y - row * STRIP_STEP, w, h
     return 'c%d' % INNER, y + AMMO_DY - row * STRIP_STEP, w, h
 
 
