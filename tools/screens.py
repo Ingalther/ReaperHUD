@@ -168,7 +168,14 @@ def hud_settings_popup(motd):
     for i, (value, title) in enumerate(DISTANCES):
         preview_card(motd, f'RK_Dist_{value}', f'dist_{value}', 22 + i * 152, 366, 144, 81, title,
                      picks.command('spread', value))
-    note(motd, 'RK_PopupNote1', 466, 'Pick one, close TF2 and run update.bat. MINMODE follows it too.')
+    note(motd, 'RK_PopupNote1', 466, 'Pick one, close TF2 and run update.bat. MINMODE follows the distance.',
+         w=330)
+    # CARD SIZE: the health and ammo cards smaller or larger (cardsize.py; MINMODE keeps its size)
+    add(motd, 'RK_PopupCardSizeLabel', label_block('RK_PopupCardSizeLabel', 410, 465, 70, 14, 'CARD SIZE',
+                                                   'RK_Small', RED))
+    for i, value in enumerate(('s', 'm', 'l')):
+        popup_button(motd, f'RK_CardSize_{value}', 480 + i * 46, 464, value.upper(),
+                     picks.command('cardsize', value), w=40, h=14)
     # CROSSHAIR: the HUD's own crosshairs (extras.py) and their size
     divider(motd, 'RK_PopupDivider2', XH_Y - 6)
     import extras
@@ -266,6 +273,7 @@ def mark_picks(motd):
     import extras
     import blackwall
     selected(motd, f"RK_XhSize_{picks.get('xhsize')}")
+    selected(motd, f"RK_CardSize_{picks.get('cardsize')}")
     cards = [(f"RK_Card_RK_Dist_{picks.get('spread')}", f"dist_{picks.get('spread')}_h"),
              ('RK_Card_RK_Death_' + ('flatline' if picks.get('flatline') == 'on' else 'off'),
               'death_' + ('flatline' if picks.get('flatline') == 'on' else 'off') + '_h')]

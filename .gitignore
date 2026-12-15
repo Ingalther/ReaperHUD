@@ -28,3 +28,4 @@ __pycache__/
 *.pyc
 tools/.venv/
 *.sound.cache
+rk_cardsize.txt

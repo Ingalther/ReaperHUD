@@ -1,0 +1,230 @@
+"""HUD Settings' CARD SIZE (S / M / L): the health and ammo cards smaller or larger, picked like the other update.bat
+settings (picks.py). The cards are laid out at M everywhere else; this runs over the built files at the end of the
+build and scales them as a whole: every part of the health card about its outer bottom corner (the one away from the
+crosshair), the ammo card the same on its side, their fonts with them. The strips over the ammo card (item meters,
+the engineer's metal) keep their size and move with the card's top edge. MINMODE is left as it is: its _minmode
+keys are written out first wherever a key changes, so it keeps the values it had."""
+import os
+import re
+
+import kv
+import picks
+
+SIZES = {'s': 0.85, 'm': 1.0, 'l': 1.2}
+UW = 480 * 16 / 9        # a reference width to place 'c' / 'r' values (the groups never mix them, so it cancels out)
+NUM = re.compile(r'^([cCrR]?)(-?\d+(?:\.\d+)?)$')
+KEYS = ('xpos', 'ypos', 'wide', 'tall')
+HEALTH_FILES = ('resource/ui/hudplayerhealth.res', 'resource/ui/hudplayerclass.res',
+                'resource/ui/huditemeffectmeter_killstreak.res')
+SUFFIX = '_Z'
+LOW_HEALTH_SCREEN = ('RK_BWBlock', 'RK_BWStrip', 'RK_BWVig', 'RK_BWCode')   # the near-death screen's parts
+
+
+def scale():
+    return SIZES.get(picks.get('cardsize'), 1.0)
+
+
+def to_abs(v, axis):
+    m = NUM.match(str(v).strip())
+    if not m:
+        return None
+    p, n = m.group(1).lower(), float(m.group(2))
+    full = UW if axis == 'x' else 480
+    return (full / 2 + n) if p == 'c' else (full - n) if p == 'r' else n
+
+
+def from_abs(a, like, axis):
+    p = NUM.match(str(like).strip()).group(1).lower()
+    full = UW if axis == 'x' else 480
+    n = (a - full / 2) if p == 'c' else (full - a) if p == 'r' else a
+    n = round(n)
+    return f'{p}{n}' if p else str(n)
+
+
+def num(v):
+    m = NUM.match(str(v).strip())
+    return float(m.group(2)) if m and not m.group(1) else None
+
+
+def keep_minmode(blk, key):
+    """Before a key changes, MINMODE gets the old value as its own (the game falls back to the plain key)."""
+    if kv.get(blk, key + '_minmode') is None and kv.get(blk, key) is not None:
+        kv.set(blk, key + '_minmode', kv.get(blk, key))
+
+
+def box(blk):
+    x, y = to_abs(kv.get(blk, 'xpos', '0'), 'x'), to_abs(kv.get(blk, 'ypos', '0'), 'y')
+    w, h = num(kv.get(blk, 'wide', '0')), num(kv.get(blk, 'tall', '0'))
+    return x, y, w, h
+
+
+def place(blk, s, ax, ay, fonts, move_only=False):
+    """Scale a screen-placed panel about (ax, ay): its corner maps, its size scales (not with move_only, then the
+    corner that faces the anchor keeps its distance... the panel just follows the card's edge)."""
+    x, y, w, h = box(blk)
+    if x is None or y is None:
+        return
+    for key in KEYS:
+        keep_minmode(blk, key)
+    if kv.get(blk, 'pin_to_sibling'):     # an offset from its sibling: scales with it
+        for key in KEYS:
+            if num(kv.get(blk, key, '0')) is not None:
+                kv.set(blk, key, str(round(num(kv.get(blk, key, '0')) * s)))
+    else:
+        kv.set(blk, 'xpos', from_abs(ax + (x - ax) * s, kv.get(blk, 'xpos', '0'), 'x'))
+        kv.set(blk, 'ypos', from_abs(ay + (y - ay) * s, kv.get(blk, 'ypos', '0'), 'y'))
+        for key, v in (('wide', w), ('tall', h)):
+            if v is not None:
+                kv.set(blk, key, str(round(v * s)))
+    rename_font(blk, fonts)
+
+
+def inner(blk, s, fonts):
+    """A panel inside a scaled container: everything in it multiplies."""
+    for key in KEYS:
+        v = num(kv.get(blk, key, '0') if kv.get(blk, key) is not None else None)
+        if v is not None:
+            keep_minmode(blk, key)
+            kv.set(blk, key, str(round(v * s)))
+    rename_font(blk, fonts)
+    for _, sub, _ in blk:
+        if isinstance(sub, list):
+            inner(sub, s, fonts)
+
+
+def rename_font(blk, fonts):
+    f = kv.get(blk, 'font')
+    if f and kv.get(blk, 'font_minmode') is None:
+        kv.set(blk, 'font_minmode', f)
+    if f:
+        fonts.add(f)
+        kv.set(blk, 'font', f + SUFFIX)
+
+
+def full_screen(blk):
+    return str(kv.get(blk, 'wide', '')).lower().startswith('f') or num(kv.get(blk, 'tall', '0')) == 480
+
+
+def shift(blk, dx, dy):
+    for key, d, axis in (('xpos', dx, 'x'), ('ypos', dy, 'y')):
+        v = kv.get(blk, key)
+        a = to_abs(v, axis) if v is not None else None
+        if a is not None and d:
+            keep_minmode(blk, key)
+            kv.set(blk, key, from_abs(a + d, v, axis))
+
+
+def body(root):
+    return next(v for _, v, _ in root if isinstance(v, list))
+
+
+def apply(out, write):
+    s = scale()
+    if s == 1.0:
+        return
+    fonts = set()
+    load = lambda rel: kv.parse(open(os.path.join(out, rel), encoding='utf-8').read())
+    save = lambda rel, root: write(os.path.join(out, rel), kv.dump(root) + '\n')
+
+    # the health card: its box from hudplayerclass (the card picture), the anchor its outer bottom corner
+    cls = load(HEALTH_FILES[1])
+    hx, hy, hw, hh = box(kv.find(body(cls), 'RK_HealthCard'))
+    outer_right = hx + hw / 2 > UW / 2        # (always the left side here, but a mirrored layout would hold)
+    hax, hay = (hx + hw if outer_right else hx), hy + hh
+    zone = (hx - 4, hy - 4, hx + hw + 30, hy + hh + 4)   # the card and the status icons at its inner side
+    inside = lambda x, y: zone[0] <= x <= zone[2] and zone[1] <= y <= zone[3]
+
+    def health_panels(node):
+        for name, blk, _ in node:
+            if not isinstance(blk, list) or name.startswith(LOW_HEALTH_SCREEN):
+                continue
+            if full_screen(blk):
+                health_panels(blk)       # a full-screen holder (the low-health gate): its parts are on the screen
+                continue
+            x, y, _, _ = box(blk)
+            if kv.get(blk, 'pin_to_sibling') or (x is not None and y is not None and inside(x, y)):
+                place(blk, s, hax, hay, fonts)
+
+    for rel in HEALTH_FILES[:2]:
+        root = cls if rel == HEALTH_FILES[1] else load(rel)
+        health_panels(body(root))
+        save(rel, root)
+    # the kill streak row: a meter placed on the screen inside the card, its parts inside it
+    ks = HEALTH_FILES[2]
+    if os.path.isfile(os.path.join(out, ks)):
+        root = load(ks)
+        b = body(root)
+        for name, blk, _ in b:
+            if isinstance(blk, list):
+                if name == 'HudItemEffectMeter':
+                    place(blk, s, hax, hay, fonts)
+                else:
+                    inner(blk, s, fonts)
+        save(ks, root)
+
+    # the ammo card: placed in hudlayout, its parts inside it
+    lay_rel = 'scripts/hudlayout.res'
+    lay = load(lay_rel)
+    L = kv.find(lay, 'Resource/HudLayout.res')
+    ammo = kv.find(L, 'HudWeaponAmmo')
+    ax0, ay0, aw, ah = box(ammo)
+    aax, aay = ax0 + aw, ay0 + ah
+    place(ammo, s, aax, aay, fonts)
+    a_left_d = (aax - aw * s) - ax0          # how far the card's left and top edges moved
+    a_top_d = (aay - ah * s) - ay0
+    h_top_d = (hay - hh * s) - hy
+    h_right_d = (hax + hw * s if not outer_right else hax) - (hx + hw)
+    for n in ('HudItemEffectMeter', 'CHudAccountPanel'):
+        blk = kv.find(L, n)
+        if blk is not None:
+            shift(blk, a_left_d, a_top_d)
+    if picks.get('spread') == 'cornersplus':
+        blk = kv.find(L, 'DisguiseStatus')
+        if blk is not None:
+            shift(blk, 0, h_top_d)
+    blk = kv.find(L, 'HudVoiceSelfStatus')
+    if blk is not None:
+        shift(blk, h_right_d, 0)
+    save(lay_rel, lay)
+    amr = 'resource/ui/hudammoweapons.res'
+    root = load(amr)
+    for _, blk, _ in body(root):
+        if isinstance(blk, list):
+            inner(blk, s, fonts)
+    save(amr, root)
+    # the strips over the ammo card: each meter file places its own strip
+    ui = os.path.join(out, 'resource', 'ui')
+    for fn in sorted(os.listdir(ui)):
+        if not (fn.startswith('huditemeffectmeter') or fn in ('hudrocketpack.res', 'hudpowerupeffectmeter.res')):
+            continue
+        rel = 'resource/ui/' + fn
+        if rel == ks:
+            continue
+        root = load(rel)
+        moved = False
+        for _, blk, _ in body(root):
+            if isinstance(blk, list) and kv.get(blk, 'fieldName', '') == 'HudItemEffectMeter':
+                x, y, _, _ = box(blk)
+                if x is not None and y is not None and ax0 - 4 <= x <= ax0 + aw and y < ay0:
+                    shift(blk, a_left_d, a_top_d)
+                    moved = True
+        if moved:
+            save(rel, root)
+
+    # the fonts: a copy of each at the new size, the scaled panels pointing at it
+    sch_rel = 'resource/clientscheme.res'
+    text = open(os.path.join(out, sch_rel), encoding='utf-8').read()
+    sch = kv.parse(text)
+    F = kv.path(sch, 'Scheme', 'Fonts')
+    for f in sorted(fonts):
+        src = kv.find(F, f)
+        if src is None:
+            continue
+        copy = kv.parse(kv.dump([[f + SUFFIX, src, None]]))[0][1]
+        for _, sub, _ in copy:
+            if isinstance(sub, list) and num(kv.get(sub, 'tall', 'x')) is not None:
+                kv.set(sub, 'tall', str(max(1, round(num(kv.get(sub, 'tall')) * s))))
+        kv.remove(F, f + SUFFIX)
+        F.append([f + SUFFIX, copy, None])
+    save(sch_rel, sch)
+    print(f'  card size: x{s} ({len(fonts)} fonts resized)')

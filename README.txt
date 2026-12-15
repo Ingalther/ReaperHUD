@@ -37,13 +37,14 @@ HUD SETTINGS
 ------------
 "HUD Settings" in the main menu:
 - Layout: CENTRED (default) or MINMODE        (console: cl_hud_minmode 0 / 1)
-- Distance: how far out the health and ammo cards sit: CLOSE (default), WIDE or CORNERS
+- Distance: how far out the health and ammo cards sit: CLOSE (default), WIDE, CORNERS or CORNERS+ (right in
+  the bottom corners); CARD SIZE: S, M (default) or L
 - Player: 3D MODEL or 2D IMAGE                (console: cl_hud_playerclass_use_playermodel 1 / 0)
 - Crosshair: six of the HUD's own, your own (MINE) or the game's (DEFAULT); SIZE: S, M (default) or L
 - Kill sound: six Blackwall sounds, TF2's own, or off
 - Death screen: OFF (default) or FLATLINE, Cyberpunk 2077's death screen over the death cam
 - Quick fixes: one click each for broken sounds, broken HUD colours and invisible players
-The crosshair, its size, the kill sound, the distance and the death screen take effect through update.bat:
+The crosshair, its size, the kill sound, the distance, the card size and the death screen take effect through update.bat:
 pick, close TF2, run update.bat.
 
 GOOD TO KNOW

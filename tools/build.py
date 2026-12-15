@@ -1648,13 +1648,14 @@ def main():
     print(f'extracted {n} stock files')
     # HUD Settings' DISTANCE, crosshair SIZE and DEATH SCREEN: picked in the menu, applied here (picks.py)
     import picks
+    import cardsize
     picks.load(OUT, vpk.TF)
     ingame.set_spread(picks.get('spread'))
     minmode.set_spread(picks.get('spread'))
     extras.crosshair_pick(OUT, vpk.TF)            # read now: HUD Settings shows the picks in red
     blackwall.killsound_choice(OUT, vpk.TF)
     print(f"  health and ammo distance: {picks.get('spread')}; crosshair size: {picks.get('xhsize')}; "
-          f"flatline death screen: {picks.get('flatline')}")
+          f"flatline death screen: {picks.get('flatline')}; card size: {picks.get('cardsize')}")
     keep = kept_files(video)
     for entry in HUD_PARTS:  # only the HUD parts: tools/, docs/, README... stay; in them, the videos (kept_files)
         clear(os.path.join(OUT, entry), keep)
@@ -1821,6 +1822,7 @@ def main():
     game_menu(work)
     write(os.path.join(OUT, 'info.vdf'), f'"{HUD_NAME}"\n{{\n\t"ui_version"\t"3"\n}}\n')
 
+    cardsize.apply(OUT, write)   # HUD Settings' CARD SIZE, over the finished files
     print('  generating artwork...')
     build_art.build(OUT, portraits=pdir)
     loadout.sounds(OUT)  # the loadout page's button sounds
