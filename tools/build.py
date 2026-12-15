@@ -1646,6 +1646,12 @@ def main():
     work = tempfile.mkdtemp(prefix='rk_stock_')
     n, pdir = stock_files(work)
     print(f'extracted {n} stock files')
+    # HUD Settings' DISTANCE, crosshair SIZE and DEATH SCREEN: picked in the menu, applied here (picks.py)
+    import picks
+    picks.load(OUT, vpk.TF)
+    ingame.set_spread(picks.get('spread'))
+    print(f"  health and ammo distance: {picks.get('spread')}; crosshair size: {picks.get('xhsize')}; "
+          f"flatline death screen: {picks.get('flatline')}")
     keep = kept_files(video)
     for entry in HUD_PARTS:  # only the HUD parts: tools/, docs/, README... stay; in them, the videos (kept_files)
         clear(os.path.join(OUT, entry), keep)
@@ -1697,7 +1703,7 @@ def main():
         'resource/ui/hudroundcounter.res': ingame.patch_roundcounter,
         'resource/ui/hudobjectivekothtimepanel.res': ingame.patch_koth_timers,
         'resource/ui/winpanel.res': screens.winpanel,
-        'resource/ui/freezepanel_basic.res': patch_freezepanel,
+        'resource/ui/freezepanel_basic.res': lambda root: (patch_freezepanel(root), blackwall.flatline_panels(root)),
         'resource/ui/invitenotification.res': patch_invite,
         'resource/ui/statpanel_base.res': patch_statpanel,
         'resource/ui/hudtournament.res': patch_tournament,

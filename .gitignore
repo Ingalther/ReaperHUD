@@ -16,6 +16,10 @@ rk_killsound.txt
 rk_crosshair.txt
 # the HUD crosshair picked in HUD Settings, kept by the build (tools/extras.py crosshair_pick)
 rk_crosshair_pick.txt
+# the distance, crosshair size and death screen picked in HUD Settings, kept by the build (tools/picks.py)
+rk_spread.txt
+rk_xhsize.txt
+rk_flatline.txt
 # the Discord bot's token, virtualenv and case database on the VDS
 discord/bot/.env
 discord/bot/venv/

@@ -259,7 +259,8 @@ def crosshair_own(root, tf):
 # (host_writeconfig rk_xhairpick_<name>), update.bat's build reads the newest and keeps it in XH_PICK.
 XH_PICK = 'rk_crosshair_pick.txt'
 XH_PICK_MARK = 'rk_xhairpick_'
-XH_SIZE = 28                # the drawn crosshair, units
+XH_SIZE = 28                # the drawn crosshair, units (M)
+XH_SIZES = {'s': 20, 'm': 28, 'l': 40}   # HUD Settings' SIZE
 _pick = []
 
 
@@ -297,10 +298,12 @@ def crosshair_panel(root, pick):
     kv.remove(body, 'RK_Crosshair')
     if not pick:
         return
-    half = XH_SIZE // 2
+    import picks   # HUD Settings' SIZE (S / M / L), through update.bat
+    size = XH_SIZES[picks.get('xhsize')]
+    half = size // 2
     kv.add_block(body, 'RK_Crosshair', {
         'ControlName': 'ImagePanel', 'fieldName': 'RK_Crosshair', 'xpos': f'c-{half}', 'ypos': f'c-{half}', 'zpos': 20,
-        'wide': XH_SIZE, 'tall': XH_SIZE, 'visible': 1, 'enabled': 1, 'mouseinputenabled': 0, 'scaleImage': 1,
+        'wide': size, 'tall': size, 'visible': 1, 'enabled': 1, 'mouseinputenabled': 0, 'scaleImage': 1,
         'image': f'replay/thumbnails/rk/xhair_{pick}'})
 
 
@@ -327,10 +330,9 @@ def crosshair_section(motd, y, add, label_block, card_button, block, red, grey, 
         add(motd, name + 'Name', label_block(name + 'Name', x, y + 18 + XH_CARD, XH_CARD, 10, lbl, 'RK_Small', grey,
                                               align='center'))
     nx = 22 + len(cards) * (XH_CARD + 8) + 6
-    blk = label_block('RK_PopupNote5', nx, y + 16, popup_w - nx - 22, XH_CARD + 14, 'Choose a crosshair for this HUD. It '
-                      'shows up after you close TF2 and run update.bat (in the HUD\'s folder). DEFAULT: TF2\'s normal '
-                      'crosshair. MINE: the crosshair you used before this HUD. SAVE MINE: saves the crosshair you '
-                      'are using right now, so MINE can bring it back.', 'RK_Small', '128 124 130 255', align='north-west')
+    blk = label_block('RK_PopupNote5', nx, y + 16, popup_w - nx - 22, 36, 'Shows after you close TF2 and run '
+                      'update.bat. DEFAULT: TF2\'s own. MINE: the one you had. SAVE MINE: keeps the one you use now.',
+                      'RK_Small', '128 124 130 255', align='north-west')
     blk['wrap'] = 1
     add(motd, 'RK_PopupNote5', blk)
 

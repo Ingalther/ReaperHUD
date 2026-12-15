@@ -138,15 +138,18 @@ def hud_settings_popup(motd):
         for suffix, y, text, font, color in (('Name', 154, title, 'RK_Menu', TEXT),
                                              ('Desc', 168, desc, 'RK_Small', GREY)):
             add(motd, name + suffix, label_block(name + suffix, x, y, 160, 12, text, font, color))
-    note(motd, 'RK_PopupNote0', 184, 'Applies instantly. Same as cl_hud_minmode 0 / 1 in the console.',
+    # DISTANCE: how far out the CENTRED cards sit (picks.py: through update.bat, like the kill sound)
+    import picks
+    add(motd, 'RK_PopupDistLabel', label_block('RK_PopupDistLabel', 22, 184, 64, 14, 'DISTANCE', 'RK_Small', RED))
+    for i, (value, text) in enumerate((('close', 'CLOSE'), ('wide', 'WIDE'), ('corners', 'CORNERS'))):
+        popup_button(motd, f'RK_Dist_{value}', 86 + i * 74, 182, text, picks.command('spread', value), w=68, h=16)
+    note(motd, 'RK_PopupNote0', 200, 'Layout applies instantly. Distance: close TF2 and run update.bat.',
          w=QUICK_X - 36)
     # PLAYER CHARACTER: the live 3D model or TF2's own 2D class art on the ID card (the game's own setting, no reload)
-    add(motd, 'RK_PopupSection2', label_block('RK_PopupSection2', 22, 202, QUICK_X - 36, 12, 'PLAYER CHARACTER',
+    add(motd, 'RK_PopupSection2', label_block('RK_PopupSection2', 22, 214, QUICK_X - 36, 12, 'PLAYER CHARACTER',
                                               'RK_Mono', RED))
     for i, (name, text, value) in enumerate(CHARACTER_OPTIONS):
-        popup_button(motd, name, 22 + i * 100, 218, text, f'engine cl_hud_playerclass_use_playermodel {value}')
-    note(motd, 'RK_PopupNote3', 238, 'Same as cl_hud_playerclass_use_playermodel 1 / 0 in the console.',
-         w=QUICK_X - 36)
+        popup_button(motd, name, 22 + i * 100, 230, text, f'engine cl_hud_playerclass_use_playermodel {value}')
     add(motd, 'RK_PopupDivider', {'ControlName': 'ImagePanel', 'fieldName': 'RK_PopupDivider', 'xpos': QUICK_X - 14,
                                   'ypos': 44, 'zpos': 2, 'wide': 1, 'tall': 196, 'visible': 1, 'enabled': 1,
                                   'fillcolor': '224 26 46 90'})
@@ -170,14 +173,26 @@ def hud_settings_popup(motd):
                                    'fillcolor': '224 26 46 90'})
     import blackwall
     blackwall.killsound_section(motd, 336, add, label_block, card_button, _block, RED, GREY, POPUP_W)
+    # crosshair SIZE under the crosshair row's note, DEATH SCREEN under the kill sound's (picks.py, update.bat)
+    nx = 22 + (len(extras.CROSSHAIRS) + 3) * (extras.XH_CARD + 8) + 6
+    add(motd, 'RK_PopupSizeLabel', label_block('RK_PopupSizeLabel', nx, 312, 30, 14, 'SIZE', 'RK_Small', RED))
+    for i, value in enumerate(('s', 'm', 'l')):
+        popup_button(motd, f'RK_XhSize_{value}', nx + 32 + i * 40, 311, value.upper(), picks.command('xhsize', value),
+                     w=36, h=14)
+    kx = 22 + (len(blackwall.KILLSOUNDS) + 2) * (blackwall.KS_CARD + 8) + 6
+    add(motd, 'RK_PopupDeathLabel', label_block('RK_PopupDeathLabel', kx, 390, 80, 14, 'DEATH SCREEN', 'RK_Small',
+                                                RED))
+    for i, (value, text) in enumerate((('off', 'OFF'), ('on', 'FLATLINE'))):
+        popup_button(motd, f'RK_Flat_{value}', kx + 82 + i * 64, 389, text, picks.command('flatline', value), w=60,
+                     h=14)
 
 
-def popup_button(motd, name, x, y, text, command):
+def popup_button(motd, name, x, y, text, command, w=92, h=18):
     """Flat black button, crimson on hover, hot crimson while pressed; actionsignallevel 2 so its "engine ..."
     command reaches the main menu."""
     add(motd, name, {
-        'ControlName': 'CExButton', 'fieldName': name, 'xpos': x, 'ypos': y, 'zpos': 6, 'wide': 92,
-        'tall': 18, 'visible': 1, 'enabled': 1, 'tabPosition': 0, 'labelText': text, 'font': 'RK_Button',
+        'ControlName': 'CExButton', 'fieldName': name, 'xpos': x, 'ypos': y, 'zpos': 6, 'wide': w,
+        'tall': h, 'visible': 1, 'enabled': 1, 'tabPosition': 0, 'labelText': text, 'font': 'RK_Button',
         'textAlignment': 'center', 'Command': command, 'actionsignallevel': 2,
         'paintbackground': 1, 'defaultBgColor_override': '24 22 26 240', 'armedBgColor_override': RED,
         'depressedBgColor_override': '255 52 76 255', 'defaultFgColor_override': TEXT,

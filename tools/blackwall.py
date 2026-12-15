@@ -239,12 +239,78 @@ def _special(out, name, img, scroll):
             im.save(os.path.join(out.preview, name + '.png'))
 
 
+# The flatline screen (HUD Settings' DEATH SCREEN, off by default; picks.py through update.bat): over the death cam,
+# Cyberpunk 2077's own death screen in the HUD's red. A dark red wash over the whole screen (a fill, no picture) and
+# one block, FLATLINE (units, x from the centre): the skull from the game's screen with the respawn line under it, the
+# FATAL DAMAGE bar, MANN CO. MEDICAL, FLATLINED in its frame. High on the screen, clear of the killer's card.
+FLATLINE = (-320, 88, 658, 130)
+FLATLINE_WASH = '30 4 10 200'
+
+
+def flatline_block():
+    from PIL import ImageDraw, ImageFilter, ImageFont
+    x0, y0, w, h = FLATLINE
+    k = 2.25 * 1.4                                     # px per unit, a little over 1080p for a crisp downscale
+    W, H = round(w * k), round(h * k)
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    sal, dim = (240, 86, 96, 255), (150, 40, 52, 255)
+    f = lambda n, s: ImageFont.truetype(os.path.join(HERE, 'fonts', n), max(1, round(s * k)))
+    sk = Image.open(os.path.join(SRC, 'flatline_skull.png')).convert('RGBA')
+    sh = round(78 * k)
+    sk = sk.resize((round(sk.width * sh / sk.height), sh), Image.LANCZOS)
+    im.alpha_composite(sk, (round(34 * k - sk.width / 2 + 34 * k), round(18 * k)))
+    d = ImageDraw.Draw(im)
+    d.text((68 * k, 104 * k), 'RESPAWN  0.00052', font=f('ShareTechMono-Regular.ttf', 9.5), fill=sal, anchor='mm')
+    bx = 112 * k
+    d.rectangle((bx, 0, bx + 380 * k, 21 * k), fill=sal)
+    d.text((bx + 11 * k, 10.5 * k), 'FATAL DAMAGE', font=f('Rajdhani-SemiBold.ttf', 17), fill=(40, 6, 12, 255),
+           anchor='lm')
+    d.text((W - 2 * k, 6 * k), 'MANN CO. MEDICAL', font=f('Michroma-Regular.ttf', 8.6), fill=sal, anchor='rm')
+    d.rectangle((bx, 28 * k, W - 2 * k, H - 2 * k), outline=sal, width=max(2, round(1.4 * k)))
+    big = f('Rajdhani-Bold.ttf', 52)
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).text((bx + 4 * k, 58 * k), 'FLATLINED', font=big, fill=(200, 50, 64, 150), anchor='lm')
+    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(4 * k)))
+    d = ImageDraw.Draw(im)
+    d.text((bx + 4 * k, 58 * k), 'FLATLINED', font=big, fill=(200, 52, 66, 255), anchor='lm')
+    d.text((bx + 6 * k, 88 * k), 'WARNING: CRITICAL ERROR OF NEURAL CONNECTIONS', font=f('Rajdhani-Medium.ttf', 7.6),
+           fill=dim, anchor='lm')
+    nums = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    r = random.Random(5)
+    for x in (bx + 10 * k, bx + 90 * k):
+        ImageDraw.Draw(nums).text((x, 106 * k), '0.%04d' % r.randint(0, 9999), font=f('ShareTechMono-Regular.ttf', 11),
+                                  fill=(150, 40, 52, 70), anchor='lm')
+    im.alpha_composite(nums)
+    return im
+
+
+def flatline_panels(root):
+    """The flatline screen in the death cam's panel (freezepanel_basic.res), when picked in HUD Settings."""
+    import picks
+    body = next(e[1] for e in root if isinstance(e[1], list))
+    for n in ('RK_FlatWash', 'RK_FlatBlock'):
+        kv.remove(body, n)
+    if picks.get('flatline') != 'on':
+        return
+    x0, y0, w, h = FLATLINE
+    kv.add_block(body, 'RK_FlatWash', {'ControlName': 'ImagePanel', 'fieldName': 'RK_FlatWash', 'xpos': 0, 'ypos': 0,
+                                       'zpos': -50, 'wide': 'f0', 'tall': 'f0', 'visible': 1, 'enabled': 1,
+                                       'fillcolor': FLATLINE_WASH, 'mouseinputenabled': 0})
+    kv.add_block(body, 'RK_FlatBlock', {'ControlName': 'ImagePanel', 'fieldName': 'RK_FlatBlock', 'xpos': f'c{x0}',
+                                        'ypos': y0, 'zpos': -49, 'wide': w, 'tall': h, 'visible': 1, 'enabled': 1,
+                                        'scaleImage': 1, 'image': 'replay/thumbnails/rk/flatline_screen',
+                                        'mouseinputenabled': 0})
+
+
 def art(out):
     for i, im in enumerate(slices(vignette()), 1):
         out.thumb(f'bw_vig{i}', im, mips=False, team=True)
     for i, im in enumerate(blocks(), 1):
         out.thumb(f'bw_block{i}', im, mips=False, team=True)
     out.thumb('bw_uber', uber_burst(), mips=False, team=True)
+    import picks
+    if picks.get('flatline') == 'on':
+        out.thumb('flatline_screen', flatline_block(), mips=False)
     out.thumb('bw_glyphs', glyph_strip(), mips=False, team=True)
     _special(out, 'bw_code', code_column(), (0.12, 90))
     for name, *_ in KILLSOUNDS:
@@ -494,9 +560,8 @@ def killsound_section(motd, y, add, label_block, card_button, block, red, grey, 
         add(motd, name + 'Name', label_block(name + 'Name', x - 4, y + 18 + KS_CARD, KS_CARD + 8, 10, lbl, 'RK_Small',
                                               grey, align='center'))
     nx = 22 + len(cards) * (KS_CARD + 8) + 6
-    blk = label_block('RK_PopupNote6', nx, y + 16, popup_w - nx - 22, KS_CARD + 12, 'Click a sound to hear it. The last one '
-                      'you click becomes your kill sound after you close TF2 and run update.bat (in the HUD\'s '
-                      'folder). TF2: the kill sound you had before. OFF: no kill sound.', 'RK_Small',
+    blk = label_block('RK_PopupNote6', nx, y + 16, popup_w - nx - 22, 34, 'Click to hear it. The last one you click '
+                      'plays after you close TF2 and run update.bat. TF2: the one you had. OFF: none.', 'RK_Small',
                       '128 124 130 255', align='north-west')
     blk['wrap'] = 1
     add(motd, 'RK_PopupNote6', blk)
