@@ -45,6 +45,10 @@ echo.
 echo  [2/3] Building the HUD and installing it into TF2...
 %PY% tools\build.py --install
 if errorlevel 1 goto nobuild
+rem TF2 keeps the start of the HUD's sounds in a .sound.cache file; after the kill sound changes a stale one
+rem makes TF2 play a broken mix of the old and the new sound, so it goes and TF2 writes a fresh one
+del /q "%~dp0*.sound.cache" 2>nul
+for /d %%D in ("%~dp0*") do del /q "%%D\*.sound.cache" 2>nul
 rem The install check (tools\doctor.py) looks for what makes the HUD look wrong in game (TF2 left running,
 rem another HUD or a mod in tf\custom that replaces its files), offers to move such mods out and writes
 rem rk_report.txt next to this file. It never stops an update that went through.
