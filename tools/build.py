@@ -1650,6 +1650,7 @@ def main():
     import picks
     picks.load(OUT, vpk.TF)
     ingame.set_spread(picks.get('spread'))
+    minmode.set_spread(picks.get('spread'))
     extras.crosshair_pick(OUT, vpk.TF)            # read now: HUD Settings shows the picks in red
     blackwall.killsound_choice(OUT, vpk.TF)
     print(f"  health and ammo distance: {picks.get('spread')}; crosshair size: {picks.get('xhsize')}; "

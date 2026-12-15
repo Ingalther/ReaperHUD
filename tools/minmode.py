@@ -37,6 +37,34 @@ def c(v):
     return 'c%d' % v
 
 
+# HUD Settings' DISTANCE (picks.py) moves the plates too: CLOSE where they are, WIDE 35 units further out each, CORNERS at
+# the screen's sides (EDGE in; the health family from the left edge, the ammo family from the right, so no screen
+# shape puts them off it). hx / ax: an x given as an offset from the health plate's / the ammo panel's left edge.
+WIDE_OUT = 35
+EDGE = 8
+SPREAD = ['close']
+
+
+def set_spread(mode):
+    SPREAD[0] = mode
+
+
+LEFT_ROOM = 30   # CORNERS: room left of the health plate for the voice and disguise icons (hx(-30), hx(-26))
+
+
+def hx(k):
+    if SPREAD[0] == 'corners':
+        return EDGE + LEFT_ROOM + k
+    return c(H_X + k - (WIDE_OUT if SPREAD[0] == 'wide' else 0))
+
+
+def ax(k):
+    if SPREAD[0] == 'corners':
+        import ingame
+        return 'r%d' % (EDGE + ingame.AMMO[2] - k)
+    return c(A_X + k + (WIDE_OUT if SPREAD[0] == 'wide' else 0))
+
+
 # ------------------------------------------------------------------ art
 def plate(side, label, jp):
     """The ink plate under a number: darkest at the end by the crosshair, fading out to the outer one; its label in
@@ -110,19 +138,19 @@ def health(root):
         if blk is not None:
             hide(blk)
     # the number, right-aligned to the plate's inner end; its cyan copy a unit to the right
-    nx = H_X + PLATE[0] - 6 - 70
+    nx = PLATE[0] - 6 - 70    # from the health plate's left edge
     for name, dx, font in (('PlayerStatusHealthValue', 0, 'RK_MMNum'), ('RK_HealthSplit', 1, 'RK_MMSplit')):
         blk = kv.find(body, name)
         if blk is not None:
-            mm(blk, xpos=c(nx + dx), ypos=MM_Y + 7, wide=70, tall=NUM_T, font=font, textAlignment='east')
+            mm(blk, xpos=hx(nx + dx), ypos=MM_Y + 7, wide=70, tall=NUM_T, font=font, textAlignment='east')
     # MAX 200 at the plate's outer end: "MAX" is a label of its own, the number the game's own max label beside it
     # with its text untouched (a label's text set in a _minmode key is shown raw: the game fills %MaxHealth% only in
     # the plain key, the same trap as the sticky count's %activepipes%)
     blk = kv.find(body, 'PlayerStatusMaxHealthValue')
     if blk is not None:
-        mm(blk, xpos=c(H_X + 26), ypos=MM_Y + 3, wide=40, tall=10, font='RK_StripLabel', textAlignment='west')
+        mm(blk, xpos=hx(26), ypos=MM_Y + 3, wide=40, tall=10, font='RK_StripLabel', textAlignment='west')
     only_mm(body, 'RK_MMMax', G.lbl('RK_MMMax', 0, 0, 0, 0, 'MAX', 'RK_StripLabel', '138 132 138 255'),
-            (c(H_X + 4), MM_Y + 3, 22, 10))
+            (hx(4), MM_Y + 3, 22, 10))
     # no gauge column (the user's call): the number alone
     for name in ('PlayerStatusHealthImage', 'PlayerStatusHealthImageBG', 'RK_HealthMul', 'RK_GaugeSide_l',
                  'RK_GaugeSide_r'):
@@ -132,9 +160,9 @@ def health(root):
     # the status icons (bleed, jarate, buffs, runes...) in a row over the plate's outer end
     for name, blk in _children(body):
         if name in STATUS_ICONS or name.startswith(('PlayerStatus_', 'PlayerStatusMarked')):
-            mm(blk, xpos=c(H_X), ypos=MM_Y - 20, wide=18, tall=18)
+            mm(blk, xpos=hx(0), ypos=MM_Y - 20, wide=18, tall=18)
     only_mm(body, 'RK_MMPlateH', G.timg('RK_MMPlateH', 0, 0, 0, 0, 'mm_plate_h', z=1),
-            (c(H_X), MM_Y, PLATE[0], PLATE[1]))
+            (hx(0), MM_Y, PLATE[0], PLATE[1]))
 
 
 def player_class(root):
@@ -147,7 +175,7 @@ def player_class(root):
     for name in ('PlayerStatusSpyImage', 'PlayerStatusSpyOutlineImage'):
         blk = kv.find(body, name)
         if blk is not None:
-            mm(blk, xpos=c(H_X - 26), ypos=MM_Y + 14, wide=22, tall=22)
+            mm(blk, xpos=hx(-26), ypos=MM_Y + 14, wide=22, tall=22)
 
 
 def ammo(root):
@@ -178,7 +206,7 @@ def killstreak(root):
     body = next(e[1] for e in root if isinstance(e[1], list))
     blk = kv.find(body, 'HudItemEffectMeter')
     if blk is not None:  # the 撃破 STREAK row under the health plate
-        mm(blk, xpos=c(H_X + 4), ypos=STREAK_Y)
+        mm(blk, xpos=hx(4), ypos=STREAK_Y)
 
 
 def layout(root):
@@ -188,7 +216,7 @@ def layout(root):
     body = next(e[1] for e in root if isinstance(e[1], list))
     blk = kv.find(body, 'HudWeaponAmmo')
     if blk is not None:
-        mm(blk, xpos=c(A_X), ypos=MM_Y, wide=G.AMMO[2], tall=G.AMMO[3])
+        mm(blk, xpos=ax(0), ypos=MM_Y, wide=G.AMMO[2], tall=G.AMMO[3])
     blk = kv.find(body, 'HudVoiceSelfStatus')
     if blk is not None:
-        mm(blk, xpos=c(H_X - 30), ypos=MM_Y - 26)
+        mm(blk, xpos=hx(-30), ypos=MM_Y - 26)

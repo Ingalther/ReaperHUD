@@ -1265,7 +1265,7 @@ def strip_box(row=0, alt=False):
     in CENTRED left-aligned with its inner edge, the side toward the crosshair; alt: the corner layout."""
     x, y, w, h = STRIP
     if alt:  # MINMODE: under the ammo plate, more rows going down
-        return 'c%d' % minmode.A_X, minmode.METER_Y + row * STRIP_STEP, w, h
+        return minmode.ax(0), minmode.METER_Y + row * STRIP_STEP, w, h
     if CORNERS:  # over the ammo card, at the screen's edge
         return 'r%d' % (x - CORNER_PULL), y - row * STRIP_STEP, w, h
     return 'c%d' % INNER, y + AMMO_DY - row * STRIP_STEP, w, h
