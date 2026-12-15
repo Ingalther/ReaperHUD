@@ -136,7 +136,8 @@ XH_CARD = 40                # HUD Settings: a crosshair's card, square, units
 
 def crosshair_card(img, hover=False, label=None):
     """Its card in HUD Settings: black glass with the crosshair at 2.5 times its size in the middle; under the pointer
-    a crimson wash and a crimson frame. label: text instead of a crosshair (DEFAULT)."""
+    a crimson wash and a crimson frame, and on the HUD's own crosshairs a red band across its foot: CLOSE TF2 / RUN
+    UPDATE.BAT (they show only after that). label: text instead of a crosshair (DEFAULT)."""
     p = G.Px(XH_CARD, XH_CARD, 256 / (XH_CARD * PX))
     w, h = p.W, p.H
     shape = chamfer(0, 0, w, h, br=10)
@@ -158,6 +159,18 @@ def crosshair_card(img, hover=False, label=None):
         t = Tex(im.width, im.height, ss=2)
         t.text(im.width / 2, im.height / 2, label, ('raj7', im.height * 0.28), c(WHITE if hover else GREY), 'mm')
         im.alpha_composite(t.result())
+    if hover and img is not None:
+        W_, H_ = im.width, im.height
+        t = Tex(W_, H_, ss=2)
+        t.rect(0, H_ * 0.62, W_, H_, c((150, 10, 24), 245))
+        t.text(W_ / 2, H_ * 0.725, 'CLOSE TF2', ('raj7', H_ * 0.135), c(WHITE), 'mm')
+        t.text(W_ / 2, H_ * 0.885, 'RUN UPDATE.BAT', ('raj7', H_ * 0.118), c(WHITE), 'mm')
+        band = t.result()
+        mask = Image.new('L', (W_, H_), 0)                # inside the card's cut corner
+        k = W_ / w
+        ImageDraw.Draw(mask).polygon([(x * k, y * k) for x, y in chamfer(1.5, 1.5, w - 1.5, h - 1.5, br=8.5)], fill=255)
+        band.putalpha(ImageChops.multiply(band.getchannel('A'), mask))
+        im.alpha_composite(band)
     return im
 
 
