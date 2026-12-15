@@ -46,7 +46,12 @@ SPREAD = ['close']
 
 
 def set_spread(mode):
-    SPREAD[0] = mode
+    """CORNERS+ also lowers the plates near the screen's foot, with room under them for two meter rows."""
+    global MM_Y, METER_Y, STREAK_Y
+    SPREAD[0] = 'corners' if mode == 'cornersplus' else mode
+    MM_Y = 480 - EDGE - PLATE[1] - 2 * 15 if mode == 'cornersplus' else 318
+    METER_Y = MM_Y + PLATE[1] + 4
+    STREAK_Y = MM_Y + PLATE[1] + 4
 
 
 LEFT_ROOM = 30   # CORNERS: room left of the health plate for the voice and disguise icons (hx(-30), hx(-26))

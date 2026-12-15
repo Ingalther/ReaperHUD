@@ -1451,7 +1451,7 @@ def scan_bar(w=1024, h=256):
     return Image.fromarray(img.astype(np.uint8), 'RGBA')
 
 
-def layout_preview(scene, alt, cards, hover=False, w=512, h=288):
+def layout_preview(scene, alt, cards, hover=False, w=512, h=288, use_dy=False):
     """HUD Settings: one layout drawn small, the health card and the ammo card where they would be."""
     import ingame as G
     t = Tex(w, h, 1)
@@ -1479,12 +1479,16 @@ def layout_preview(scene, alt, cards, hover=False, w=512, h=288):
         return t.result()
     cx, cy, cw, ch = G.CARD
     cx = ux(cx)
+    if use_dy:  # HUD Settings' DISTANCE previews: the cards at the height each distance puts them
+        cy += G.HEALTH_DY
     t.paste(cards['card'], cx * k, cy * k, cw * k, ch * k)
     px, py, pw, ph = G.at(G.PHOTO, (cx, cy))
     t.paste(cards['photo'], px * k, py * k, pw * k, ph * k)
     t.text((cx + G.LX) * k, (cy + 33) * k, '142', ('raj7', 40 * k), c(WHITE), 'lm')
     ax, ay, aw, ah = G.AMMO
     ax = ux('r%d' % ax)
+    if use_dy:
+        ay += G.AMMO_DY
     t.paste(cards['ammo'], ax * k, ay * k, aw * k, ah * k)
     t.text((ax + G.AMMO_DIGITS[2]) * k, (ay + 28) * k, '4', ('raj7', 40 * k), c(WHITE), 'rm')
     if hover:
@@ -1493,6 +1497,75 @@ def layout_preview(scene, alt, cards, hover=False, w=512, h=288):
         t.outline([(1, 1), (w - 1, 1), (w - 1, h - 1), (1, h - 1)], c(GREY_D), 2)
     return t.result()
 
+
+
+def _frame(t, w, h, hover):
+    if hover:
+        t.outline([(1, 1), (w - 1, 1), (w - 1, h - 1), (1, h - 1)], c(RED), 4)
+    else:
+        t.outline([(1, 1), (w - 1, 1), (w - 1, h - 1), (1, h - 1)], c(GREY_D), 2)
+
+
+def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
+    """HUD Settings' preview pictures, each with its hover (crimson frame) twin: DISTANCE (the cards where each puts
+    them), PLAYER CHARACTER (the health card's portrait as the 3D model or the 2D picture) and DEATH SCREEN (the death
+    cam's killer card alone, or the flatline screen over it)."""
+    import ingame as G
+    import picks
+    from PIL import ImageOps
+    for mode in picks.SETTINGS['spread'][2]:
+        G.set_spread(mode)
+        out.thumb(f'dist_{mode}', layout_preview(scene, False, cards, use_dy=True))
+        out.thumb(f'dist_{mode}_h', layout_preview(scene, False, cards, hover=True, use_dy=True))
+    G.set_spread(picks.get('spread'))
+    # PLAYER CHARACTER: the health card large, its portrait the 3D model (a render) or TF2's 2D class picture
+    from vtfread import read_vtf
+    three = Image.open(os.path.join(HERE, 'style', 'portrait_src.jpg')).convert('RGBA')
+    two = None
+    if portraits:
+        p = os.path.join(portraits, 'materials', 'vgui', 'class_portraits', 'soldier.vtf')
+        if os.path.isfile(p):
+            two = read_vtf(p)
+            two = (two if isinstance(two, Image.Image) else two[0]).convert('RGBA')
+    for key, pic in (('3d', three), ('2d', two or three)):
+        for hover in (False, True):
+            t = Tex(w, h, 1)
+            t.paste(scene.resize((w, h), Image.LANCZOS), 0, 0, w, h)
+            t.rect(0, 0, w, h, c(INK, 150))
+            k = w / (G.CARD[2] + 24)
+            x0, y0 = 12 * k, (h - G.CARD[3] * k) / 2
+            t.paste(cards['card'], x0, y0, G.CARD[2] * k, G.CARD[3] * k)
+            px, py, pw, ph = G.PHOTO
+            ph_img = pic.copy()
+            if key == '2d':      # TF2's flat class picture, as the game shows it in the 2D mode
+                ph_img = ImageOps.fit(ph_img, (round(pw * k), round(ph * k)), centering=(0.5, 0.2))
+            else:                # the live 3D model, drawn in the hologram duotone like the in-game card
+                ph_img = duotone(ImageOps.fit(ph_img, (round(pw * k), round(ph * k)), centering=(0.5, 0.3)))
+            t.paste(ph_img, x0 + px * k, y0 + py * k, pw * k, ph * k)
+            t.text(x0 + (G.LX + 2) * k, y0 + 33 * k, '142', ('raj7', 40 * k * 0.5), c(WHITE), 'lm')
+            _frame(t, w, h, hover)
+            out.thumb(f'char_{key}' + ('_h' if hover else ''), t.result())
+    # DEATH SCREEN: the killer's card on the death cam, with or without the flatline screen
+    import blackwall
+    block = blackwall.flatline_block()
+    killer = freeze_card('red')
+    fl_text = flatline_text('red')
+    for key in ('off', 'flatline'):
+        for hover in (False, True):
+            t = Tex(w, h, 1)
+            t.paste(scene.resize((w, h), Image.LANCZOS), 0, 0, w, h)
+            t.rect(0, 0, w, h, c(INK, 90))
+            k = h / 480
+            uw = w / k
+            if key == 'flatline':
+                t.rect(0, 0, w, h, c((30, 4, 10), 200))
+                bx, by, bw, bh = blackwall.FLATLINE
+                t.paste(block, (uw / 2 + bx) * k, by * k, bw * k, bh * k)
+            t.paste(killer, (uw - 270 + 2) * k, (93 + 154) * k, 265 * k, 44 * k)
+            t.paste(fl_text, (uw - 270 + 44) * k, (93 + 158) * k, 200 * k, 12 * k)
+            t.text((uw - 270 + 61) * k, (93 + 182) * k, 'Static', ('raj7', 16 * k), c(WHITE), 'lm')
+            _frame(t, w, h, hover)
+            out.thumb(f'death_{key}' + ('_h' if hover else ''), t.result())
 
 def menu_background():
     """The menu scene (tools/art/menu_background.png), fitted to 16:9."""
@@ -1706,7 +1779,7 @@ def portrait_cards(out, pdir):
         out.thumb(f'team_tag_{name}_h', team_tag(team, hover=True))
 
 
-def menu_art(out):
+def menu_art(out, portraits=None):
     import screens
     scene = menu_background()
     out.console('background_reaper_widescreen', scene.resize((2048, 1024), Image.LANCZOS))
@@ -1729,6 +1802,7 @@ def menu_art(out):
     for name, alt in (('layout_centred', False), ('layout_minmode', True)):
         out.thumb(name, layout_preview(scene, alt, cards))
         out.thumb(name + '_h', layout_preview(scene, alt, cards, hover=True))
+    settings_previews(out, scene, cards, portraits)
     out.thumb('score_blue', banner('blue'))
     out.thumb('score_red', banner('red', mirror=True))
     out.thumb('score_main', score_main())
@@ -1745,7 +1819,7 @@ def build(root, preview=None, portraits=None):
     out = Out(root, preview)
     generic(out)
     hud_cards(out)
-    menu_art(out)
+    menu_art(out, portraits)
     if portraits:
         objective_icons(out, portraits)
         portrait_cards(out, portraits)

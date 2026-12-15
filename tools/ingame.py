@@ -429,12 +429,22 @@ CORNER_EDGE = 8                               # CORNERS: the cards this far from
 CORNER_PULL = CARD[0] - CORNER_EDGE           # how far out of the preview's boxes (25 from the edge) they move
 
 
+SPREAD_MODE = 'close'
+
+
 def set_spread(mode):
-    global INNER, CORNERS, HEALTH_DY, AMMO_DY
-    CORNERS = mode == 'corners'
+    """CORNERS+ ('cornersplus'): CORNERS down at the screen's foot (CORNER_EDGE up from it); a Spy's disguise card,
+    under the health card otherwise, goes over it (patch_hudlayout)."""
+    global INNER, CORNERS, HEALTH_DY, AMMO_DY, SPREAD_MODE
+    SPREAD_MODE = mode
+    CORNERS = mode in ('corners', 'cornersplus')
     INNER = SPREADS.get(mode, 160)
-    HEALTH_DY = 0 if CORNERS else round(CENTRE_LINE - (CARD[1] + CARD[3] / 2))
-    AMMO_DY = 0 if CORNERS else round(CENTRE_LINE - (AMMO[1] + AMMO[3] / 2))
+    if mode == 'cornersplus':
+        HEALTH_DY = 480 - CORNER_EDGE - (CARD[1] + CARD[3])
+        AMMO_DY = 480 - CORNER_EDGE - (AMMO[1] + AMMO[3])
+    else:
+        HEALTH_DY = 0 if CORNERS else round(CENTRE_LINE - (CARD[1] + CARD[3] / 2))
+        AMMO_DY = 0 if CORNERS else round(CENTRE_LINE - (AMMO[1] + AMMO[3] / 2))
 
 
 # ------------------------------------------------------------------ textures
@@ -1267,7 +1277,7 @@ def strip_box(row=0, alt=False):
     if alt:  # MINMODE: under the ammo plate, more rows going down
         return minmode.ax(0), minmode.METER_Y + row * STRIP_STEP, w, h
     if CORNERS:  # over the ammo card, at the screen's edge
-        return 'r%d' % (x - CORNER_PULL), y - row * STRIP_STEP, w, h
+        return 'r%d' % (x - CORNER_PULL), y + AMMO_DY - row * STRIP_STEP, w, h
     return 'c%d' % INNER, y + AMMO_DY - row * STRIP_STEP, w, h
 
 
@@ -1755,6 +1765,11 @@ FEED_RIGHT = u(1920 - 1890)
 def patch_hudlayout(body):
     # The match status keeps the game's zpos (3): it holds the match-start and match-end doors, which have to cover
     # the whole HUD; everything of ours below it draws at 2 or under (the win panel is 4)
+    if SPREAD_MODE == 'cornersplus':  # the disguise card (30 down in its panel, 32 tall) just over the health card
+        dis = kv.find(body, 'DisguiseStatus')
+        if dis is not None:
+            kv.set(dis, 'ypos', CARD[1] + HEALTH_DY - 4 - 32 - 30)
+            kv.set(dis, 'ypos_minmode', minmode.MM_Y - 4 - 32 - 30)   # MINMODE: over the lowered plates
     x, y, w, h = ammo_box()
     ammo = kv.find(body, 'HudWeaponAmmo')
     kv.setmany(ammo, xpos=x, ypos=y, wide=w, tall=h)

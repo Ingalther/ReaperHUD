@@ -138,20 +138,20 @@ def hud_settings_popup(motd):
         for suffix, y, text, font, color in (('Name', 154, title, 'RK_Menu', TEXT),
                                              ('Desc', 168, desc, 'RK_Small', GREY)):
             add(motd, name + suffix, label_block(name + suffix, x, y, 160, 12, text, font, color))
-    # DISTANCE: how far out the CENTRED cards sit (picks.py: through update.bat, like the kill sound)
-    import picks
-    add(motd, 'RK_PopupDistLabel', label_block('RK_PopupDistLabel', 22, 184, 64, 14, 'DISTANCE', 'RK_Small', RED))
-    for i, (value, text) in enumerate((('close', 'CLOSE'), ('wide', 'WIDE'), ('corners', 'CORNERS'))):
-        popup_button(motd, f'RK_Dist_{value}', 86 + i * 74, 182, text, picks.command('spread', value), w=68, h=16)
-    note(motd, 'RK_PopupNote0', 200, 'Layout applies instantly. Distance: close TF2 and run update.bat.',
+    note(motd, 'RK_PopupNote0', 184, 'Applies instantly. Same as cl_hud_minmode 0 / 1 in the console.',
          w=QUICK_X - 36)
+    import picks
     # PLAYER CHARACTER: the live 3D model or TF2's own 2D class art on the ID card (the game's own setting, no reload)
-    add(motd, 'RK_PopupSection2', label_block('RK_PopupSection2', 22, 214, QUICK_X - 36, 12, 'PLAYER CHARACTER',
+    add(motd, 'RK_PopupSection2', label_block('RK_PopupSection2', 22, 202, QUICK_X - 36, 12, 'PLAYER CHARACTER',
                                               'RK_Mono', RED))
-    for i, (name, text, value) in enumerate(CHARACTER_OPTIONS):
-        popup_button(motd, name, 22 + i * 100, 230, text, f'engine cl_hud_playerclass_use_playermodel {value}')
+    for i, (name, img, title, value) in enumerate((('RK_Char3D', 'char_3d', '3D MODEL', 1),
+                                                   ('RK_Char2D', 'char_2d', '2D IMAGE', 0))):
+        preview_card(motd, name, img, 22 + i * 168, 218, 160, 90, title,
+                     f'engine cl_hud_playerclass_use_playermodel {value}')
+    note(motd, 'RK_PopupNote3', 326, 'Applies instantly. Same as cl_hud_playerclass_use_playermodel 1 / 0.',
+         w=QUICK_X - 36)
     add(motd, 'RK_PopupDivider', {'ControlName': 'ImagePanel', 'fieldName': 'RK_PopupDivider', 'xpos': QUICK_X - 14,
-                                  'ypos': 44, 'zpos': 2, 'wide': 1, 'tall': 196, 'visible': 1, 'enabled': 1,
+                                  'ypos': 44, 'zpos': 2, 'wide': 1, 'tall': 290, 'visible': 1, 'enabled': 1,
                                   'fillcolor': '224 26 46 90'})
     add(motd, 'RK_PopupSection3', label_block('RK_PopupSection3', QUICK_X, 42, POPUP_W - QUICK_X - 22, 12,
                                               'QUICK FIXES', 'RK_Mono', RED))
@@ -161,32 +161,95 @@ def hud_settings_popup(motd):
         for suffix, dy, label_text, color in (('Desc', -1, desc, '200 196 198 255'), ('Cmd', 9, command, RED)):
             add(motd, f'RK_Fix{i}{suffix}', label_block(f'RK_Fix{i}{suffix}', QUICK_X + 100, y + dy,
                                                         POPUP_W - QUICK_X - 118, 10, label_text, 'RK_Small', color))
-    # CROSSHAIR: the HUD's own crosshairs (extras.py), across the foot under a crimson rule
-    add(motd, 'RK_PopupDivider2', {'ControlName': 'ImagePanel', 'fieldName': 'RK_PopupDivider2', 'xpos': 22,
-                                   'ypos': 252, 'zpos': 2, 'wide': POPUP_W - 44, 'tall': 1, 'visible': 1, 'enabled': 1,
-                                   'fillcolor': '224 26 46 90'})
+    # DISTANCE: where the health and ammo cards sit (picks.py: through update.bat, like the kill sound)
+    divider(motd, 'RK_PopupDivider1', 344)
+    add(motd, 'RK_PopupDistSection', label_block('RK_PopupDistSection', 22, 350, 300, 12,
+                                                 'HEALTH AND AMMO DISTANCE', 'RK_Mono', RED))
+    for i, (value, title) in enumerate(DISTANCES):
+        preview_card(motd, f'RK_Dist_{value}', f'dist_{value}', 22 + i * 152, 366, 144, 81, title,
+                     picks.command('spread', value))
+    note(motd, 'RK_PopupNote1', 466, 'Pick one, close TF2 and run update.bat. MINMODE follows it too.')
+    # CROSSHAIR: the HUD's own crosshairs (extras.py) and their size
+    divider(motd, 'RK_PopupDivider2', XH_Y - 6)
     import extras
-    extras.crosshair_section(motd, 258, add, label_block, card_button, _block, RED, GREY, POPUP_W)
-    # KILL SOUND: the Blackwall's kill sounds (blackwall.py), the build makes the pick TF2's kill sound
-    add(motd, 'RK_PopupDivider3', {'ControlName': 'ImagePanel', 'fieldName': 'RK_PopupDivider3', 'xpos': 22,
-                                   'ypos': 330, 'zpos': 2, 'wide': POPUP_W - 44, 'tall': 1, 'visible': 1, 'enabled': 1,
-                                   'fillcolor': '224 26 46 90'})
-    import blackwall
-    blackwall.killsound_section(motd, 336, add, label_block, card_button, _block, RED, GREY, POPUP_W)
-    # crosshair SIZE under the crosshair row's note, DEATH SCREEN under the kill sound's (picks.py, update.bat)
+    extras.crosshair_section(motd, XH_Y, add, label_block, card_button, _block, RED, GREY, POPUP_W)
     nx = 22 + (len(extras.CROSSHAIRS) + 3) * (extras.XH_CARD + 8) + 6
-    add(motd, 'RK_PopupSizeLabel', label_block('RK_PopupSizeLabel', nx, 312, 30, 14, 'SIZE', 'RK_Small', RED))
+    add(motd, 'RK_PopupSizeLabel', label_block('RK_PopupSizeLabel', nx, XH_Y + 53, 30, 14, 'SIZE', 'RK_Small', RED))
     for i, value in enumerate(('s', 'm', 'l')):
-        popup_button(motd, f'RK_XhSize_{value}', nx + 32 + i * 40, 311, value.upper(), picks.command('xhsize', value),
-                     w=36, h=14)
+        popup_button(motd, f'RK_XhSize_{value}', nx + 32 + i * 40, XH_Y + 52, value.upper(),
+                     picks.command('xhsize', value), w=36, h=14)
+    # KILL SOUND: the Blackwall's kill sounds (blackwall.py), the build makes the pick TF2's kill sound
+    divider(motd, 'RK_PopupDivider3', KS_Y - 6)
+    import blackwall
+    blackwall.killsound_section(motd, KS_Y, add, label_block, card_button, _block, RED, GREY, POPUP_W)
+    # DEATH SCREEN: the flatline screen over the death cam, or not (blackwall.py)
+    divider(motd, 'RK_PopupDivider4', DS_Y - 6)
+    add(motd, 'RK_PopupDeathSection', label_block('RK_PopupDeathSection', 22, DS_Y, 300, 12, 'DEATH SCREEN',
+                                                  'RK_Mono', RED))
+    for i, (value, title) in enumerate((('off', 'OFF'), ('flatline', 'FLATLINE'))):
+        preview_card(motd, f'RK_Death_{value}', f'death_{value}', 22 + i * 168, DS_Y + 16, 160, 90, title,
+                     picks.command('flatline', 'on' if value == 'flatline' else 'off'))
+    note(motd, 'RK_PopupNote7', DS_Y + 124, 'FLATLINE: Cyberpunk 2077\'s death screen over the death cam. Pick one, '
+         'close TF2 and run update.bat.')
     mark_picks(motd)
-    kx = 22 + (len(blackwall.KILLSOUNDS) + 2) * (blackwall.KS_CARD + 8) + 6
-    add(motd, 'RK_PopupDeathLabel', label_block('RK_PopupDeathLabel', kx, 390, 80, 14, 'DEATH SCREEN', 'RK_Small',
-                                                RED))
-    for i, (value, text) in enumerate((('off', 'OFF'), ('on', 'FLATLINE'))):
-        popup_button(motd, f'RK_Flat_{value}', kx + 82 + i * 64, 389, text, picks.command('flatline', value), w=60,
-                     h=14)
-    selected(motd, f"RK_Flat_{picks.get('flatline')}")
+    scroll(motd)
+
+
+# HUD Settings' rows under the top two columns, in the scrolling part (y: the popup's units)
+DISTANCES = (('close', 'CLOSE'), ('wide', 'WIDE'), ('corners', 'CORNERS'), ('cornersplus', 'CORNERS+'))
+XH_Y = 488
+KS_Y = 566
+DS_Y = 652
+SCROLL_Y = 40   # the scrolling part starts under the title; the title, the frame and the close button stay
+
+
+def divider(motd, name, y):
+    add(motd, name, {'ControlName': 'ImagePanel', 'fieldName': name, 'xpos': 22, 'ypos': y, 'zpos': 2,
+                     'wide': POPUP_W - 44, 'tall': 1, 'visible': 1, 'enabled': 1, 'fillcolor': '224 26 46 90'})
+
+
+def preview_card(motd, name, img, x, y, w, h, title, command):
+    """A picture card (its crimson-framed twin under the pointer) with its name under it."""
+    blk = _block(name, {'fieldName': name, 'visible': 1, 'enabled': 1, 'tabPosition': 0,
+                        'sound_depressed': 'UI/buttonclick.wav', 'sound_released': 'UI/buttonclickrelease.wav',
+                        'sound_armed': 'UI/buttonrollover.wav'})
+    kv.remove(motd, name)
+    motd.append([name, blk, None])
+    card_button(motd, blk, img, x, y, w, h, command)
+    kv.set(blk, 'actionsignallevel', 2)
+    add(motd, name + 'Name', label_block(name + 'Name', x, y + h + 3, w, 12, title, 'RK_Menu', TEXT))
+
+
+def scroll(motd):
+    """Everything under the title goes into a scrolling panel (TF2's CExScrollingEditablePanel, as in the casual
+    map picker): the mouse wheel or the bar at the right scrolls it. Inside it a button is one level deeper, so its
+    command climbs one level more to reach the main menu."""
+    keep = {'RK_PopupBG', 'RK_PopupTitle'}
+    inner = []
+    for e in list(motd):
+        if isinstance(e[1], list) and e[0].startswith('RK_') and e[0] not in keep:
+            motd.remove(e)
+            y = kv.get(e[1], 'ypos')
+            if y is not None and str(y).lstrip('-').isdigit():
+                kv.set(e[1], 'ypos', int(y) - SCROLL_Y)
+            level = kv.get(e[1], 'actionsignallevel')
+            if level is not None:
+                kv.set(e[1], 'actionsignallevel', int(level) + 1)
+            inner.append(e)
+    kv.remove(motd, 'RK_PopupScroll')
+    blk = _block('RK_PopupScroll', {
+        'ControlName': 'CExScrollingEditablePanel', 'fieldName': 'RK_PopupScroll', 'xpos': 0, 'ypos': SCROLL_Y,
+        'zpos': 5, 'wide': POPUP_W - 8, 'tall': POPUP_H - SCROLL_Y - 8, 'visible': 1, 'enabled': 1,
+        'paintbackground': 0, 'allow_mouse_wheel_to_scroll': 1, 'mouseinputenabled': 1, 'bottom_buffer': 12,
+        'skip_autoresize': 1})
+    bar = _block('ScrollBar', {'ControlName': 'ScrollBar', 'FieldName': 'ScrollBar', 'xpos': 'rs1-4', 'ypos': 0,
+                               'tall': 'f0', 'wide': 4, 'zpos': 1000, 'nobuttons': 1, 'proportionaltoparent': 1})
+    bar.append(['Slider', _block('Slider', {'fgcolor_override': RED}), None])
+    for b in ('UpButton', 'DownButton'):
+        bar.append([b, _block(b, {'ControlName': 'Button', 'FieldName': b, 'visible': 0}), None])
+    blk.append(['ScrollBar', bar, None])
+    blk.extend(inner)
+    motd.append(['RK_PopupScroll', blk, None])
 
 
 def selected(motd, name):
@@ -202,17 +265,16 @@ def mark_picks(motd):
     import picks
     import extras
     import blackwall
-    selected(motd, f"RK_Dist_{picks.get('spread')}")
     selected(motd, f"RK_XhSize_{picks.get('xhsize')}")
+    cards = [(f"RK_Card_RK_Dist_{picks.get('spread')}", f"dist_{picks.get('spread')}_h"),
+             ('RK_Card_RK_Death_' + ('flatline' if picks.get('flatline') == 'on' else 'off'),
+              'death_' + ('flatline' if picks.get('flatline') == 'on' else 'off') + '_h')]
     xh = extras.crosshair_choice()
     if xh in [n for n, _, _ in extras.CROSSHAIRS]:
-        card, img = f'RK_Card_RK_Xh_{xh}', f'xh_{xh}_s'
+        cards.append((f'RK_Card_RK_Xh_{xh}', f'xh_{xh}_s'))
     elif xh in ('default', 'mine'):
-        card, img = f'RK_Card_RK_Xh_{xh}', f'xh_{xh}_h'
-    else:
-        card = img = None
+        cards.append((f'RK_Card_RK_Xh_{xh}', f'xh_{xh}_h'))
     ks = blackwall.killsound_choice(None, None) if blackwall._ks else None
-    cards = [(card, img)] if card else []
     if ks:
         cards.append((f'RK_Card_RK_Ks_{ks}', f'ksc_{ks}_h'))
     for card, img in cards:
@@ -274,7 +336,8 @@ def card_button(body, blk, img, x, y, w, h, command=None):
                image=T + 'blank')
 
 
-CARD_BORDERS = ['layout_centred', 'layout_minmode', 'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
+CARD_BORDERS = ['layout_centred', 'layout_minmode'] + [f'dist_{m}' for m in ('close', 'wide', 'corners', 'cornersplus')] + [
+    'char_3d', 'char_2d', 'death_off', 'death_flatline',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
     f'cs_cell_{c}' for c in ('scout', 'soldier', 'pyro', 'demoman', 'heavyweapons', 'engineer', 'medic', 'sniper',
                              'spy', 'random')]
 

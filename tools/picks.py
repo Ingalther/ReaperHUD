@@ -8,7 +8,7 @@ import os
 
 # setting: (mark, store, values, default)
 SETTINGS = {
-    'spread': ('rk_spread_', 'rk_spread.txt', ('close', 'wide', 'corners'), 'close'),       # health and ammo cards
+    'spread': ('rk_spread_', 'rk_spread.txt', ('close', 'wide', 'corners', 'cornersplus'), 'close'),       # health and ammo cards
     'xhsize': ('rk_xhsize_', 'rk_xhsize.txt', ('s', 'm', 'l'), 'm'),                      # the HUD's crosshair
     'flatline': ('rk_flatline_', 'rk_flatline.txt', ('off', 'on'), 'off'),                 # the death screen
 }
