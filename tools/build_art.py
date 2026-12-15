@@ -1520,7 +1520,7 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
     G.set_spread(picks.get('spread'))
     # PLAYER CHARACTER: the health card large, its portrait the 3D model (a render) or TF2's 2D class picture
     from vtfread import read_vtf
-    three = Image.open(os.path.join(HERE, 'style', 'portrait_src.jpg')).convert('RGBA')
+    three = Image.open(os.path.join(HERE, 'style', 'portrait_3d.png')).convert('RGBA')  # the in-game card's own model
     two = None
     if portraits:
         p = os.path.join(portraits, 'materials', 'vgui', 'class_portraits', 'soldier.vtf')
@@ -1539,8 +1539,8 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
             ph_img = pic.copy()
             if key == '2d':      # TF2's flat class picture, as the game shows it in the 2D mode
                 ph_img = ImageOps.fit(ph_img, (round(pw * k), round(ph * k)), centering=(0.5, 0.2))
-            else:                # the live 3D model, drawn in the hologram duotone like the in-game card
-                ph_img = duotone(ImageOps.fit(ph_img, (round(pw * k), round(ph * k)), centering=(0.5, 0.3)))
+            else:                # the live 3D model, cut from the in-game card (already in its hologram look)
+                ph_img = ImageOps.fit(ph_img, (round(pw * k), round(ph * k)), Image.LANCZOS)
             t.paste(ph_img, x0 + px * k, y0 + py * k, pw * k, ph * k)
             t.text(x0 + (G.LX + 2) * k, y0 + 33 * k, '142', ('raj7', 40 * k * 0.5), c(WHITE), 'lm')
             _frame(t, w, h, hover)
