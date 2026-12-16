@@ -556,7 +556,11 @@ def killsound_section(motd, y, add, label_block, card_button, block, red, grey, 
     add(motd, 'RK_PopupSection5', label_block('RK_PopupSection5', 22, y, 300, 12, 'KILL SOUND', 'RK_Mono', red))
     pick = ('engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; '
             'host_writeconfig ' + MARK)
-    cards = [(n, lbl, pick + n, f'ui/rk/{n}.wav') for n, lbl, *_ in KILLSOUNDS]
+    # TF2 can bend the kill sound's pitch with the damage (tf_dingaling_lasthit_pitchmindmg / maxdmg, often set by
+    # configs): ours are made to play as they are, so their cards set both back to 100 (the game's default)
+    flat = 'tf_dingaling_lasthit_pitchmindmg 100; tf_dingaling_lasthit_pitchmaxdmg 100; '
+    cards = [(n, lbl, pick.replace('host_writeconfig', flat + 'host_writeconfig') + n, f'ui/rk/{n}.wav')
+             for n, lbl, *_ in KILLSOUNDS]
     cards += [('tf2', 'TF2', pick + 'tf2', 'UI/buttonclick.wav'),
               ('off', 'OFF', 'engine tf_dingalingaling_lasthit 0; host_writeconfig ' + MARK + 'off', 'UI/buttonclick.wav')]
     for i, (n, lbl, command, snd) in enumerate(cards):

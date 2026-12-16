@@ -3226,7 +3226,7 @@
 				"depressedFgColor_override"		"0 0 0 0"
 				"selectedFgColor_override"		"0 0 0 0"
 				"pinCorner"		"0"
-				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; host_writeconfig rk_killsound_ks_01"
+				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; tf_dingaling_lasthit_pitchmindmg 100; tf_dingaling_lasthit_pitchmaxdmg 100; host_writeconfig rk_killsound_ks_01"
 				"SubImage"
 				{
 					"ControlName"		"ImagePanel"
@@ -3301,7 +3301,7 @@
 				"depressedFgColor_override"		"0 0 0 0"
 				"selectedFgColor_override"		"0 0 0 0"
 				"pinCorner"		"0"
-				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; host_writeconfig rk_killsound_ks_02"
+				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; tf_dingaling_lasthit_pitchmindmg 100; tf_dingaling_lasthit_pitchmaxdmg 100; host_writeconfig rk_killsound_ks_02"
 				"SubImage"
 				{
 					"ControlName"		"ImagePanel"
@@ -3376,7 +3376,7 @@
 				"depressedFgColor_override"		"0 0 0 0"
 				"selectedFgColor_override"		"0 0 0 0"
 				"pinCorner"		"0"
-				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; host_writeconfig rk_killsound_ks_03"
+				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; tf_dingaling_lasthit_pitchmindmg 100; tf_dingaling_lasthit_pitchmaxdmg 100; host_writeconfig rk_killsound_ks_03"
 				"SubImage"
 				{
 					"ControlName"		"ImagePanel"
@@ -3451,7 +3451,7 @@
 				"depressedFgColor_override"		"0 0 0 0"
 				"selectedFgColor_override"		"0 0 0 0"
 				"pinCorner"		"0"
-				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; host_writeconfig rk_killsound_ks_04"
+				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; tf_dingaling_lasthit_pitchmindmg 100; tf_dingaling_lasthit_pitchmaxdmg 100; host_writeconfig rk_killsound_ks_04"
 				"SubImage"
 				{
 					"ControlName"		"ImagePanel"
@@ -3526,7 +3526,7 @@
 				"depressedFgColor_override"		"0 0 0 0"
 				"selectedFgColor_override"		"0 0 0 0"
 				"pinCorner"		"0"
-				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; host_writeconfig rk_killsound_ks_05"
+				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; tf_dingaling_lasthit_pitchmindmg 100; tf_dingaling_lasthit_pitchmaxdmg 100; host_writeconfig rk_killsound_ks_05"
 				"SubImage"
 				{
 					"ControlName"		"ImagePanel"
@@ -3601,7 +3601,7 @@
 				"depressedFgColor_override"		"0 0 0 0"
 				"selectedFgColor_override"		"0 0 0 0"
 				"pinCorner"		"0"
-				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; host_writeconfig rk_killsound_ks_06"
+				"Command"		"engine tf_dingalingaling_lasthit 1; tf_dingalingaling_last_effect 0; tf_dingaling_lasthit_volume 1; tf_dingaling_lasthit_pitchmindmg 100; tf_dingaling_lasthit_pitchmaxdmg 100; host_writeconfig rk_killsound_ks_06"
 				"SubImage"
 				{
 					"ControlName"		"ImagePanel"
