@@ -683,10 +683,19 @@ def dashboard(root):
         if slot is not None:
             kv.setmany(slot, xpos=u(PARTY_X + i * PARTY_STEP), ypos=u(8), wide=u(PARTY_S), tall=u(PARTY_S))
     fg = kv.find(top, 'FindAGameButton')
-    kv.setmany(fg, xpos='rs1-%d' % u(1920 - FIND[1]), ypos=0, wide=u(FIND[1]) - u(FIND[0]), tall=h, labelText='',
-               paintbackground=0, paintborder=1, border_default='RK_FindGame', border_armed='RK_FindGame_h',
-               border_depressed='RK_FindGame_h', border_selected='RK_FindGame_h')
-    kv.setmany(kv.find(fg, 'SubImage'), wide=0, tall=0, visible=0)
+    # its look is its picture (SubImage), swapped under the pointer: a button's default border only shows after its
+    # first state change, so as borders it was missing at the first start until the pointer went over it
+    fw = u(FIND[1]) - u(FIND[0])
+    for k in ('border_default', 'border_armed', 'border_depressed', 'border_selected'):
+        kv.remove(fg, k)
+    kv.setmany(fg, xpos='rs1-%d' % u(1920 - FIND[1]), ypos=0, wide=fw, tall=h, labelText='', paintbackground=0,
+               paintborder=0, image_default=T + 'mm_findgame', image_armed=T + 'mm_findgame_h',
+               image_selected=T + 'mm_findgame_h', image_depressed=T + 'mm_findgame_h',
+               image_drawcolor='255 255 255 255', image_armedcolor='255 255 255 255',
+               image_selectedcolor='255 255 255 255', image_depressedcolor='255 255 255 255')
+    kv.setmany(kv.find(fg, 'SubImage'), xpos=0, ypos=0, wide=fw, tall=h, visible=1, enabled=1, scaleImage=1,
+               image=T + 'mm_findgame', drawcolor_override='255 255 255 255', mouseinputenabled=0,
+               keyboardinputenabled=0)
     quit_btn = kv.find(top, 'QuitButton')
     kv.setmany(quit_btn, xpos='rs1', ypos=0, wide=u(POWER[1] - POWER[0]), tall=h, paintbackground=0, paintborder=1,
                border_default='RK_PowerBlock', border_armed='RK_PowerBlock_h', border_depressed='RK_PowerBlock_h',
