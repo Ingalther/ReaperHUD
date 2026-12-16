@@ -358,10 +358,16 @@ def mainmenu(root, hud_settings_popup):
         # names it as well, for the holidays, when the game picks no picture from that file)
         kv.set(bg, 'image', T + 'mm_video')
         character[:] = [e for e in character if not isinstance(e[1], list)]
-        if VIDEO_SHADED or VIDEO_PARTS == 3:
-            # the shade is in the frames (tools/video.py --shade), so the class picture shows nothing
+        if VIDEO_PARTS == 3 and not VIDEO_SHADED:
             kv.setmany(character, xpos=0, ypos=0, zpos=-199, wide=0, tall=0, visible=0, enabled=1, scaleImage=1,
                        image=T + 'blank', mouseinputenabled=0)
+        elif VIDEO_SHADED:
+            # the shade is in the frames (tools/video.py --shade), so the class picture is free: it shows the video
+            # stretched over the whole screen under the Background (characterbackgrounds.txt names it, build.py),
+            # hidden on 16:9 and narrower, filling the left of wider (21:9) screens, which were black there; the
+            # game hides it in a game like the Background
+            kv.setmany(character, xpos=0, ypos=0, zpos=-201, wide='f0', tall='f0', visible=1, enabled=1, scaleImage=1,
+                       image=T + 'mm_video', mouseinputenabled=0)
         else:
             kv.setmany(character, xpos=0, ypos=0, zpos=-199, wide='f0', tall='f0', visible=1, enabled=1,
                        scaleImage=1, image=T + 'mm_video_shade', mouseinputenabled=0)

@@ -31,6 +31,21 @@
 		"image"		"replay/thumbnails/rk/mm_video_dim"
 		"mouseinputenabled"		"0"
 	}
+	"RK_SceneFill"
+	{
+		"ControlName"		"ImagePanel"
+		"fieldName"		"RK_SceneFill"
+		"xpos"		"0"
+		"ypos"		"0"
+		"zpos"		"-42"
+		"wide"		"f0"
+		"tall"		"f0"
+		"visible"		"1"
+		"enabled"		"1"
+		"scaleImage"		"1"
+		"image"		"replay/thumbnails/rk/mm_video"
+		"mouseinputenabled"		"0"
+	}
 	"RK_Scene"
 	{
 		"ControlName"		"ImagePanel"

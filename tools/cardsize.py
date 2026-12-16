@@ -46,10 +46,19 @@ def num(v):
     return float(m.group(2)) if m and not m.group(1) else None
 
 
+def set_plain(blk, key, value):
+    """Set the plain key only (kv.set would also drop its _minmode / _lodef / _hidef twins)."""
+    for e in blk:
+        if e[0].lower() == key.lower() and not isinstance(e[1], list):
+            e[1] = str(value)
+            return
+    blk.append([key, str(value), None])
+
+
 def keep_minmode(blk, key):
     """Before a key changes, MINMODE gets the old value as its own (the game falls back to the plain key)."""
     if kv.get(blk, key + '_minmode') is None and kv.get(blk, key) is not None:
-        kv.set(blk, key + '_minmode', kv.get(blk, key))
+        blk.append([key + '_minmode', str(kv.get(blk, key)), None])
 
 
 def box(blk):
@@ -69,13 +78,13 @@ def place(blk, s, ax, ay, fonts, move_only=False):
     if kv.get(blk, 'pin_to_sibling'):     # an offset from its sibling: scales with it
         for key in KEYS:
             if num(kv.get(blk, key, '0')) is not None:
-                kv.set(blk, key, str(round(num(kv.get(blk, key, '0')) * s)))
+                set_plain(blk, key, str(round(num(kv.get(blk, key, '0')) * s)))
     else:
-        kv.set(blk, 'xpos', from_abs(ax + (x - ax) * s, kv.get(blk, 'xpos', '0'), 'x'))
-        kv.set(blk, 'ypos', from_abs(ay + (y - ay) * s, kv.get(blk, 'ypos', '0'), 'y'))
+        set_plain(blk, 'xpos', from_abs(ax + (x - ax) * s, kv.get(blk, 'xpos', '0'), 'x'))
+        set_plain(blk, 'ypos', from_abs(ay + (y - ay) * s, kv.get(blk, 'ypos', '0'), 'y'))
         for key, v in (('wide', w), ('tall', h)):
             if v is not None:
-                kv.set(blk, key, str(round(v * s)))
+                set_plain(blk, key, str(round(v * s)))
     rename_font(blk, fonts)
 
 
@@ -85,7 +94,7 @@ def inner(blk, s, fonts):
         v = num(kv.get(blk, key, '0') if kv.get(blk, key) is not None else None)
         if v is not None:
             keep_minmode(blk, key)
-            kv.set(blk, key, str(round(v * s)))
+            set_plain(blk, key, str(round(v * s)))
     rename_font(blk, fonts)
     for _, sub, _ in blk:
         if isinstance(sub, list):
@@ -95,10 +104,10 @@ def inner(blk, s, fonts):
 def rename_font(blk, fonts):
     f = kv.get(blk, 'font')
     if f and kv.get(blk, 'font_minmode') is None:
-        kv.set(blk, 'font_minmode', f)
+        blk.append(['font_minmode', f, None])
     if f:
         fonts.add(f)
-        kv.set(blk, 'font', f + SUFFIX)
+        set_plain(blk, 'font', f + SUFFIX)
 
 
 def full_screen(blk):
@@ -111,7 +120,7 @@ def shift(blk, dx, dy):
         a = to_abs(v, axis) if v is not None else None
         if a is not None and d:
             keep_minmode(blk, key)
-            kv.set(blk, key, from_abs(a + d, v, axis))
+            set_plain(blk, key, from_abs(a + d, v, axis))
 
 
 def body(root):

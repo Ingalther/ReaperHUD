@@ -1428,8 +1428,8 @@ def patch_uber(root):
     kv.remove(body, 'RK_UberReady')
     kv.add_block(body, 'RK_UberReady', timg('RK_UberReady', 0, 0, w, h, 'ig_uber_ready', z=6, alpha=0))
     blk = kv.find(body, 'ResistIcon')
-    if blk is not None:  # the game pins it to the panel's top left
-        kv.setmany(blk, xpos=0, ypos=0, zpos=5, wide=10, tall=10)
+    if blk is not None:  # the game pins it to the panel's top left; over the full-Über flash (6) and breach (7)
+        kv.setmany(blk, xpos=0, ypos=0, zpos=8, wide=12, tall=12)
 
 
 ACCOUNT_RISE = 36   # the metal panel reaches this far above its strip: the +/- metal numbers float up in it

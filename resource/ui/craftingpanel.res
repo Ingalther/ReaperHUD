@@ -151,6 +151,21 @@
 		"mouseinputenabled"		"0"
 		"drawcolor"		"255 255 255 225"
 	}
+	"RK_SceneFill"
+	{
+		"ControlName"		"ImagePanel"
+		"fieldName"		"RK_SceneFill"
+		"xpos"		"0"
+		"ypos"		"-53"
+		"zpos"		"-31"
+		"wide"		"f0"
+		"tall"		"480"
+		"visible"		"1"
+		"enabled"		"1"
+		"scaleImage"		"1"
+		"image"		"../console/background_reaper_widescreen"
+		"mouseinputenabled"		"0"
+	}
 	"RK_Scene"
 	{
 		"ControlName"		"ImagePanel"

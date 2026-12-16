@@ -25,6 +25,7 @@
 		"wide"		"f0"
 		"tall"		"35"
 		"fgcolor"		"0 0 0 255"
+		"zpos"		"-1"
 	}
 	"MainLabel"
 	{

@@ -13,5 +13,10 @@
 		"zpos"		"5"
 		"border"		"RK_KeyChip"
 		"paintborder"		"1"
+		"font"		"RK_Button"
+		"dulltext"		"0"
+		"brighttext"		"0"
+		"fgcolor"		"10 10 12 255"
+		"textAlignment"		"center"
 	}
 }

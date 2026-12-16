@@ -93,7 +93,7 @@
 		"fieldName"		"NumPipesLabelDropshadow"
 		"xpos"		"57"
 		"ypos"		"12"
-		"zpos"		"2"
+		"zpos"		"1"
 		"wide"		"60"
 		"tall"		"20"
 		"tall_lodef"		"28"

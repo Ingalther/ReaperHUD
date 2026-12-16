@@ -51,6 +51,26 @@ def find_tf_dir():
                     return cand
         return os.path.join(os.path.expanduser('~'), '.local', 'share', 'Steam',
                             'steamapps', 'common', 'Team Fortress 2', 'tf')
+    # Windows: Steam's folder from the registry, then every Steam library it lists (TF2 is often on another drive)
+    roots = []
+    try:
+        import winreg
+        for hive, sub, name in ((winreg.HKEY_CURRENT_USER, r'Software\Valve\Steam', 'SteamPath'),
+                                (winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\WOW6432Node\Valve\Steam', 'InstallPath'),
+                                (winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Valve\Steam', 'InstallPath')):
+            try:
+                with winreg.OpenKey(hive, sub) as key:
+                    roots.append(os.path.normpath(winreg.QueryValueEx(key, name)[0]))
+            except OSError:
+                pass
+    except ImportError:
+        pass
+    roots.append(r'C:\Program Files (x86)\Steam')
+    for root in roots:
+        for lib in _library_paths(root):
+            cand = os.path.join(lib, 'steamapps', 'common', 'Team Fortress 2', 'tf')
+            if os.path.isfile(os.path.join(cand, 'tf2_misc_dir.vpk')):
+                return cand
     return r'C:\Program Files (x86)\Steam\steamapps\common\Team Fortress 2\tf'
 
 

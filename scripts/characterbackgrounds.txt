@@ -3,7 +3,7 @@
 {
 	"reaper_shade"
 	{
-		"image"	"replay/thumbnails/rk/blank"
+		"image"	"replay/thumbnails/rk/mm_video"
 		"weight"	"1"
 	}
 }

@@ -181,13 +181,13 @@
 		"fieldName"		"ResistIcon"
 		"xpos"		"0"
 		"ypos"		"0"
-		"wide"		"10"
-		"tall"		"10"
+		"wide"		"12"
+		"tall"		"12"
 		"visible"		"1"
 		"enabled"		"1"
 		"image"		"../HUD/defense_buff_bullet_blue"
 		"scaleImage"		"1"
-		"zpos"		"5"
+		"zpos"		"8"
 	}
 	"RK_UberPct"
 	{

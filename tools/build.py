@@ -1524,7 +1524,10 @@ def patch_menu(root, rel):
             chip = chips.get(name[name.find('numberlabel') + len('numberlabel'):])
             if chip:
                 kv.setmany(ent[1], **dict(zip(BOX, chip)))
-            kv.setmany(ent[1], zpos=5, border='RK_KeyChip', paintborder=1)
+            # the stock labels name a font no scheme defines (HudMenuNumberFont, falling back to a tiny Default) and
+            # draw dull (grey over their colour): a real font, dark on the crimson chip, centred
+            kv.setmany(ent[1], zpos=5, border='RK_KeyChip', paintborder=1, font='RK_Button', dulltext=0,
+                       brighttext=0, fgcolor='10 10 12 255', textAlignment='center')
     # the metal cost and mode lines: the stock cards were tan, so a ready card wrote them near black (TanDarker),
     # which vanished on our toned cards; light now, and the not-enough-metal red a hot one that reads on dark
     for ent in kv.walk(body):
@@ -1638,6 +1641,11 @@ def stock_files(work):
 
 
 def main():
+    import doctor
+    running = doctor.tf2_running()
+    if running:  # Windows locks the files TF2 has open: deleting them halfway would leave a broken HUD
+        sys.exit(f"TF2 is still running ({', '.join(running)}). Close it, then run the update again. "
+                 'Nothing was changed.')
     video = video_info()
     menu.VIDEO = video is not None  # the main menu puts the video behind it when there is one
     menu.VIDEO_PARTS = video['parts'] if video else 0
@@ -1781,6 +1789,9 @@ def main():
                     patch_taunt_menu(root)
                 changed = True
             if changed:
+                if rel != 'resource/ui/mainmenuoverride.res':
+                    fill_wide_screens(root)
+                shadows_behind(root)
                 unpin(root)
                 normalize_base(root)
                 silence_other_health_warnings(root, rel)
@@ -1815,7 +1826,7 @@ def main():
         # the main menu's class picture (TFCharacterImage) is the shade over the video (menu.mainmenu): the game
         # picks that picture from this file and hides the panel in a game. With the shade in the video's frames
         # (tools/video.py --shade) the panel shows nothing
-        pic = 'blank' if menu.VIDEO_SHADED else 'mm_video_shade'
+        pic = 'mm_video' if menu.VIDEO_SHADED else 'mm_video_shade'   # see menu.mainmenu
         write(os.path.join(OUT, 'scripts/characterbackgrounds.txt'),
               '"CharacterBackgrounds"\n{\n\t"reaper_shade"\n\t{\n\t\t"image"\t"replay/thumbnails/rk/%s"\n'
               '\t\t"weight"\t"1"\n\t}\n}\n' % pic)
@@ -1854,7 +1865,59 @@ def main():
                 elif os.path.exists(src):
                     shutil.copy(src, os.path.join(dst, entry))
         print('installed ->', dst)
+        clear_sound_cache(dst)
         set_desktop_icon(os.path.join(dst, 'resource', 'game.ico'))
+
+
+def shadows_behind(root):
+    """A label's drop shadow (its twin named ...Dropshadow) at the label's own zpos: which draws on top was left to
+    the order of the files. One step behind the label now, everywhere."""
+    for blk in [root] + [ent[1] for ent in kv.walk(root) if isinstance(ent[1], list)]:
+        for e in blk:
+            if not isinstance(e[1], list) or not e[0].lower().endswith('dropshadow'):
+                continue
+            main = kv.find(blk, e[0][:-len('dropshadow')])
+            if main is None:
+                continue
+            try:
+                z = int(float(kv.get(main, 'zpos', 0)))
+                if int(float(kv.get(e[1], 'zpos', 0))) >= z:
+                    kv.set(e[1], 'zpos', z - 1)
+            except ValueError:
+                pass
+
+
+def fill_wide_screens(root):
+    """The menus' scenes are 16:9 pictures right-aligned at the screen's height (RK_Scene: 'rs1', 'o1.778'); wider
+    screens (21:9) were black to their left. A copy stretched over the whole screen goes behind each: hidden on 16:9
+    and narrower, it fills the sides on wider ones."""
+    for body in (e[1] for e in root if isinstance(e[1], list)):
+        for name in ('RK_Scene', 'RK_SceneC'):
+            blk = kv.find(body, name)
+            if blk is None or str(kv.get(blk, 'wide')) != 'o1.778' or kv.find(body, name + 'Fill') is not None:
+                continue
+            fill = copy.deepcopy(blk)
+            kv.setmany(fill, fieldName=name + 'Fill', xpos=0, wide='f0', zpos=int(kv.get(blk, 'zpos', 0)) - 1)
+            body.insert(body.index(next(e for e in body if e[1] is blk)), [name + 'Fill', fill, None])
+
+
+def clear_sound_cache(dst):
+    """TF2 keeps the start of a mod's sounds in .sound.cache files; after the kill sound changes, a stale one plays a
+    broken mix of the old and the new sound. They go (in the installed HUD, wherever update.bat ran from, and any
+    named after the HUD beside it in tf/custom) and TF2 writes fresh ones."""
+    found = []
+    for base in {os.path.normcase(os.path.abspath(p)) for p in (dst, OUT)}:
+        for d, _, files in os.walk(base):
+            found += [os.path.join(d, f) for f in files if f.lower().endswith('.sound.cache')]
+    custom = os.path.dirname(os.path.abspath(dst))
+    if os.path.isdir(custom):
+        found += [os.path.join(custom, f) for f in os.listdir(custom)
+                  if f.lower().startswith(HUD_NAME.lower()) and f.lower().endswith('.sound.cache')]
+    for f in found:
+        try:
+            os.remove(f)
+        except OSError:
+            pass
 
 
 def is_our_install(path):
