@@ -905,6 +905,7 @@
 		"defaultFgColor_override"		"100 97 100 255"
 		"armedFgColor_override"		"109 106 109 255"
 		"depressedFgColor_override"		"209 206 209 255"
+		"fgcolor"		"100 97 100 255"
 	}
 	"IconsMoveRightButton"
 	{
@@ -932,6 +933,7 @@
 		"defaultFgColor_override"		"100 97 100 255"
 		"armedFgColor_override"		"109 106 109 255"
 		"depressedFgColor_override"		"209 206 209 255"
+		"fgcolor"		"100 97 100 255"
 	}
 	"ClassUsageMouseoverLabel"
 	{
@@ -982,6 +984,7 @@
 		"armedFgColor_override"		"109 106 109 255"
 		"depressedFgColor_override"		"209 206 209 255"
 		"button_activation_type"		"0"
+		"fgcolor"		"100 97 100 255"
 	}
 	"RotRightButton"
 	{
@@ -1010,6 +1013,7 @@
 		"armedFgColor_override"		"109 106 109 255"
 		"depressedFgColor_override"		"209 206 209 255"
 		"button_activation_type"		"0"
+		"fgcolor"		"100 97 100 255"
 	}
 	"NextWeaponButton"
 	{

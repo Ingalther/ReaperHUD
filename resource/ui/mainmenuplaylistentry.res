@@ -104,6 +104,7 @@
 		"defaultFgColor_override"		"TanLight"
 		"armedFgColor_override"		"TanLight"
 		"depressedFgColor_override"		"TanLight"
+		"fgcolor"		"TanLight"
 	}
 	"MatchmakingBanPanel"
 	{
@@ -223,5 +224,6 @@
 			"scaleImage"		"1"
 			"proportionaltoparent"		"1"
 		}
+		"fgcolor"		"210 206 208 255"
 	}
 }

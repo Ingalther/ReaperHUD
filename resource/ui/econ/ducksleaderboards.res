@@ -248,6 +248,7 @@
 					"image"		"close_button"
 					"scaleImage"		"1"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 			"NextButton"
 			{
@@ -295,6 +296,7 @@
 					"scaleImage"		"1"
 					"proportionaltoparent"		"1"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 			"PrevButton"
 			{
@@ -342,6 +344,7 @@
 					"scaleImage"		"1"
 					"proportionaltoparent"		"1"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 		}
 	}

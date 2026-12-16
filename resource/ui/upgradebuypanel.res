@@ -166,6 +166,7 @@
 		"selectedFgColor_override"		"255 255 255 0"
 		"selectedBgColor_override"		"255 255 255 0"
 		"disabledfgcolor2_override"		"255 255 255 0"
+		"fgcolor"		"255 255 255 0"
 	}
 	"DecrementButton"
 	{
@@ -196,5 +197,6 @@
 		"selectedFgColor_override"		"255 255 255 0"
 		"selectedBgColor_override"		"255 255 255 0"
 		"disabledfgcolor2_override"		"255 255 255 0"
+		"fgcolor"		"255 255 255 0"
 	}
 }

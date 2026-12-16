@@ -186,6 +186,7 @@
 					"actionsignallevel"		"4"
 					"sound_depressed"		"UI/buttonclick.wav"
 					"sound_released"		"UI/buttonclickrelease.wav"
+					"fgcolor"		"TanDark"
 				}
 				"DateButton"
 				{
@@ -214,6 +215,7 @@
 					"actionsignallevel"		"4"
 					"sound_depressed"		"UI/buttonclick.wav"
 					"sound_released"		"UI/buttonclickrelease.wav"
+					"fgcolor"		"TanDark"
 				}
 				"MapButton"
 				{
@@ -242,6 +244,7 @@
 					"actionsignallevel"		"4"
 					"sound_depressed"		"UI/buttonclick.wav"
 					"sound_released"		"UI/buttonclickrelease.wav"
+					"fgcolor"		"TanDark"
 				}
 				"KDRButton"
 				{
@@ -268,6 +271,7 @@
 					"actionsignallevel"		"4"
 					"sound_depressed"		"UI/buttonclick.wav"
 					"sound_released"		"UI/buttonclickrelease.wav"
+					"fgcolor"		"TanDark"
 				}
 			}
 			"MatchHistoryContainer"

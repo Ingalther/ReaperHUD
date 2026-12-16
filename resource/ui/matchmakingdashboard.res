@@ -391,6 +391,7 @@
 					"image"		"glyph_options"
 					"scaleImage"		"1"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 			"CloseButton"
 			{
@@ -437,6 +438,7 @@
 					"image"		"close_button"
 					"scaleImage"		"1"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 		}
 		"JoinPartyLobbyContainer"
@@ -585,6 +587,7 @@
 			"border_armed"		"RK_PowerBlock_h"
 			"border_depressed"		"RK_PowerBlock_h"
 			"border_selected"		"RK_PowerBlock_h"
+			"fgcolor"		"TanLight"
 		}
 		"DisconnectButton"
 		{
@@ -647,6 +650,7 @@
 			"border_depressed"		"RK_PowerBlock_h"
 			"border_selected"		"RK_PowerBlock_h"
 			"allcaps"		"1"
+			"fgcolor"		"236 232 232 255"
 		}
 		"ResumeButton"
 		{
@@ -706,6 +710,7 @@
 			"border_depressed"		"RK_PowerBlock_h"
 			"border_selected"		"RK_PowerBlock_h"
 			"allcaps"		"1"
+			"fgcolor"		"236 232 232 255"
 		}
 		"FindAGameButton"
 		{
@@ -769,6 +774,7 @@
 			"image_depressed"		"replay/thumbnails/rk/mm_findgame_h"
 			"image_selectedcolor"		"255 255 255 255"
 			"image_depressedcolor"		"255 255 255 255"
+			"fgcolor"		"TanLight"
 		}
 	}
 }

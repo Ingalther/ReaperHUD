@@ -242,6 +242,7 @@
 		"selectedFgColor_override"		"7 7 9 255"
 		"disabledFgColor_override"		"96 92 98 255"
 		"disabledfgcolor2_override"		"96 92 98 255"
+		"fgcolor"		"236 232 232 255"
 	}
 	"TeamMenuSelect"
 	{
@@ -879,6 +880,7 @@
 			"visible"		"0"
 			"image"		"replay/thumbnails/rk/blank"
 		}
+		"fgcolor"		"0 0 0 0"
 	}
 	"RK_Card_RK_JoinBlue"
 	{
@@ -938,6 +940,7 @@
 			"visible"		"0"
 			"image"		"replay/thumbnails/rk/blank"
 		}
+		"fgcolor"		"0 0 0 0"
 	}
 	"RK_Card_RK_JoinRed"
 	{
@@ -997,6 +1000,7 @@
 			"visible"		"0"
 			"image"		"replay/thumbnails/rk/blank"
 		}
+		"fgcolor"		"0 0 0 0"
 	}
 	"RK_Card_RK_JoinAuto"
 	{
@@ -1045,5 +1049,6 @@
 		"selectedFgColor_override"		"7 7 9 255"
 		"disabledFgColor_override"		"96 92 98 255"
 		"disabledfgcolor2_override"		"96 92 98 255"
+		"fgcolor"		"236 232 232 255"
 	}
 }

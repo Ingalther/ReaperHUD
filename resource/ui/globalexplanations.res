@@ -439,6 +439,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"PracticeHighlight"
@@ -540,6 +541,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"NewUserForumHighlight"
@@ -644,6 +646,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"OptionsHighlightPanel"
@@ -748,6 +751,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"LoadoutHighlightPanel"
@@ -852,6 +856,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"StoreHighlightPanel"
@@ -956,6 +961,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"FindAMatch"

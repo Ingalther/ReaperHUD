@@ -307,6 +307,7 @@
 		"border_armed"		"RK_InkBtn_h"
 		"border_depressed"		"RK_InkBtn_h"
 		"border_selected"		"RK_InkBtn_h"
+		"fgcolor"		"236 232 232 255"
 	}
 	"OnlyAllowUniqueQuality"
 	{
@@ -365,6 +366,7 @@
 		"border_armed"		"RK_InkBtn_h"
 		"border_depressed"		"RK_InkBtn_h"
 		"border_selected"		"RK_InkBtn_h"
+		"fgcolor"		"236 232 232 255"
 	}
 	"ShowSelection"
 	{
@@ -404,6 +406,7 @@
 		"border_armed"		"RK_InkBtn_h"
 		"border_depressed"		"RK_InkBtn_h"
 		"border_selected"		"RK_InkBtn_h"
+		"fgcolor"		"236 232 232 255"
 	}
 	"PrevPageButton"
 	{
@@ -442,6 +445,7 @@
 		"border_armed"		"RK_InkBtn_h"
 		"border_depressed"		"RK_InkBtn_h"
 		"border_selected"		"RK_InkBtn_h"
+		"fgcolor"		"236 232 232 255"
 	}
 	"CurPageLabel"
 	{
@@ -498,6 +502,7 @@
 		"border_armed"		"RK_InkBtn_h"
 		"border_depressed"		"RK_InkBtn_h"
 		"border_selected"		"RK_InkBtn_h"
+		"fgcolor"		"236 232 232 255"
 	}
 	"mouseoveritempanel"
 	{

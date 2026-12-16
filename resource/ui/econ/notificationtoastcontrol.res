@@ -68,6 +68,7 @@
 			"image"		"glyph_close_X"
 			"scaleImage"		"1"
 		}
+		"fgcolor"		"210 206 208 255"
 	}
 	"TriggerButton"
 	{
@@ -119,6 +120,7 @@
 			"image"		"glyph_view"
 			"scaleImage"		"1"
 		}
+		"fgcolor"		"255 255 255 255"
 	}
 	"AcceptButton"
 	{
@@ -170,6 +172,7 @@
 			"image"		"glyph_view"
 			"scaleImage"		"1"
 		}
+		"fgcolor"		"255 255 255 255"
 	}
 	"DeclineButton"
 	{
@@ -217,5 +220,6 @@
 			"image"		"glyph_close_X"
 			"scaleImage"		"1"
 		}
+		"fgcolor"		"210 206 208 255"
 	}
 }

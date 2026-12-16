@@ -88,6 +88,7 @@
 			"armedFgColor_override"		"255 255 255 255"
 			"depressedFgColor_override"		"7 7 9 255"
 			"sound_armed"		"ui/rk/hover.wav"
+			"fgcolor"		"224 26 46 255"
 		}
 	}
 	"RK_SceneShade"
@@ -433,6 +434,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"ItemOptionsPanel"
@@ -662,6 +664,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"RK_LoadoutHead"
@@ -950,6 +953,7 @@
 		"sound_depressed"		"ui/rk/press.wav"
 		"sound_released"		"ui/rk/release.wav"
 		"sound_armed"		"ui/rk/hover.wav"
+		"fgcolor"		"236 232 232 255"
 	}
 	"RK_TeamRedCard"
 	{
@@ -993,6 +997,7 @@
 		"sound_depressed"		"ui/rk/press.wav"
 		"sound_released"		"ui/rk/release.wav"
 		"sound_armed"		"ui/rk/hover.wav"
+		"fgcolor"		"236 232 232 255"
 	}
 	"RK_TeamPreviewNote"
 	{

@@ -167,6 +167,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 		"subbutton1"
 		{
@@ -206,6 +207,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 		"subbutton2"
 		{
@@ -245,6 +247,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 	}
 	"StatePanel1"
@@ -499,6 +502,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 	}
 	"CancelButton"
@@ -539,5 +543,6 @@
 		"border_armed"		"RK_InkBtn_h"
 		"border_depressed"		"RK_InkBtn_h"
 		"border_selected"		"RK_InkBtn_h"
+		"fgcolor"		"236 232 232 255"
 	}
 }

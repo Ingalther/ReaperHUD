@@ -112,6 +112,7 @@
 					"scaleImage"		"1"
 					"proportionaltoparent"		"1"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 			"imagepanel"
 			{
@@ -571,6 +572,7 @@
 				"scaleImage"		"1"
 				"proportionaltoparent"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"TeamNavPanel"
 		{
@@ -752,6 +754,7 @@
 		"defaultFgColor_override"		"210 206 208 255"
 		"armedFgColor_override"		"255 255 255 255"
 		"depressedFgColor_override"		"200 100 80 255"
+		"fgcolor"		"210 206 208 255"
 	}
 	"SendEvelopeButton"
 	{
@@ -782,6 +785,7 @@
 		"defaultFgColor_override"		"208 205 208 255"
 		"armedFgColor_override"		"255 255 255 255"
 		"depressedFgColor_override"		"200 100 80 255"
+		"fgcolor"		"208 205 208 255"
 	}
 	"TradeUpContainer"
 	{
@@ -866,6 +870,7 @@
 				"defaultFgColor_override"		"208 205 208 255"
 				"armedFgColor_override"		"255 255 255 255"
 				"depressedFgColor_override"		"200 100 80 255"
+				"fgcolor"		"208 205 208 255"
 			}
 		}
 	}
@@ -918,6 +923,7 @@
 			"scaleImage"		"1"
 			"proportionaltoparent"		"1"
 		}
+		"fgcolor"		"210 206 208 255"
 	}
 	"NextItemButton"
 	{
@@ -1115,6 +1121,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1177,6 +1184,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"ItemSlotsExplanation"
@@ -1279,6 +1287,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1324,6 +1333,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1446,6 +1456,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1510,6 +1521,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"StampExplanation"
@@ -1612,6 +1624,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1657,6 +1670,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{

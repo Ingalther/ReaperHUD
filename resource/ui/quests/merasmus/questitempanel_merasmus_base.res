@@ -121,7 +121,7 @@
 					"tabPosition"		"0"
 					"labelText"		"%title%"
 					"bgcolor_override"		"0 0 0 220"
-					"fgcolor"		"Black"
+					"fgcolor"		"210 206 208 255"
 					"font"		"QuestMediumText_Merasmus"
 					"textinsetx"		"0"
 					"textAlignment"		"center"
@@ -269,6 +269,7 @@
 						"armedFgColor_override"		"HalloweenThemeColor2015"
 						"depressedFgColor_override"		"HalloweenThemeColor2015"
 						"command"		"turnin"
+						"fgcolor"		"White"
 					}
 					"TurnInSpinnerContainer"
 					{

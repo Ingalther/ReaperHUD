@@ -147,5 +147,6 @@
 		"defaultBgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"255 255 255 255"
 		"armedBgColor_override"		"0 0 0 0"
+		"fgcolor"		"210 206 208 255"
 	}
 }

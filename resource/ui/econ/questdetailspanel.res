@@ -286,6 +286,7 @@
 					"mouseinputenabled"		"0"
 					"keyboardinputenabled"		"0"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 		}
 		"DiscardButton"
@@ -350,6 +351,7 @@
 					"mouseinputenabled"		"0"
 					"keyboardinputenabled"		"0"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 		}
 	}

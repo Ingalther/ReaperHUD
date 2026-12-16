@@ -749,6 +749,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -811,6 +812,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"BackpackExplanation"
@@ -913,6 +915,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -957,6 +960,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1019,6 +1023,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"CraftingExplanation"
@@ -1121,6 +1126,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1165,6 +1171,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1227,6 +1234,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"ArmoryExplanation"
@@ -1329,6 +1337,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1373,6 +1382,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1435,6 +1445,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"TradingExplanation"
@@ -1537,6 +1548,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1581,6 +1593,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1643,6 +1656,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"PatternsExplanation"
@@ -1745,6 +1759,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1789,6 +1804,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1851,6 +1867,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"ExplanationExplanation"
@@ -1952,6 +1969,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1996,6 +2014,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{

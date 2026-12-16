@@ -156,7 +156,7 @@
 					"tabPosition"		"0"
 					"labelText"		"%title%"
 					"bgcolor_override"		"0 0 0 220"
-					"fgcolor"		"Black"
+					"fgcolor"		"210 206 208 255"
 					"font"		"QuestLargeText"
 					"allcaps"		"1"
 					"textinsetx"		"50"
@@ -241,6 +241,7 @@
 						"armedFgColor_override"		"Orange"
 						"depressedFgColor_override"		"Orange"
 						"command"		"identify"
+						"fgcolor"		"White"
 					}
 				}
 				"TurnInContainer"
@@ -314,6 +315,7 @@
 						"armedFgColor_override"		"Orange"
 						"depressedFgColor_override"		"Orange"
 						"command"		"turnin"
+						"fgcolor"		"White"
 					}
 					"TurnInSpinnerContainer"
 					{
@@ -526,6 +528,7 @@
 					"defaultFgColor_override"		"TanLight"
 					"armedFgColor_override"		"Orange"
 					"command"		"mm_casual_open"
+					"fgcolor"		"TanLight"
 				}
 				"LoanerContainerPanel"
 				{
@@ -610,6 +613,7 @@
 						"defaultFgColor_override"		"TanLight"
 						"armedFgColor_override"		"Orange"
 						"command"		"request_loaner_items"
+						"fgcolor"		"TanLight"
 					}
 					"EquipLoanerItemsButton"
 					{
@@ -646,6 +650,7 @@
 						"defaultFgColor_override"		"TanLight"
 						"armedFgColor_override"		"Orange"
 						"command"		"equip_loaner_items"
+						"fgcolor"		"TanLight"
 					}
 					"Loaner1ItemModelPanel"
 					{

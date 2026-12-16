@@ -66,6 +66,7 @@
 					"enabled"		"1"
 					"scaleImage"		"1"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 		}
 		"SaxxySettings"
@@ -780,6 +781,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"MOTD_HeaderIcon"
 		{
@@ -945,6 +947,7 @@
 			"defaultBgColor_override"		"40 37 40 255"
 			"armedFgColor_override"		"208 205 208 255"
 			"depressedFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 		"MOTD_PrevButton"
 		{
@@ -1171,6 +1174,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_LayoutCentred"
 			{
@@ -1263,6 +1267,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_LayoutMin"
 			{
@@ -1387,6 +1392,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Char3D"
 			{
@@ -1463,6 +1469,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Char2D"
 			{
@@ -1566,6 +1573,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_Fix0Desc"
 			{
@@ -1625,6 +1633,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_Fix1Desc"
 			{
@@ -1684,6 +1693,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_Fix2Desc"
 			{
@@ -1743,6 +1753,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_Fix3Desc"
 			{
@@ -1802,6 +1813,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_Fix4Desc"
 			{
@@ -1861,6 +1873,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_Fix5Desc"
 			{
@@ -1967,6 +1980,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Dist_close"
 			{
@@ -2043,6 +2057,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Dist_wide"
 			{
@@ -2119,6 +2134,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Dist_corners"
 			{
@@ -2195,6 +2211,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Dist_cornersplus"
 			{
@@ -2285,6 +2302,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_CardSize_m"
 			{
@@ -2312,6 +2330,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"7 7 9 255"
 			}
 			"RK_CardSize_l"
 			{
@@ -2339,6 +2358,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_PopupDivider2"
 			{
@@ -2413,6 +2433,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Xh_dot"
 			{
@@ -2489,6 +2510,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Xh_cross"
 			{
@@ -2565,6 +2587,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Xh_brackets"
 			{
@@ -2641,6 +2664,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Xh_ring"
 			{
@@ -2717,6 +2741,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Xh_chevron"
 			{
@@ -2793,6 +2818,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Xh_glitch"
 			{
@@ -2869,6 +2895,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Xh_default"
 			{
@@ -2945,6 +2972,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Xh_mine"
 			{
@@ -3021,6 +3049,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Xh_save"
 			{
@@ -3112,6 +3141,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_XhSize_m"
 			{
@@ -3139,6 +3169,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"7 7 9 255"
 			}
 			"RK_XhSize_l"
 			{
@@ -3166,6 +3197,7 @@
 				"depressedFgColor_override"		"7 7 9 255"
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
+				"fgcolor"		"236 232 232 255"
 			}
 			"RK_PopupDivider3"
 			{
@@ -3239,6 +3271,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Ks_ks_01"
 			{
@@ -3314,6 +3347,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Ks_ks_02"
 			{
@@ -3389,6 +3423,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Ks_ks_03"
 			{
@@ -3464,6 +3499,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Ks_ks_04"
 			{
@@ -3539,6 +3575,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Ks_ks_05"
 			{
@@ -3614,6 +3651,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Ks_ks_06"
 			{
@@ -3689,6 +3727,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Ks_tf2"
 			{
@@ -3764,6 +3803,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Ks_off"
 			{
@@ -3886,6 +3926,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Death_off"
 			{
@@ -3962,6 +4003,7 @@
 					"image"		"replay/thumbnails/rk/blank"
 				}
 				"actionsignallevel"		"3"
+				"fgcolor"		"0 0 0 0"
 			}
 			"RK_Card_RK_Death_flatline"
 			{
@@ -4075,6 +4117,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"Notifications_TitleLabel"
 		{
@@ -4187,6 +4230,7 @@
 				"enabled"		"1"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"CompetitiveAccessInfoPanel"
@@ -4494,6 +4538,7 @@
 				"defaultFgColor_override"		"210 206 208 255"
 				"armedFgColor_override"		"208 205 208 255"
 				"depressedFgColor_override"		"236 232 232 255"
+				"fgcolor"		"210 206 208 255"
 			}
 			"LeaveSafeModeButton"
 			{
@@ -4527,6 +4572,7 @@
 				"defaultFgColor_override"		"210 206 208 255"
 				"armedFgColor_override"		"208 205 208 255"
 				"depressedFgColor_override"		"236 232 232 255"
+				"fgcolor"		"210 206 208 255"
 			}
 			"Explanation"
 			{
@@ -4594,6 +4640,7 @@
 		"defaultFgColor_override"		"210 206 208 255"
 		"armedFgColor_override"		"208 205 208 255"
 		"depressedFgColor_override"		"236 232 232 255"
+		"fgcolor"		"210 206 208 255"
 	}
 	"ReportPlayerButton"
 	{
@@ -4659,6 +4706,7 @@
 			"border_armed"		"RK_MMChip_h"
 			"border_depressed"		"RK_MMChip_h"
 			"border_selected"		"RK_MMChip_h"
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"CallVoteButton"
@@ -4725,6 +4773,7 @@
 			"border_armed"		"RK_MMChip_h"
 			"border_depressed"		"RK_MMChip_h"
 			"border_selected"		"RK_MMChip_h"
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"MutePlayersButton"
@@ -4791,6 +4840,7 @@
 			"border_armed"		"RK_MMChip_h"
 			"border_depressed"		"RK_MMChip_h"
 			"border_selected"		"RK_MMChip_h"
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"RequestCoachButton"
@@ -4857,6 +4907,7 @@
 			"border_armed"		"RK_MMChip_h"
 			"border_depressed"		"RK_MMChip_h"
 			"border_selected"		"RK_MMChip_h"
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"BackgroundFooter"

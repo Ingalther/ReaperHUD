@@ -682,6 +682,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 		"Button1"
 		{
@@ -718,6 +719,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 		"PaintBackgroundType"		"0"
 	}

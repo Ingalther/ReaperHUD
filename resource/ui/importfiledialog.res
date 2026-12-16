@@ -491,6 +491,7 @@
 			"labelText"		"#TF_Class_Name_Scout"
 			"font"		"HudFontSmallest"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 		"ClassHighlight2"
 		{
@@ -515,6 +516,7 @@
 			"labelText"		"#TF_Class_Name_Sniper"
 			"font"		"HudFontSmallest"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 		"ClassHighlight3"
 		{
@@ -539,6 +541,7 @@
 			"labelText"		"#TF_Class_Name_Soldier"
 			"font"		"HudFontSmallest"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 		"ClassHighlight4"
 		{
@@ -563,6 +566,7 @@
 			"labelText"		"#TF_Class_Name_Demoman"
 			"font"		"HudFontSmallest"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 		"ClassHighlight5"
 		{
@@ -587,6 +591,7 @@
 			"labelText"		"#TF_Class_Name_Medic"
 			"font"		"HudFontSmallest"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 		"ClassHighlight6"
 		{
@@ -611,6 +616,7 @@
 			"labelText"		"#TF_Class_Name_HWGuy"
 			"font"		"HudFontSmallest"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 		"ClassHighlight7"
 		{
@@ -635,6 +641,7 @@
 			"labelText"		"#TF_Class_Name_Pyro"
 			"font"		"HudFontSmallest"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 		"ClassHighlight8"
 		{
@@ -659,6 +666,7 @@
 			"labelText"		"#TF_Class_Name_Spy"
 			"font"		"HudFontSmallest"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 		"ClassHighlight9"
 		{
@@ -683,6 +691,7 @@
 			"labelText"		"#TF_Class_Name_Engineer"
 			"font"		"HudFontSmallest"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 	}
 	"BodygroupsPanel"

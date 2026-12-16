@@ -265,6 +265,7 @@
 			"paintbackground"		"0"
 			"armedFgColor_override"		"255 255 255 255"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 	}
 	"ItemDetailsButton"
@@ -307,6 +308,7 @@
 			"paintbackground"		"0"
 			"armedFgColor_override"		"255 255 255 255"
 			"defaultFgColor_override"		"208 205 208 255"
+			"fgcolor"		"208 205 208 255"
 		}
 	}
 	"PreviewBG"
@@ -393,6 +395,7 @@
 			"paintbackground"		"0"
 			"armedFgColor_override"		"255 255 255 255"
 			"defaultFgColor_override"		"100 97 100 255"
+			"fgcolor"		"100 97 100 255"
 		}
 	}
 	"PopularityLabel"
@@ -719,6 +722,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -781,6 +785,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"TabsExplanation"
@@ -883,6 +888,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -927,6 +933,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -989,6 +996,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"ItemsExplanation"
@@ -1091,6 +1099,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1135,6 +1144,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"NextButton"
 		{
@@ -1179,6 +1189,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1299,6 +1310,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1343,6 +1355,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"NextButton"
 		{
@@ -1387,6 +1400,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1507,6 +1521,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1551,6 +1566,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"NextButton"
 		{
@@ -1595,6 +1611,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1715,6 +1732,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1759,6 +1777,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"NextButton"
 		{
@@ -1803,6 +1822,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -1923,6 +1943,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -1967,6 +1988,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"NextButton"
 		{
@@ -2011,6 +2033,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -2131,6 +2154,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -2175,6 +2199,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"NextButton"
 		{
@@ -2219,6 +2244,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -2339,6 +2365,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -2383,6 +2410,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"NextButton"
 		{
@@ -2427,6 +2455,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{
@@ -2546,6 +2575,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PrevButton"
 		{
@@ -2590,6 +2620,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"PositionLabel"
 		{

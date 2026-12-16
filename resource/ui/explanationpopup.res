@@ -86,6 +86,7 @@
 			"scaleImage"		"1"
 			"proportionaltoparent"		"1"
 		}
+		"fgcolor"		"210 206 208 255"
 	}
 	"PrevButton"
 	{
@@ -130,6 +131,7 @@
 			"image"		"blog_back"
 			"scaleImage"		"1"
 		}
+		"fgcolor"		"210 206 208 255"
 	}
 	"NextButton"
 	{
@@ -175,6 +177,7 @@
 			"image"		"blog_forward"
 			"scaleImage"		"1"
 		}
+		"fgcolor"		"210 206 208 255"
 	}
 	"PositionLabel"
 	{

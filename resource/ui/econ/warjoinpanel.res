@@ -120,6 +120,7 @@
 					"image"		"close_button"
 					"scaleImage"		"1"
 				}
+				"fgcolor"		"210 206 208 255"
 			}
 			"NoGContainer"
 			{
@@ -207,6 +208,7 @@
 					"armedFgColor_override"		"TanLight"
 					"depressedFgColor_override"		"TanLight"
 					"proportionaltoparent"		"1"
+					"fgcolor"		"TanLight"
 				}
 				"EndDateLabel"
 				{
@@ -641,6 +643,7 @@
 							"image_drawcolor"		"100 97 100 255"
 							"image_armedcolor"		"208 205 208 255"
 							"proportionaltoparent"		"1"
+							"fgcolor"		"210 206 208 255"
 						}
 						"DismissButton"
 						{
@@ -677,6 +680,7 @@
 							"image_drawcolor"		"100 97 100 255"
 							"image_armedcolor"		"208 205 208 255"
 							"proportionaltoparent"		"1"
+							"fgcolor"		"210 206 208 255"
 						}
 					}
 					"JoiningContainer"
@@ -781,6 +785,7 @@
 							"image_drawcolor"		"100 97 100 255"
 							"image_armedcolor"		"208 205 208 255"
 							"proportionaltoparent"		"1"
+							"fgcolor"		"210 206 208 255"
 						}
 					}
 					"FailedToJoinContainer"
@@ -860,6 +865,7 @@
 							"image_drawcolor"		"100 97 100 255"
 							"image_armedcolor"		"208 205 208 255"
 							"proportionaltoparent"		"1"
+							"fgcolor"		"210 206 208 255"
 						}
 					}
 				}
@@ -950,6 +956,7 @@
 						"image_drawcolor"		"100 97 100 255"
 						"image_armedcolor"		"208 205 208 255"
 						"proportionaltoparent"		"1"
+						"fgcolor"		"210 206 208 255"
 					}
 				}
 				"PyroContainer"
@@ -997,6 +1004,7 @@
 						"image_drawcolor"		"100 97 100 255"
 						"image_armedcolor"		"208 205 208 255"
 						"proportionaltoparent"		"1"
+						"fgcolor"		"210 206 208 255"
 					}
 				}
 				"ExplanationLabel"

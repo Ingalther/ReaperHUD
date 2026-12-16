@@ -110,6 +110,7 @@
 		"paintborder"		"1"
 		"border_depressed"		"RK_InkBtn_h"
 		"border_selected"		"RK_InkBtn_h"
+		"fgcolor"		"236 232 232 255"
 	}
 	"CancelButtonHintIcon"
 	{
@@ -163,6 +164,7 @@
 		"paintborder"		"1"
 		"border_depressed"		"RK_InkBtn_h"
 		"border_selected"		"RK_InkBtn_h"
+		"fgcolor"		"236 232 232 255"
 	}
 	"ConfirmButtonHintIcon"
 	{

@@ -62,6 +62,7 @@
 		"defaultFgColor_override"		"100 97 100 255"
 		"armedFgColor_override"		"109 106 109 255"
 		"depressedFgColor_override"		"209 206 209 255"
+		"fgcolor"		"100 97 100 255"
 	}
 	"RotateRightButton"
 	{
@@ -88,6 +89,7 @@
 		"defaultFgColor_override"		"100 97 100 255"
 		"armedFgColor_override"		"109 106 109 255"
 		"depressedFgColor_override"		"209 206 209 255"
+		"fgcolor"		"100 97 100 255"
 	}
 	"NextWeaponButton"
 	{

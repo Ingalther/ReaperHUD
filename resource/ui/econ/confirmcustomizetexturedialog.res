@@ -290,6 +290,7 @@
 				"border_armed"		"RK_InkBtn_h"
 				"border_depressed"		"RK_InkBtn_h"
 				"border_selected"		"RK_InkBtn_h"
+				"fgcolor"		"236 232 232 255"
 			}
 			"ForBestResultsLabel"
 			{
@@ -373,6 +374,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 		"NextButton"
 		{
@@ -404,6 +406,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 	}
 	"AdjustFilterPage"
@@ -560,6 +563,7 @@
 					"border_armed"		"RK_InkBtn_h"
 					"border_depressed"		"RK_InkBtn_h"
 					"border_selected"		"RK_InkBtn_h"
+					"fgcolor"		"236 232 232 255"
 				}
 				"NextStencilPaletteButton"
 				{
@@ -591,6 +595,7 @@
 					"border_armed"		"RK_InkBtn_h"
 					"border_depressed"		"RK_InkBtn_h"
 					"border_selected"		"RK_InkBtn_h"
+					"fgcolor"		"236 232 232 255"
 				}
 				"StencilGradientMap"
 				{
@@ -714,6 +719,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 		"BackButton"
 		{
@@ -745,6 +751,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 		"NextButton"
 		{
@@ -776,6 +783,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 	}
 	"FinalConfirmPage"
@@ -898,6 +906,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 		"BackButton"
 		{
@@ -929,6 +938,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 		"OkButton"
 		{
@@ -961,6 +971,7 @@
 			"border_armed"		"RK_InkBtn_h"
 			"border_depressed"		"RK_InkBtn_h"
 			"border_selected"		"RK_InkBtn_h"
+			"fgcolor"		"236 232 232 255"
 		}
 	}
 	"PerformingActionPage"

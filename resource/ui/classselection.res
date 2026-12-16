@@ -94,7 +94,7 @@
 		"Default"		"1"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -173,7 +173,7 @@
 		"Default"		"0"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -228,7 +228,7 @@
 		"Default"		"0"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -283,7 +283,7 @@
 		"Default"		"0"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -362,7 +362,7 @@
 		"Default"		"0"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -417,7 +417,7 @@
 		"Default"		"0"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -472,7 +472,7 @@
 		"Default"		"0"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -551,7 +551,7 @@
 		"Default"		"0"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -606,7 +606,7 @@
 		"Default"		"0"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -661,7 +661,7 @@
 		"Default"		"0"
 		"font"		"MenuKeys"
 		"scaleImage"		"1"
-		"fgcolor"		"TanDark"
+		"fgcolor"		"0 0 0 0"
 		"defaultFgColor_override"		"0 0 0 0"
 		"armedFgColor_override"		"0 0 0 0"
 		"depressedFgColor_override"		"0 0 0 0"
@@ -728,6 +728,7 @@
 		"selectedFgColor_override"		"7 7 9 255"
 		"disabledFgColor_override"		"96 92 98 255"
 		"disabledfgcolor2_override"		"96 92 98 255"
+		"fgcolor"		"236 232 232 255"
 	}
 	"EditLoadoutButton" [$WIN32]
 	{
@@ -760,6 +761,7 @@
 		"selectedFgColor_override"		"7 7 9 255"
 		"disabledFgColor_override"		"96 92 98 255"
 		"disabledfgcolor2_override"		"96 92 98 255"
+		"fgcolor"		"236 232 232 255"
 	}
 	"ResetButton" [$WIN32]
 	{
@@ -792,6 +794,7 @@
 		"selectedFgColor_override"		"7 7 9 255"
 		"disabledFgColor_override"		"96 92 98 255"
 		"disabledfgcolor2_override"		"96 92 98 255"
+		"fgcolor"		"236 232 232 255"
 	}
 	"ClassMenuSelect"
 	{
@@ -1543,6 +1546,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"TFPlayerModel"
@@ -1698,6 +1702,7 @@
 				"image"		"close_button"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 	}
 	"RK_Tagline"

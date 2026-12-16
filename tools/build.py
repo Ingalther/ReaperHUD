@@ -1792,6 +1792,7 @@ def main():
                 if rel != 'resource/ui/mainmenuoverride.res':
                     fill_wide_screens(root)
                 shadows_behind(root)
+                buttons_rest_colour(root)
                 unpin(root)
                 normalize_base(root)
                 silence_other_health_warnings(root, rel)
@@ -1867,6 +1868,16 @@ def main():
         print('installed ->', dst)
         clear_sound_cache(dst)
         set_desktop_icon(os.path.join(dst, 'resource', 'game.ico'))
+
+
+def buttons_rest_colour(root):
+    """A button paints its plain fgcolor (often the stock file's Black) until its first state change, when its
+    defaultFgColor_override takes over: a button the game does not focus first (MAP INFO's BACK) stayed black on
+    black until the pointer went over it. Its fgcolor is its resting colour now."""
+    for blk in [ent[1] for ent in kv.walk(root) if isinstance(ent[1], list)]:
+        rest = kv.get(blk, 'defaultFgColor_override')
+        if rest is not None and 'button' in (kv.get(blk, 'ControlName') or '').lower():
+            kv.set(blk, 'fgcolor', rest)
 
 
 def shadows_behind(root):

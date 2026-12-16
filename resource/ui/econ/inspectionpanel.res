@@ -269,6 +269,7 @@
 				"image"		"glyph_workshop_edit"
 				"scaleImage"		"1"
 			}
+			"fgcolor"		"210 206 208 255"
 		}
 		"ComboBoxValidPaintkits"
 		{
@@ -553,6 +554,7 @@
 			"sound_armed"		"ui/item_info_mouseover.wav"
 			"sound_depressed"		"UI/buttonclick.wav"
 			"sound_released"		"UI/buttonclickrelease.wav"
+			"fgcolor"		"White"
 		}
 	}
 }

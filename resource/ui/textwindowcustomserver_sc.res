@@ -164,6 +164,7 @@
 		"selectedFgColor_override"		"7 7 9 255"
 		"disabledFgColor_override"		"96 92 98 255"
 		"disabledfgcolor2_override"		"96 92 98 255"
+		"fgcolor"		"236 232 232 255"
 	}
 	"OkIntroHintIcon"
 	{
