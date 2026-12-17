@@ -215,6 +215,17 @@ def hud_settings_popup(motd):
     for i, value in enumerate(('on', 'off')):
         popup_button(motd, f'RK_LowHp_{value}', tx + i * 46, DS_Y + 84, value.upper(), picks.command('lowhp', value),
                      w=40, h=14)
+    # TARGET ID BACKGROUND: the target ID's card see-through (the game's alpha 100) or solid (255, and a dark card
+    # after update.bat); the alpha applies at once, the card with update.bat
+    TB_Y = DS_Y + 146
+    divider(motd, 'RK_PopupDivider5', TB_Y - 6)
+    add(motd, 'RK_PopupTidBgSection', label_block('RK_PopupTidBgSection', 22, TB_Y, 300, 12, 'TARGET ID BACKGROUND',
+                                                  'RK_Mono', RED))
+    for i, (value, title, alpha) in enumerate((('see', 'SEE-THROUGH', 100), ('solid', 'SOLID', 255))):
+        preview_card(motd, f'RK_TidBg_{value}', f'tidbg_{value}', 22 + i * 168, TB_Y + 16, 160, 90, title,
+                     f'engine tf_hud_target_id_alpha {alpha}; host_writeconfig {picks.SETTINGS["tidbg"][0]}{value}')
+    note(motd, 'RK_PopupNote9', TB_Y + 124, 'SOLID: a dark card behind the names, for bright maps. Its strength applies '
+         'at once, the card itself after you close TF2 and run update.bat.')
     mark_picks(motd)
     scroll(motd)
 
@@ -294,6 +305,7 @@ def mark_picks(motd):
     selected(motd, f"RK_TidSize_{picks.get('tidsize')}")
     selected(motd, f"RK_LowHp_{picks.get('lowhp')}")
     cards = [(f"RK_Card_RK_Dist_{picks.get('spread')}", f"dist_{picks.get('spread')}_h"),
+             (f"RK_Card_RK_TidBg_{picks.get('tidbg')}", f"tidbg_{picks.get('tidbg')}_h"),
              ('RK_Card_RK_Death_' + ('flatline' if picks.get('flatline') == 'on' else 'off'),
               'death_' + ('flatline' if picks.get('flatline') == 'on' else 'off') + '_h')]
     xh = extras.crosshair_choice()
@@ -364,7 +376,7 @@ def card_button(body, blk, img, x, y, w, h, command=None):
 
 
 CARD_BORDERS = ['layout_centred', 'layout_minmode'] + [f'dist_{m}' for m in ('close', 'wide', 'corners', 'cornersplus')] + [
-    'char_3d', 'char_2d', 'death_off', 'death_flatline',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
+    'char_3d', 'char_2d', 'death_off', 'death_flatline', 'tidbg_see', 'tidbg_solid',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
     f'cs_cell_{c}' for c in ('scout', 'soldier', 'pyro', 'demoman', 'heavyweapons', 'engineer', 'medic', 'sniper',
                              'spy', 'random')]
 

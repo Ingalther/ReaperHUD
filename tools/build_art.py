@@ -1566,6 +1566,25 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
             t.text((uw - 270 + 61) * k, (93 + 182) * k, 'Static', ('raj7', 16 * k), c(WHITE), 'lm')
             _frame(t, w, h, hover)
             out.thumb(f'death_{key}' + ('_h' if hover else ''), t.result())
+    # TARGET ID BACKGROUND: a building's target ID over a game scene, see-through (the game's alpha 100) or solid
+    game = Image.open(os.path.join(HERE, 'style', 'game_src.jpg')).convert('RGB').resize((w, h), Image.LANCZOS)
+    for key in ('see', 'solid'):
+        card = G.tex_tid('red', solid=key == 'solid')
+        if key == 'see':
+            a = np.asarray(card).copy()
+            a[..., 3] = (a[..., 3].astype(np.float32) * 100 / 255).astype(np.uint8)
+            card = Image.fromarray(a, 'RGBA')
+        for hover in (False, True):
+            t = Tex(w, h, 1)
+            t.paste(game, 0, 0, w, h)
+            cx, cy, cw, ch = w * 0.12, h * 0.40, w * 0.80, h * 0.17
+            t.paste(card, cx, cy, cw, ch)
+            t.rect(cx + 6, cy + 5, cx + 46, cy + ch - 5, c(INK, 240))
+            t.text(cx + 26, cy + ch / 2, '143', ('raj7', ch * 0.5), c(WHITE), 'mm')
+            t.text(cx + 56, cy + ch * 0.36, 'Sentry Gun built by Ingalther', ('raj7', ch * 0.42), c(WHITE), 'lm')
+            t.text(cx + 56, cy + ch * 0.74, 'Upgrade Progress: 0 / 200', ('mono', ch * 0.26), c(WHITE, 230), 'lm')
+            _frame(t, w, h, hover)
+            out.thumb(f'tidbg_{key}' + ('_h' if hover else ''), t.result())
 
 def menu_background():
     """The menu scene (tools/art/menu_background.png), fitted to 16:9."""

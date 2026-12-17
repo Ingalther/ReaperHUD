@@ -718,7 +718,7 @@ def tex_strip_track(n=1):
     return p.result()
 
 
-def tex_tid(team):
+def tex_tid(team, solid=False):
     """Target ID card, (806, 600)-(1114, 648). The game stretches it to the name and draws it at a third of its
     alpha (tf_hud_target_id_alpha 100), so it is a soft haze behind the name rather than a black bar: feathered at
     the ends and edges, lighter to the right, with the team's colour as a mark at the left and a line under the
@@ -732,6 +732,8 @@ def tex_tid(team):
         return t * t * (3 - 2 * t)
     # a shadow, not a box: soft all round, deepest behind the start of the name
     alpha = 200 * ramp(x, 0, 0.16) * (1 - 0.75 * ramp(x, 0.35, 1)) * ramp(y, 0, 0.45) * (1 - ramp(y, 0.6, 1))
+    if solid:   # HUD Settings' TARGET ID BACKGROUND: SOLID, a dark card behind the lines (with the game's alpha at 255)
+        alpha = 240 * ramp(x, 0, 0.015) * (1 - 0.2 * ramp(x, 0.85, 1)) * ramp(y, 0, 0.05) * (1 - ramp(y, 0.95, 1))
     col = TEAM_RED if team == 'red' else TEAM_BLU if team == 'blue' else GREY
     base = np.array(INK, np.float32) * 0.9 + np.array(col, np.float32) * 0.1
     img = np.zeros((h, w, 4), np.float32)
@@ -862,6 +864,7 @@ def tex_slot_dots():
 UBER_CARD = (120, 26)                          # 0.9: ÜberCharge is a card under the crosshair (smaller: it took too much screen)
 UBER_BAR = (7, 15, 70, 5)                     # its 22-segment bar under the label
 UBER_PCT = (78, 3, 38, 20)                    # the percent, large, at its right
+UBER_LABEL_X = 19                             # the label, clear of the resist icon (0-16)
 
 
 def tex_uber_card():
@@ -869,7 +872,9 @@ def tex_uber_card():
     p = Px(*UBER_CARD)
     glass(p, 0, 0, p.W, p.H, cut='tr', cut_px=10, seed=17, alpha=245, fill=CARD_FILL, texture=False, wall='left')
     p.rect(p.W - 3, 10, p.W, p.H, c(RED))
-    tag_label(p, UBER_BAR[0] * PX, 13, 'ÜBERCHARGE')  # no ユーバー: the smaller card has no room for it
+    # no ユーバー: the smaller card has no room for it. The label starts right of the Vaccinator's resist icon, which
+    # the game puts at the card's top left (patch_uber: 16 units)
+    tag_label(p, UBER_LABEL_X * PX, 13, 'ÜBERCHARGE')
     bx, by, bw, bh = (v * PX for v in UBER_BAR)
     hsegs(p, bx, by, bx + bw, by + bh, 1, WHITE, 24, gap=0)
     return p.result()
@@ -946,8 +951,9 @@ def textures(out):
     for name, txt, icon in (('sticky', 'STICKY', None), ('charge', 'CHARGE', None), ('uber', 'ÜBER', 'cross'),
                             ('metal', 'METAL', None)):
         out.thumb('ig_strip_' + name, tex_strip(txt, icon), team=True)
+    import picks
     for team in ('red', 'blue', 'ink'):
-        out.thumb('ig_tid_' + team, tex_tid(team))
+        out.thumb('ig_tid_' + team, tex_tid(team, solid=picks.get('tidbg') == 'solid'))
     out.thumb('ig_tid_track', tex_tid_track(), mips=False)
     out.thumb('ig_tag_track', tex_tag_track(), mips=False)
     out.thumb('ig_tag_mul', mul_texture(TAG_GAUGE[2], TAG_GAUGE[3], TAG_SEGS, vertical=True, gap=TAG_GAP), mips=False,

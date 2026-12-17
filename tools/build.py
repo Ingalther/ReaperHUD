@@ -1664,7 +1664,8 @@ def main():
     blackwall.killsound_choice(OUT, vpk.TF)
     print(f"  health and ammo distance: {picks.get('spread')}; crosshair size: {picks.get('xhsize')}; "
           f"flatline death screen: {picks.get('flatline')}; card size: {picks.get('cardsize')}; "
-          f"target ID size: {picks.get('tidsize')}; low HP glitch: {picks.get('lowhp')}")
+          f"target ID size: {picks.get('tidsize')}; low HP glitch: {picks.get('lowhp')}; "
+          f"target ID background: {picks.get('tidbg')}")
     keep = kept_files(video)
     for entry in HUD_PARTS:  # only the HUD parts: tools/, docs/, README... stay; in them, the videos (kept_files)
         clear(os.path.join(OUT, entry), keep)

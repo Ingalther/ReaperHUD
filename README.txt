@@ -45,8 +45,9 @@ HUD SETTINGS
 - Death screen: OFF (default) or FLATLINE, Cyberpunk 2077's death screen over the death cam
 - Target ID size: M (default), L or XL: the name, building info and health of whom or what you look at
 - Low HP glitch: ON (default) or OFF: the Blackwall's glitch and sound at low health; off, the health card only turns red
+- Target ID background: SEE-THROUGH (default) or SOLID, a dark card behind the names for bright maps
 - Quick fixes: one click each for broken sounds, broken HUD colours and invisible players
-The crosshair, its size, the kill sound, the distance, the card size, the death screen, the target ID size and the low HP glitch take effect through update.bat:
+The crosshair, its size, the kill sound, the distance, the card size, the death screen, the target ID size, the low HP glitch and the target ID background take effect through update.bat:
 pick, close TF2, run update.bat.
 
 GOOD TO KNOW
