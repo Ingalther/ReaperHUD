@@ -204,11 +204,17 @@ def hud_settings_popup(motd):
     for i, value in enumerate(('m', 'l', 'xl')):
         popup_button(motd, f'RK_TidSize_{value}', tx + i * 46, DS_Y + 18, value.upper(),
                      picks.command('tidsize', value), w=40, h=14)
-    blk = label_block('RK_PopupNote8', tx, DS_Y + 38, POPUP_W - tx - 22, 50, 'Bigger names, building info and '
+    blk = label_block('RK_PopupNote8', tx, DS_Y + 36, POPUP_W - tx - 22, 28, 'Bigger names, building info and '
                       'health for whom or what you look at. Pick one, close TF2 and run update.bat.', 'RK_Small',
                       '128 124 130 255')
     blk.update(wrap=1, textAlignment='north-west')
     add(motd, 'RK_PopupNote8', blk)
+    # LOW HP GLITCH: the Blackwall's low-health effect on (default) or off (blackwall.anims)
+    add(motd, 'RK_PopupLowHpLabel', label_block('RK_PopupLowHpLabel', tx, DS_Y + 68, 200, 12, 'LOW HP GLITCH',
+                                                'RK_Mono', RED))
+    for i, value in enumerate(('on', 'off')):
+        popup_button(motd, f'RK_LowHp_{value}', tx + i * 46, DS_Y + 84, value.upper(), picks.command('lowhp', value),
+                     w=40, h=14)
     mark_picks(motd)
     scroll(motd)
 
@@ -286,6 +292,7 @@ def mark_picks(motd):
     selected(motd, f"RK_XhSize_{picks.get('xhsize')}")
     selected(motd, f"RK_CardSize_{picks.get('cardsize')}")
     selected(motd, f"RK_TidSize_{picks.get('tidsize')}")
+    selected(motd, f"RK_LowHp_{picks.get('lowhp')}")
     cards = [(f"RK_Card_RK_Dist_{picks.get('spread')}", f"dist_{picks.get('spread')}_h"),
              ('RK_Card_RK_Death_' + ('flatline' if picks.get('flatline') == 'on' else 'off'),
               'death_' + ('flatline' if picks.get('flatline') == 'on' else 'off') + '_h')]

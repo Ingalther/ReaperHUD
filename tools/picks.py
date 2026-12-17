@@ -13,6 +13,7 @@ SETTINGS = {
     'flatline': ('rk_flatline_', 'rk_flatline.txt', ('off', 'on'), 'off'),                 # the death screen
     'cardsize': ('rk_cardsize_', 'rk_cardsize.txt', ('s', 'm', 'l'), 'm'),                # health and ammo cards' size
     'tidsize': ('rk_tidsize_', 'rk_tidsize.txt', ('m', 'l', 'xl'), 'm'),                # the target ID's size
+    'lowhp': ('rk_lowhp_', 'rk_lowhp.txt', ('on', 'off'), 'on'),                         # the low-health glitch
 }
 _cache = {}
 

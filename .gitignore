@@ -30,3 +30,4 @@ tools/.venv/
 *.sound.cache
 rk_cardsize.txt
 rk_tidsize.txt
+rk_lowhp.txt

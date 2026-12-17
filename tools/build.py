@@ -1664,7 +1664,7 @@ def main():
     blackwall.killsound_choice(OUT, vpk.TF)
     print(f"  health and ammo distance: {picks.get('spread')}; crosshair size: {picks.get('xhsize')}; "
           f"flatline death screen: {picks.get('flatline')}; card size: {picks.get('cardsize')}; "
-          f"target ID size: {picks.get('tidsize')}")
+          f"target ID size: {picks.get('tidsize')}; low HP glitch: {picks.get('lowhp')}")
     keep = kept_files(video)
     for entry in HUD_PARTS:  # only the HUD parts: tools/, docs/, README... stay; in them, the videos (kept_files)
         clear(os.path.join(OUT, entry), keep)
@@ -1816,7 +1816,7 @@ def main():
         shutil.copy(os.path.join(HERE, 'fonts', src_fn), os.path.join(OUT, 'resource', 'fonts', src_fn.lower()))
     shutil.copy(os.path.join(HERE, 'fonts', 'OFL.txt'), os.path.join(OUT, 'resource', 'fonts', 'ofl.txt'))
     write(os.path.join(OUT, 'resource/ui/chatfilters.res'), ingame.chat_filters())
-    write(os.path.join(OUT, 'scripts/hudanimations_rk.txt'), ANIMS + blackwall.ANIMS + ingame.CHAT_ANIMS + ANIMS_HITMARKER + ANIMS_MENU)
+    write(os.path.join(OUT, 'scripts/hudanimations_rk.txt'), ANIMS + blackwall.anims(picks.get('lowhp') != 'off') + ingame.CHAT_ANIMS + ANIMS_HITMARKER + ANIMS_MENU)
     write(os.path.join(OUT, 'scripts/hudanimations_manifest.txt'),
           'hudanimations_manifest\n{\n\t"file"\t\t"scripts/hudanimations.txt"\n'
           '\t"file"\t\t"scripts/hudanimations_rk.txt"\n\t"file"\t\t"scripts/hudanimations_tf.txt"\n}\n')

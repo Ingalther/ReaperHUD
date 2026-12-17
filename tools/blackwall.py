@@ -708,7 +708,11 @@ def _kick():
     return L
 
 
-def anims():
+def anims(glitch=True):
+    """glitch: the Blackwall's low-health effect (HUD Settings' LOW HP GLITCH, on by default); off, the health card
+    only turns red under the threshold, without the screen's glitch, the card's kick or the sound."""
+    if not glitch:
+        return _calm_anims()
     L = ['', '// near death (under THRESHOLD): the Blackwall breaks through (tools/blackwall.py). Once on the way under: its',
          '// hit and a burst of its glyph strips; then Cyberpunk 2077\'s 1 s low-health cycle, three of them in turn so',
          '// the blocks and the jumps do not repeat every second']
@@ -770,6 +774,25 @@ def anims():
     L += [_a('ChargeMeter', 'FgColor', '255 255 255 255', 0.0, 0.0001), _a('RK_UberReady', 'Alpha', 0, 0, 0),
           _a('RK_UberBreach', 'Alpha', 0, 0, 0), '}', '']
     return '\n'.join(L)
+
+
+def _calm_anims():
+    """LOW HP GLITCH off: under the threshold the card's danger overlay and the red digits, nothing else; the rest of
+    anims() (the respawn's reset, the ÜberCharge) as it is."""
+    full = anims(True).split('\n')
+    start = full.index('event HudHealthDyingPulse')
+    end = full.index('event HudSpyDisguiseHide')
+    L = ['', '// near death (under THRESHOLD), LOW HP GLITCH off in HUD Settings: the card turns red, nothing more',
+         'event HudHealthDyingPulse', '{']
+    L += [f'\tStopEvent {e}\t0.0' for e in ('RK_DyingA', 'RK_DyingB', 'RK_DyingC')]
+    # the danger overlay lives in the gate's card layer (its glitch bars stay out): the layer opens, the overlay shows
+    L += [_a(GATE_CARD, 'Alpha', 255, 0, 0), _a('RK_HealthDanger', 'Alpha', 255, 0, 0.2),
+          _a('PlayerStatusHealthValue', 'FgColor', '255 64 86 255', 0, 0.2),
+          '}', 'event HudHealthDyingPulseLoop', '{', '}', 'event HudHealthDyingPulseStop', '{']
+    L += [f'\tStopEvent {e}\t0.0' for e in ('HudHealthDyingPulse', 'HudHealthDyingPulseLoop')]
+    L += [_a('PlayerStatusHealthValue', 'FgColor', 'RK_Text', 0, 0), _a('RK_HealthDanger', 'Alpha', 0, 0, 0.2),
+          _a(GATE_CARD, 'Alpha', 0, 0.2, 0), '}']
+    return '\n'.join(full[:start] + L + full[end:])
 
 
 ANIMS = anims()
