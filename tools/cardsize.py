@@ -88,26 +88,27 @@ def place(blk, s, ax, ay, fonts, move_only=False):
     rename_font(blk, fonts)
 
 
-def inner(blk, s, fonts):
-    """A panel inside a scaled container: everything in it multiplies."""
+def inner(blk, s, fonts, keep=True, suffix=SUFFIX):
+    """A panel inside a scaled container: everything in it multiplies (keep: MINMODE keeps the old values)."""
     for key in KEYS:
         v = num(kv.get(blk, key, '0') if kv.get(blk, key) is not None else None)
         if v is not None:
-            keep_minmode(blk, key)
+            if keep:
+                keep_minmode(blk, key)
             set_plain(blk, key, str(round(v * s)))
-    rename_font(blk, fonts)
+    rename_font(blk, fonts, keep, suffix)
     for _, sub, _ in blk:
         if isinstance(sub, list):
-            inner(sub, s, fonts)
+            inner(sub, s, fonts, keep, suffix)
 
 
-def rename_font(blk, fonts):
+def rename_font(blk, fonts, keep=True, suffix=SUFFIX):
     f = kv.get(blk, 'font')
-    if f and kv.get(blk, 'font_minmode') is None:
+    if f and keep and kv.get(blk, 'font_minmode') is None:
         blk.append(['font_minmode', f, None])
     if f:
         fonts.add(f)
-        set_plain(blk, 'font', f + SUFFIX)
+        set_plain(blk, 'font', f + suffix)
 
 
 def full_screen(blk):
@@ -220,20 +221,65 @@ def apply(out, write):
         if moved:
             save(rel, root)
 
-    # the fonts: a copy of each at the new size, the scaled panels pointing at it
+    copy_fonts(out, write, fonts, s, SUFFIX)
+    print(f'  card size: x{s} ({len(fonts)} fonts resized)')
+
+
+def copy_fonts(out, write, fonts, s, suffix):
+    """A copy of each font at the new size (its name + suffix), which the scaled panels point at."""
     sch_rel = 'resource/clientscheme.res'
-    text = open(os.path.join(out, sch_rel), encoding='utf-8').read()
-    sch = kv.parse(text)
+    sch = kv.parse(open(os.path.join(out, sch_rel), encoding='utf-8').read())
     F = kv.path(sch, 'Scheme', 'Fonts')
     for f in sorted(fonts):
         src = kv.find(F, f)
         if src is None:
             continue
-        copy = kv.parse(kv.dump([[f + SUFFIX, src, None]]))[0][1]
+        copy = kv.parse(kv.dump([[f + suffix, src, None]]))[0][1]
         for _, sub, _ in copy:
             if isinstance(sub, list) and num(kv.get(sub, 'tall', 'x')) is not None:
                 kv.set(sub, 'tall', str(max(1, round(num(kv.get(sub, 'tall')) * s))))
-        kv.remove(F, f + SUFFIX)
-        F.append([f + SUFFIX, copy, None])
-    save(sch_rel, sch)
-    print(f'  card size: x{s} ({len(fonts)} fonts resized)')
+        kv.remove(F, f + suffix)
+        F.append([f + suffix, copy, None])
+    write(os.path.join(out, sch_rel), kv.dump(sch) + '\n')
+
+
+TID_SIZES = {'m': 1.0, 'l': 1.25, 'xl': 1.5}
+
+
+def apply_tid(out, write):
+    """HUD Settings' TARGET ID SIZE: the target ID (the name and second line of whom or what you look at, a
+    building's health and the key that picks it up) and the health tag in it, larger. Its three panels keep their
+    top edge and centre; the second one (the Medic's patient) moves down under the larger first."""
+    s = TID_SIZES.get(picks.get('tidsize'), 1.0)
+    if s == 1.0:
+        return
+    fonts = set()
+    load = lambda rel: kv.parse(open(os.path.join(out, rel), encoding='utf-8').read())
+    save = lambda rel, root: write(os.path.join(out, rel), kv.dump(root) + '\n')
+    for rel in ('resource/ui/targetid.res', 'resource/ui/spectatorguihealth.res'):
+        if not os.path.isfile(os.path.join(out, rel)):
+            continue
+        root = load(rel)
+        for _, blk, _ in body(root):
+            if isinstance(blk, list):
+                inner(blk, s, fonts, keep=False, suffix='_T')
+        save(rel, root)
+    lay_rel = 'scripts/hudlayout.res'
+    lay = load(lay_rel)
+    L = kv.find(lay, 'Resource/HudLayout.res')
+    main = kv.find(L, 'CMainTargetID')
+    for n in ('CMainTargetID', 'CSpectatorTargetID', 'CSecondaryTargetID'):
+        blk = kv.find(L, n)
+        if blk is None:
+            continue
+        w, h = num(kv.get(blk, 'wide', '0')), num(kv.get(blk, 'tall', '0'))
+        if w:
+            set_plain(blk, 'wide', str(round(w * s)))
+            set_plain(blk, 'xpos', 'c-%d' % round(w * s / 2))
+        if h:
+            set_plain(blk, 'tall', str(round(h * s)))
+        if n == 'CSecondaryTargetID' and main is not None:
+            set_plain(blk, 'ypos', str(round(num(kv.get(main, 'ypos', '0')) + num(kv.get(main, 'tall', '0')) + 3)))
+    save(lay_rel, lay)
+    copy_fonts(out, write, fonts, s, '_T')
+    print(f'  target ID size: x{s} ({len(fonts)} fonts resized)')

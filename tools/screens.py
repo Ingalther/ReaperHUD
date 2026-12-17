@@ -198,6 +198,17 @@ def hud_settings_popup(motd):
                      picks.command('flatline', 'on' if value == 'flatline' else 'off'))
     note(motd, 'RK_PopupNote7', DS_Y + 124, 'FLATLINE: Cyberpunk 2077\'s death screen over the death cam. Pick one, '
          'close TF2 and run update.bat.')
+    # TARGET ID SIZE: the name and lines of whom or what you look at, larger (cardsize.apply_tid)
+    tx = 22 + 2 * 168 + 20
+    add(motd, 'RK_PopupTidLabel', label_block('RK_PopupTidLabel', tx, DS_Y, 200, 12, 'TARGET ID SIZE', 'RK_Mono', RED))
+    for i, value in enumerate(('m', 'l', 'xl')):
+        popup_button(motd, f'RK_TidSize_{value}', tx + i * 46, DS_Y + 18, value.upper(),
+                     picks.command('tidsize', value), w=40, h=14)
+    blk = label_block('RK_PopupNote8', tx, DS_Y + 38, POPUP_W - tx - 22, 50, 'Bigger names, building info and '
+                      'health for whom or what you look at. Pick one, close TF2 and run update.bat.', 'RK_Small',
+                      '128 124 130 255')
+    blk.update(wrap=1, textAlignment='north-west')
+    add(motd, 'RK_PopupNote8', blk)
     mark_picks(motd)
     scroll(motd)
 
@@ -274,6 +285,7 @@ def mark_picks(motd):
     import blackwall
     selected(motd, f"RK_XhSize_{picks.get('xhsize')}")
     selected(motd, f"RK_CardSize_{picks.get('cardsize')}")
+    selected(motd, f"RK_TidSize_{picks.get('tidsize')}")
     cards = [(f"RK_Card_RK_Dist_{picks.get('spread')}", f"dist_{picks.get('spread')}_h"),
              ('RK_Card_RK_Death_' + ('flatline' if picks.get('flatline') == 'on' else 'off'),
               'death_' + ('flatline' if picks.get('flatline') == 'on' else 'off') + '_h')]

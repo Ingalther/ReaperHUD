@@ -3527,7 +3527,7 @@
 			"1"
 			{
 				"name"		"Share Tech Mono"
-				"tall"		"6"
+				"tall"		"7"
 				"weight"		"400"
 				"additive"		"0"
 				"antialias"		"1"
@@ -3555,7 +3555,7 @@
 			"1"
 			{
 				"name"		"Share Tech Mono"
-				"tall"		"5"
+				"tall"		"6"
 				"weight"		"400"
 				"additive"		"0"
 				"antialias"		"1"

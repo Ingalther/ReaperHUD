@@ -12,6 +12,7 @@ SETTINGS = {
     'xhsize': ('rk_xhsize_', 'rk_xhsize.txt', ('s', 'm', 'l'), 'm'),                      # the HUD's crosshair
     'flatline': ('rk_flatline_', 'rk_flatline.txt', ('off', 'on'), 'off'),                 # the death screen
     'cardsize': ('rk_cardsize_', 'rk_cardsize.txt', ('s', 'm', 'l'), 'm'),                # health and ammo cards' size
+    'tidsize': ('rk_tidsize_', 'rk_tidsize.txt', ('m', 'l', 'xl'), 'm'),                # the target ID's size
 }
 _cache = {}
 

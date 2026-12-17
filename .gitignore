@@ -29,3 +29,4 @@ __pycache__/
 tools/.venv/
 *.sound.cache
 rk_cardsize.txt
+rk_tidsize.txt

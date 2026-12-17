@@ -43,8 +43,9 @@ HUD SETTINGS
 - Crosshair: six of the HUD's own, your own (MINE) or the game's (DEFAULT); SIZE: S, M (default) or L
 - Kill sound: six Blackwall sounds, TF2's own, or off
 - Death screen: OFF (default) or FLATLINE, Cyberpunk 2077's death screen over the death cam
+- Target ID size: M (default), L or XL: the name, building info and health of whom or what you look at
 - Quick fixes: one click each for broken sounds, broken HUD colours and invisible players
-The crosshair, its size, the kill sound, the distance, the card size and the death screen take effect through update.bat:
+The crosshair, its size, the kill sound, the distance, the card size, the death screen and the target ID size take effect through update.bat:
 pick, close TF2, run update.bat.
 
 GOOD TO KNOW

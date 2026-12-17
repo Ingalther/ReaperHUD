@@ -83,10 +83,10 @@ FONTS = {
     'RK_StreakNum': font_block('Rajdhani', 9, 700),           # "03": 16 px
     'RK_StripNum': font_block('Rajdhani', 11, 700),
     'RK_UberNum': font_block('Rajdhani', 15, 700),            # the Über card's percent: 44 px           # counts on the meter strips: 19 px
-    'RK_StripLabel': font_block('Share Tech Mono', 6, 400),   # the game's meter names: 12 px mono
+    'RK_StripLabel': font_block('Share Tech Mono', 7, 400),   # the game's meter names: 14 px mono
     # target ID: its card is mostly see-through, so the lettering carries a shadow of its own
     'RK_TidName': font_block('Tektur SemiBold', 11, 600, dropshadow=1),   # the name: 20 px
-    'RK_TidData': font_block('Share Tech Mono', 5, 400, dropshadow=1),              # its second line: 10 px mono
+    'RK_TidData': font_block('Share Tech Mono', 6, 400, dropshadow=1),              # its second line: 12 px mono
     'RK_TidHealth': font_block('Rajdhani', 15, 700, outline=1),        # the health chip's number: 26 px
     # kill feed names: Tektur (build.GAME_FACE), 24 px. Rajdhani and Share Tech Mono have no Cyrillic, and names in
     # them would come out as boxes; Tektur does
@@ -398,7 +398,7 @@ AMMO_FEATHER = (7, 5, 2, 5)                     # left, top, right ("/ 20" is cl
 # item meter strip: (1612, 818)-(1864, 848); more meters stack up from it
 STRIP = (137, 364, 112, 13)
 STRIP_STEP = 15
-STRIP_LABEL = (5, 4, 40, 6)
+STRIP_LABEL = (5, 3, 40, 7)
 STRIP_BAR = (46, 5, 60, 4)                    # (104, 11)-(240, 19) px: 22 segments
 STRIP_NUM = (46, 1, 60, 11)
 STRIP_COUNT = (0, 1, 112, 11)                 # a strip's count (stickies, metal, revenge...): centred on the strip
@@ -1429,7 +1429,7 @@ def patch_uber(root):
     kv.add_block(body, 'RK_UberReady', timg('RK_UberReady', 0, 0, w, h, 'ig_uber_ready', z=6, alpha=0))
     blk = kv.find(body, 'ResistIcon')
     if blk is not None:  # the game pins it to the panel's top left; over the full-Über flash (6) and breach (7)
-        kv.setmany(blk, xpos=0, ypos=0, zpos=8, wide=12, tall=12)
+        kv.setmany(blk, xpos=0, ypos=0, zpos=8, wide=16, tall=16)
 
 
 ACCOUNT_RISE = 36   # the metal panel reaches this far above its strip: the +/- metal numbers float up in it
@@ -1475,7 +1475,7 @@ def patch_targetid(root):
     # the health tag (a building's; a player's floats over their head, patch_health_icon), centred in the card's height
     kv.setmany(kv.find(body, 'SpectatorGUIHealth'), xpos=2, ypos=(TID_H - TAG[1]) // 2, wide=TAG[0], tall=TAG[1])
     kv.setmany(kv.find(body, 'TargetNameLabel'), ypos=2, tall=11, font='RK_TidName', textinsetx=0)
-    kv.setmany(kv.find(body, 'TargetDataLabel'), ypos=13, tall=6, font='RK_TidData', textinsetx=0)
+    kv.setmany(kv.find(body, 'TargetDataLabel'), ypos=12, tall=7, font='RK_TidData', textinsetx=0)
     # an engineer looking at a building of theirs: the key that picks it up, in a sub panel the game puts right of
     # the card and makes as tall as the card. The game stacks its pictures up from the key's label (the arrows over
     # it, the building over the arrows); the stock label sat 22 units down, below the card's foot (TID_H), where it
