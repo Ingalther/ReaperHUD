@@ -687,7 +687,9 @@ def rule_v(w=32, h=512):
 def building_card(team, w=512, h=192):
     """The engineer's building status card in its owner's team (the game picks bld_red / bld_blue): the glass's
     crimson edges, cut corner and Wall turn azure on the BLU one."""
-    t = glass(w, h, cuts={'tr': h * 0.18}, fill_a=236, edge_a=110)
+    import picks
+    t = glass(w, h, cuts={'tr': h * 0.18}, fill_a=picks.GLASS_A if picks.get('panels') == 'glass' else 236,
+              edge_a=110)
     t.rect(0, 0, 8, h, c(TEAM[team]))
     return to_blue(t.result()) if team == 'blue' else t.result()
 
@@ -1058,7 +1060,9 @@ def banner(team, mirror=False, w=1024, h=256):
     """Scoreboard / win panel team head, the friends panel's header in the team's colour: black glass, the team tab
     on the outer end, ■ 青 // BLU in mono and a hatch toward the middle."""
     col = TEAM[team]
-    t = glass(w, h, cuts={'tr' if mirror else 'tl': h * 0.16}, fill_a=232, edge=col, edge_a=150)
+    import picks
+    t = glass(w, h, cuts={'tr' if mirror else 'tl': h * 0.16},
+              fill_a=picks.GLASS_A + 20 if picks.get('panels') == 'glass' else 232, edge=col, edge_a=150)
     jp, en = ('青', 'BLU') if team == 'blue' else ('赤', 'RED')
     if mirror:
         t.rect(w - 10, 0, w, h, c(col))
@@ -1080,7 +1084,9 @@ def banner(team, mirror=False, w=1024, h=256):
 
 def score_main(w=1024, h=656):
     """The scoreboard's page: black glass with two cut corners and the crimson hairline."""
-    t = glass(w, h, cuts={'tl': 24, 'br': 24}, fill_a=232, edge_a=120)
+    import picks
+    t = glass(w, h, cuts={'tl': 24, 'br': 24}, fill_a=picks.GLASS_A if picks.get('panels') == 'glass' else 232,
+              edge_a=120)
     return t.result()
 
 
@@ -1542,6 +1548,36 @@ def lowhp_previews(out, w, h):
             out.thumb(f'lowhp_{key}' + ('_h' if hover else ''), t.result())
 
 
+def panels_previews(out, w, h):
+    """HUD Settings' PANELS: the health and ammo cards over a game scene, SOLID or GLASS (the scene through them)."""
+    import ingame as G
+    shot = Image.open(os.path.join(HERE, 'style', 'game_src.jpg')).convert('RGBA')
+    full_w = shot.width * 480 / shot.height                    # the scene's width in HUD units
+    vx, vy, vw = full_w / 2 - 370, 80, 710                       # the view: the bottom of the screen, both cards
+    vh = vw * h / w
+    k = w / vw
+    sk = shot.height / 480
+    view = shot.crop((round(vx * sk), round(vy * sk), round((vx + vw) * sk), round((vy + vh) * sk)))
+    photo = G.tex_photo_bg()
+    hx, hy = full_w / 2 - G.SPREADS['close'] - G.CARD[2], G.CENTRE_LINE - G.CARD[3] / 2
+    ax, ay = full_w / 2 + G.SPREADS['close'], G.CENTRE_LINE - G.AMMO[3] / 2
+    for key in ('solid', 'glass'):
+        glassy = key == 'glass'
+        card = G.card_with_gauge(G.tex_health(glassy), 0.71)
+        ammo = G.tex_ammo(glassy)
+        for hover in (False, True):
+            t = Tex(w, h, 1)
+            t.paste(view, 0, 0, w, h)
+            t.paste(card, (hx - vx) * k, (hy - vy) * k, G.CARD[2] * k, G.CARD[3] * k)
+            px, py, pw, ph = G.PHOTO
+            t.paste(photo, (hx - vx + px) * k, (hy - vy + py) * k, pw * k, ph * k)
+            t.text((hx - vx + G.LX + 2) * k, (hy - vy + 33) * k, '142', ('raj7', 40 * k * 0.5), c(WHITE), 'lm')
+            t.paste(ammo, (ax - vx) * k, (ay - vy) * k, G.AMMO[2] * k, G.AMMO[3] * k)
+            t.text((ax - vx + G.AMMO[2] - 52) * k, (ay - vy + 28) * k, '4', ('raj7', 40 * k * 0.5), c(WHITE), 'rm')
+            _frame(t, w, h, hover)
+            out.thumb(f'panels_{key}' + ('_h' if hover else ''), t.result())
+
+
 def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
     """HUD Settings' preview pictures, each with its hover (crimson frame) twin: DISTANCE (the cards where each puts
     them), PLAYER CHARACTER (the health card's portrait as the 3D model or the 2D picture) and DEATH SCREEN (the death
@@ -1601,6 +1637,7 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
             out.thumb(f'hpbar_{key}' + ('_h' if hover else ''), t.result())
     G.set_hpbar(mode)
     lowhp_previews(out, w, h)
+    panels_previews(out, w, h)
     # DEATH SCREEN: the killer's card on the death cam, with or without the flatline screen
     import blackwall
     block = blackwall.flatline_block()

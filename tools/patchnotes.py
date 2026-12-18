@@ -17,6 +17,10 @@ ALERT = ('LOW HP GLITCH IS BACK',
 VERSIONS = [
     ('1.4.6', [('Low HP glitch on screen again (broken since 1.2)', True),
                ('HEALTH BAR: PILLAR, a wider bar with a 75 / 50 / 25 scale', True),
+               ('PANELS: GLASS, see-through cards, buildings and scoreboard', True),
+               ('Crosshair OUTLINE: DARK, GREY or LIGHT', True),
+               ('TF2\'s crosshair stays until update.bat adds the HUD\'s', False),
+               ('Bigger text on the Engineer building panels', False),
                ('REAPER PATCH NOTES on the main menu', False),
                ('HUD Settings in a clearer order, LOW HP GLITCH previews', False)]),
     ('1.4.5', [('LOW HP GLITCH on or off', True),
@@ -43,10 +47,7 @@ VERSIONS = [
 ]
 
 NEXT = [
-    'Bigger text on the Engineer building panels',
-    'Semi-transparent panels: health, ammo, buildings, scoreboard',
-    'A softer crosshair outline option',
-    'Your crosshair stays until update.bat adds the HUD one',
+    'Ideas or bugs? Open an issue on GitHub or tell me on Discord',
 ]
 
 FOOT = 'Settings: 08 HUD SETTINGS. Most apply after you close TF2 and run update.bat.'

@@ -16,7 +16,10 @@ SETTINGS = {
     'lowhp': ('rk_lowhp_', 'rk_lowhp.txt', ('on', 'off'), 'on'),                         # the low-health glitch
     'tidbg': ('rk_tidbg_', 'rk_tidbg.txt', ('see', 'solid'), 'see'),                      # the target ID's card
     'hpbar': ('rk_hpbar_', 'rk_hpbar.txt', ('classic', 'pillar'), 'pillar'),              # the health card's bar
+    'panels': ('rk_panels_', 'rk_panels.txt', ('solid', 'glass'), 'solid'),               # cards, buildings, scoreboard
+    'xhoutline': ('rk_xhoutline_', 'rk_xhoutline.txt', ('dark', 'grey', 'light'), 'dark'),  # the HUD crosshair's edge
 }
+GLASS_A = 150   # PANELS: GLASS, the cards' and pages' alpha (SOLID: as drawn)
 _cache = {}
 
 

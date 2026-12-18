@@ -467,12 +467,22 @@ def set_spread(mode):
 
 
 # ------------------------------------------------------------------ textures
-def tex_health():
+def card_alpha(glassy=None):
+    """The health and ammo cards' alpha: opaque, or HUD Settings' PANELS: GLASS (picks.GLASS_A)."""
+    import picks
+    if glassy is None:
+        glassy = picks.get('panels') == 'glass'
+    return picks.GLASS_A if glassy else 255
+
+
+def tex_health(glassy=None):
     x, y, w, h = CARD
     p = Px(w, h)
     # opaque and even (CARD_FILL): the pieces either side of the gauge are cut from it and the digits' sheets are
-    # worked out for it, so neither shows as a box
-    glass(p, 0, 0, p.W, p.H, cut='tr', cut_px=18, seed=11, alpha=255, fill=CARD_FILL, texture=False)
+    # worked out for it, so neither shows as a box. PANELS: GLASS lets the scene through, all but the gauge's
+    # housing (gauge_housing), which stays opaque so the pieces over it still match the card
+    alpha = card_alpha(glassy)
+    glass(p, 0, 0, p.W, p.H, cut='tr', cut_px=18, seed=11, alpha=alpha, fill=CARD_FILL, texture=False)
     tag_label(p, LX * PX, 18, 'INTEGRITY', '完全性')
     # game: the HUD is not told the player's class; the corner carries the card's link to the wall instead
     signal_bars(p, p.W - 92, 18)
@@ -487,7 +497,24 @@ def tex_health():
     p.line([(lx, p.H - 32), (lx + 120, p.H - 32)], c(RED, 70), 1)
     p.line([(lx + 134, p.H - 32), (p.W - 40, p.H - 32)], c(RED, 70), 1)
     wall_glyphs(p, p.W - 132, p.H - 27, 4, 16, seed=41)    # the wall's glyphs at the foot, right of the streak
-    return p.result()
+    im = p.result()
+    return gauge_housing(im) if alpha < 255 else im
+
+
+def gauge_housing(im):
+    """PANELS: GLASS: the card opaque round the gauge (its side pieces' boxes and the gauge), as SOLID draws it."""
+    k = im.width / (CARD[2] * PX)
+    x0 = GAUGE_SIDES['l'][0] - 0.5
+    y0, y1 = GAUGE[1] - 0.5, GAUGE[1] + GAUGE[3] + 0.5
+    a = np.asarray(im, np.float32).copy()
+    sl = (slice(max(0, round(y0 * PX * k)), round(y1 * PX * k)), slice(max(0, round(x0 * PX * k)), a.shape[1]))
+    region = a[sl]
+    rgb = region[..., :3] * region[..., 3:4] / 255 + np.array(CARD_FILL, np.float32) * (1 - region[..., 3:4] / 255)
+    inside = region[..., 3] > 0
+    region[..., :3] = np.where(inside[..., None], rgb, region[..., :3])
+    region[..., 3] = np.where(inside, 255, 0)
+    a[sl] = region
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
 
 
 def pillar_frame(p, gx, gy, gw, gh):
@@ -711,10 +738,10 @@ def tex_slash(tall, em_px):
     return out
 
 
-def tex_ammo():
+def tex_ammo(glassy=None):
     x, y, w, h = AMMO
     p = Px(w, h)
-    glass(p, 0, 0, p.W, p.H, cut='tl', cut_px=18, seed=12, alpha=255, fill=CARD_FILL, texture=False, wall='left')  # as tex_health
+    glass(p, 0, 0, p.W, p.H, cut='tl', cut_px=18, seed=12, alpha=card_alpha(glassy), fill=CARD_FILL, texture=False, wall='left')  # as tex_health
     for a, b in ((0, 30), (36, 74), (80, p.H)):   # the crimson edge, broken
         p.rect(p.W - 3, a, p.W, b, c(RED))
     tag_label(p, 30, 18, 'ROUNDS', '弾薬')

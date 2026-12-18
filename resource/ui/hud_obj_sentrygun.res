@@ -85,7 +85,7 @@
 		{
 			"ControlName"		"CExLabel"
 			"fieldName"		"NotBuiltLabel"
-			"font"		"DefaultVerySmall"
+			"font"		"RK_BldText"
 			"xpos"		"60"
 			"ypos"		"0"
 			"wide"		"200"
@@ -229,7 +229,7 @@
 			{
 				"ControlName"		"CExLabel"
 				"fieldName"		"BuildingLabel"
-				"font"		"DefaultSmall"
+				"font"		"RK_BldText"
 				"xpos"		"0"
 				"ypos"		"18"
 				"wide"		"200"
@@ -289,7 +289,7 @@
 			{
 				"ControlName"		"CExLabel"
 				"fieldName"		"KillsLabel"
-				"font"		"DefaultSmall"
+				"font"		"RK_BldText"
 				"xpos"		"12"
 				"ypos"		"13"
 				"wide"		"200"

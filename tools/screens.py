@@ -195,15 +195,34 @@ def hud_settings_popup(motd):
          w=half - 10, x=22 + half)
     note(motd, 'RK_PopupNote12', HB_Y + 128, 'Pick one, close TF2 and run update.bat.', w=POPUP_W - 44)
     tx = 22 + 2 * 168 + 20
+    # PANELS: the health and ammo cards, the Engineer's building cards and the scoreboard solid, or glass that lets the
+    # scene through (picks.GLASS_A; the health card's gauge keeps an opaque housing, ingame.gauge_housing)
+    divider(motd, 'RK_PopupDivider7', PL_Y - 6)
+    add(motd, 'RK_PopupPanelsSection', label_block('RK_PopupPanelsSection', 22, PL_Y, 300, 12, 'PANELS', 'RK_Mono',
+                                                   RED))
+    for i, (value, title) in enumerate((('solid', 'SOLID'), ('glass', 'GLASS'))):
+        preview_card(motd, f'RK_Panels_{value}', f'panels_{value}', 22 + i * 168, PL_Y + 16, 160, 90, title,
+                     picks.command('panels', value))
+    blk = label_block('RK_PopupNote13', tx, PL_Y + 16, POPUP_W - tx - 22, 60, 'GLASS: the health and ammo cards, '
+                      'the Engineer\'s building cards and the scoreboard let the scene show through. Pick one, close '
+                      'TF2 and run update.bat.', 'RK_Small', '128 124 130 255')
+    blk.update(wrap=1, textAlignment='north-west')
+    add(motd, 'RK_PopupNote13', blk)
     # CROSSHAIR: the HUD's own crosshairs (extras.py) and their size
     divider(motd, 'RK_PopupDivider2', XH_Y - 6)
     import extras
     extras.crosshair_section(motd, XH_Y, add, label_block, card_button, _block, RED, GREY, POPUP_W)
     nx = 22 + (len(extras.CROSSHAIRS) + 3) * (extras.XH_CARD + 8) + 6
-    add(motd, 'RK_PopupSizeLabel', label_block('RK_PopupSizeLabel', nx, XH_Y + 53, 30, 14, 'SIZE', 'RK_Small', RED))
+    # SIZE and OUTLINE (extras.XH_OUTLINES: the edge round the shape) under the note
+    add(motd, 'RK_PopupSizeLabel', label_block('RK_PopupSizeLabel', nx, XH_Y + 57, 40, 14, 'SIZE', 'RK_Small', RED))
     for i, value in enumerate(('s', 'm', 'l')):
-        popup_button(motd, f'RK_XhSize_{value}', nx + 32 + i * 40, XH_Y + 52, value.upper(),
-                     picks.command('xhsize', value), w=36, h=14)
+        popup_button(motd, f'RK_XhSize_{value}', nx + 44 + i * 36, XH_Y + 56, value.upper(),
+                     picks.command('xhsize', value), w=34, h=14)
+    add(motd, 'RK_PopupOutlineLabel', label_block('RK_PopupOutlineLabel', nx, XH_Y + 75, 44, 14, 'OUTLINE',
+                                                  'RK_Small', RED))
+    for i, value in enumerate(('dark', 'grey', 'light')):
+        popup_button(motd, f'RK_XhOutline_{value}', nx + 44 + i * 36, XH_Y + 74, value.upper(),
+                     picks.command('xhoutline', value), w=34, h=14)
     # TARGET ID BACKGROUND: the target ID's card see-through (the game's alpha 100) or solid (255, and a dark card
     # after update.bat); the alpha applies at once, the card with update.bat. On the right its SIZE
     # (cardsize.apply_tid)
@@ -245,8 +264,9 @@ def hud_settings_popup(motd):
 DISTANCES = (('close', 'CLOSE'), ('wide', 'WIDE'), ('corners', 'CORNERS'), ('cornersplus', 'CORNERS+'))
 # in the order: the health card (DISTANCE above, HEALTH BAR), CROSSHAIR, TARGET ID, KILL SOUND, DEATH SCREEN
 HB_Y = 488
-XH_Y = HB_Y + 152
-TB_Y = XH_Y + 78
+PL_Y = HB_Y + 152
+XH_Y = PL_Y + 146
+TB_Y = XH_Y + 96
 KS_Y = TB_Y + 146
 DS_Y = KS_Y + 86
 SCROLL_Y = 40   # the scrolling part starts under the title; the title, the frame and the close button stay
@@ -315,12 +335,14 @@ def mark_picks(motd):
     import extras
     import blackwall
     selected(motd, f"RK_XhSize_{picks.get('xhsize')}")
+    selected(motd, f"RK_XhOutline_{picks.get('xhoutline')}")
     selected(motd, f"RK_CardSize_{picks.get('cardsize')}")
     selected(motd, f"RK_TidSize_{picks.get('tidsize')}")
     cards = [(f"RK_Card_RK_Dist_{picks.get('spread')}", f"dist_{picks.get('spread')}_h"),
              (f"RK_Card_RK_TidBg_{picks.get('tidbg')}", f"tidbg_{picks.get('tidbg')}_h"),
              (f"RK_Card_RK_HpBar_{picks.get('hpbar')}", f"hpbar_{picks.get('hpbar')}_h"),
              (f"RK_Card_RK_LowHp_{picks.get('lowhp')}", f"lowhp_{picks.get('lowhp')}_h"),
+             (f"RK_Card_RK_Panels_{picks.get('panels')}", f"panels_{picks.get('panels')}_h"),
              ('RK_Card_RK_Death_' + ('flatline' if picks.get('flatline') == 'on' else 'off'),
               'death_' + ('flatline' if picks.get('flatline') == 'on' else 'off') + '_h')]
     xh = extras.crosshair_choice()
@@ -391,7 +413,7 @@ def card_button(body, blk, img, x, y, w, h, command=None):
 
 
 CARD_BORDERS = ['layout_centred', 'layout_minmode'] + [f'dist_{m}' for m in ('close', 'wide', 'corners', 'cornersplus')] + [
-    'char_3d', 'char_2d', 'death_off', 'death_flatline', 'tidbg_see', 'tidbg_solid', 'hpbar_classic', 'hpbar_pillar', 'lowhp_on', 'lowhp_off',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
+    'char_3d', 'char_2d', 'death_off', 'death_flatline', 'tidbg_see', 'tidbg_solid', 'hpbar_classic', 'hpbar_pillar', 'lowhp_on', 'lowhp_off', 'panels_solid', 'panels_glass',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
     f'cs_cell_{c}' for c in ('scout', 'soldier', 'pyro', 'demoman', 'heavyweapons', 'engineer', 'medic', 'sniper',
                              'spy', 'random')]
 

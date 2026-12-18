@@ -207,6 +207,10 @@ RK_FONTS = {
     'RK_DamageBig': font_block('Rajdhani', 30, 700, outline=1),
     'RK_Killfeed': banded_font(('Tektur SemiBold', 12, 600, 0), ('Tektur SemiBold', 11, 600, 0), split=1440),
     'RK_Small': font_block('Bahnschrift SemiCondensed', 8, 400),
+    # the Engineer's building panels: their lines in the in-game face at a fixed size (the stock fonts there are
+    # pixel sizes, 14 px at 1080p and 9 px above 1199 px high)
+    'RK_BldText': font_block('Tektur SemiBold', 10, 600, dropshadow=1),
+    'RK_BldSmall': font_block('Tektur SemiBold', 9, 600, dropshadow=1),
     'RK_Menu': font_block('Bahnschrift SemiCondensed', 12, 500),
     'RK_Title': font_block('Bahnschrift SemiBold Condensed', 20, 600),
     'RK_ScoreBig': font_block('Rajdhani', 40, 700),
@@ -914,6 +918,14 @@ def patch_building(root, rel):
             iw, ih = int(kv.get(ent[1], 'wide') or 27), int(kv.get(ent[1], 'tall') or 27)
             kv.setmany(ent[1], xpos=w - s // 2 - 4 - iw // 2, ypos=3 + s // 2 - ih // 2,
                        iconColor='236 232 232 255' if ent[0] == 'WrenchIcon' else '255 52 76 255')
+    # its lines (Building..., not built, kills, teleports, charging, upgrade) larger, in the in-game face
+    for ent in kv.walk(body):
+        if isinstance(ent[1], list) and ent[0] in BLD_TEXT:
+            kv.set(ent[1], 'font', BLD_TEXT[ent[0]])
+
+
+BLD_TEXT = {'NotBuiltLabel': 'RK_BldText', 'BuildingLabel': 'RK_BldText', 'KillsLabel': 'RK_BldText',
+            'TimesUsedLabel': 'RK_BldSmall', 'RechargeLabel': 'RK_BldSmall', 'UpgradeLabel': 'RK_BldSmall'}
 
 
 def patch_killer_health(root):
@@ -1666,7 +1678,8 @@ def main():
     print(f"  health and ammo distance: {picks.get('spread')}; crosshair size: {picks.get('xhsize')}; "
           f"flatline death screen: {picks.get('flatline')}; card size: {picks.get('cardsize')}; "
           f"target ID size: {picks.get('tidsize')}; low HP glitch: {picks.get('lowhp')}; "
-          f"target ID background: {picks.get('tidbg')}; health bar: {picks.get('hpbar')}")
+          f"target ID background: {picks.get('tidbg')}; health bar: {picks.get('hpbar')}; "
+          f"panels: {picks.get('panels')}; crosshair outline: {picks.get('xhoutline')}")
     keep = kept_files(video)
     for entry in HUD_PARTS:  # only the HUD parts: tools/, docs/, README... stay; in them, the videos (kept_files)
         clear(os.path.join(OUT, entry), keep)
@@ -1845,6 +1858,8 @@ def main():
     own = extras.crosshair_own(OUT, vpk.TF)  # the player's own crosshair, for HUD Settings' MINE
     print('  own crosshair kept: ' + ((own['cl_crosshair_file'] or 'the weapons\' own') if own else 'none yet'))
     print('  crosshair: ' + (extras.crosshair_pick(OUT, vpk.TF) or 'the game\'s own'))
+    if extras.game_crosshair_off(vpk.TF, extras.crosshair_pick(OUT, vpk.TF)):
+        print('  TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)')
     blackwall.sounds(OUT, vpk.TF)  # the Blackwall's sounds (near death, ÜberCharge full, the kill sound)
     redirect_objective_materials()
     menu_video()

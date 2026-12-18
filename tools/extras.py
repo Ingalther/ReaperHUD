@@ -119,11 +119,17 @@ CROSSHAIRS = [('dot', 'DOT', _xh_dot), ('cross', 'CROSS', _xh_cross), ('brackets
               ('ring', 'RING', _xh_ring), ('chevron', 'CHEVRON', _xh_chevron), ('glitch', 'GLITCH', _xh_glitch)]
 
 
-def crosshair(draw):
-    """One crosshair, 128 x 128: a dark outline (readable on bright walls), the red and cyan copies a pixel either
-    side, the crimson shape, a white core dot."""
+# HUD Settings' crosshair OUTLINE (picks 'xhoutline'): the edge round the shape. DARK reads on bright walls, LIGHT on
+# dark ones; GREY is the middle ground, and stands out on red and white alike
+XH_OUTLINES = {'dark': (0, 0, 0, 150), 'grey': (118, 116, 124, 200), 'light': (236, 232, 232, 175)}
+
+
+def crosshair(draw, outline=None):
+    """One crosshair, 128 x 128: an outline (OUTLINE: dark by default, readable on bright walls), the red and cyan
+    copies a pixel either side, the crimson shape, a white core dot."""
+    import picks
     t = Tex(64 * XH_S, 64 * XH_S, ss=4)
-    draw(t, (0, 0, 0, 150), 0, 1.6, True)
+    draw(t, XH_OUTLINES[outline or picks.get('xhoutline')], 0, 1.6, True)
     draw(t, c(SPLIT_R, 120), -1.1, 0, False)
     draw(t, c(SPLIT_C, 110), 1.1, 0, False)
     draw(t, c(RED), 0, 0, True)
@@ -301,6 +307,65 @@ def crosshair_choice():
     return _raw[0] if _raw else None
 
 
+def _steam_roots():
+    import vpk
+    roots = []
+    if os.name != 'nt':
+        roots = vpk._linux_steam_roots()
+    else:
+        try:
+            import winreg
+            for hive, sub, name in ((winreg.HKEY_CURRENT_USER, r'Software\Valve\Steam', 'SteamPath'),
+                                    (winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\WOW6432Node\Valve\Steam', 'InstallPath')):
+                try:
+                    with winreg.OpenKey(hive, sub) as key:
+                        roots.append(os.path.normpath(winreg.QueryValueEx(key, name)[0]))
+                except OSError:
+                    pass
+        except ImportError:
+            pass
+    return roots
+
+
+def game_configs(tf):
+    """TF2's saved settings: tf/cfg/config.cfg, and the Steam Cloud copies the game reads instead when the cloud is
+    on (Steam/userdata/<account>/440/remote/cfg/config.cfg)."""
+    import glob
+    found = []
+    if tf:
+        found.append(os.path.join(tf, 'cfg', 'config.cfg'))
+    for root in _steam_roots():
+        found += glob.glob(os.path.join(root, 'userdata', '*', '440', 'remote', 'cfg', 'config.cfg'))
+    return [p for p in dict.fromkeys(found) if os.path.isfile(p)]
+
+
+def game_crosshair_off(tf, pick):
+    """One of the HUD's crosshairs picked: TF2's own off (crosshair "0") in its saved settings, for its next start.
+    update.bat runs with TF2 closed, so the game reads it then and the HUD's crosshair takes over; until then the
+    player kept TF2's. Returns how many configs were changed."""
+    if pick not in [n for n, _, _ in CROSSHAIRS]:
+        return 0
+    n = 0
+    for path in game_configs(tf):
+        try:
+            with open(path, encoding='utf-8', errors='replace', newline='') as f:
+                text = f.read()
+        except OSError:
+            continue
+        nl = '\r\n' if '\r\n' in text else '\n'
+        new, k = re.subn(r'(?m)^(\s*crosshair\s+)"[^"]*"', r'\g<1>"0"', text)
+        if not k:
+            new = text.rstrip('\r\n') + nl + 'crosshair "0"' + nl
+        if new != text:
+            try:
+                with open(path, 'w', encoding='utf-8', newline='') as f:
+                    f.write(new)
+                n += 1
+            except OSError:
+                pass
+    return n
+
+
 def crosshair_panel(root, pick):
     """The picked crosshair in the health panel, at the screen's centre in both layouts."""
     body = kv.find(root, 'Resource/UI/HudPlayerHealth.res')
@@ -322,7 +387,9 @@ XH_CARDS = [f'xh_{n}' for n, _, _ in CROSSHAIRS] + ['xh_default', 'xh_mine', 'xh
 def crosshair_section(motd, y, add, label_block, card_button, block, red, grey, popup_w):
     """HUD Settings' CROSSHAIR row: a card per crosshair and DEFAULT, their names under them, a note on the right."""
     add(motd, 'RK_PopupSection4', label_block('RK_PopupSection4', 22, y, 300, 12, 'CROSSHAIR', 'RK_Mono', red))
-    cards = [(n, lbl, f'engine exec rk_crosshair_hud; host_writeconfig {XH_PICK_MARK}{n}') for n, lbl, _ in CROSSHAIRS]
+    # one of the HUD's: only the note. TF2's own crosshair stays until update.bat has added the HUD's, which then
+    # turns TF2's off in its config (game_crosshair_off): picking one no longer left the player with none
+    cards = [(n, lbl, f'engine host_writeconfig {XH_PICK_MARK}{n}') for n, lbl, _ in CROSSHAIRS]
     cards.append(('default', 'DEFAULT', f'engine exec rk_crosshair_default; host_writeconfig {XH_PICK_MARK}default'))
     cards.append(('mine', 'MINE', f'engine exec rk_crosshair_mine; host_writeconfig {XH_PICK_MARK}mine'))
     cards.append(('save', 'SAVE MINE', 'engine host_writeconfig rk_crosshair_save'))
@@ -340,7 +407,8 @@ def crosshair_section(motd, y, add, label_block, card_button, block, red, grey, 
                                               align='center'))
     nx = 22 + len(cards) * (XH_CARD + 8) + 6
     blk = label_block('RK_PopupNote5', nx, y + 16, popup_w - nx - 22, 36, 'Shows after you close TF2 and run '
-                      'update.bat. DEFAULT: TF2\'s own. MINE: the one you had. SAVE MINE: keeps the one you use now.',
+                      'update.bat; TF2\'s stays until then. DEFAULT: TF2\'s own. MINE: the one you had. SAVE MINE: '
+                      'keeps the one you use now.',
                       'RK_Small', '128 124 130 255', align='north-west')
     blk['wrap'] = 1
     add(motd, 'RK_PopupNote5', blk)
