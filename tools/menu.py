@@ -52,7 +52,7 @@ NAV_LABELS = [('ITEMS', 'アイテム'), ('SHOP', 'ショップ'), ('OPTIONS', '
 NAV_BUTTONS = ('CharacterSetupButton', 'GeneralStoreButton', 'SettingsButton', 'TF2SettingsButton',
                'AchievementsButton', 'WorkshopButton', 'ReplayButton')  # RK_HudSettingsButton is the 8th, PATCH
 # NOTES the 9th (patch_notes)
-PN_BOX = (630, 60, 1370, 855)             # the patch notes page, right of the buttons and the logo
+PN_BOX = (630, 304, 1370, 855)            # the patch notes page, right of the buttons, under the profile card
 FRIENDS_BOX = (1384, 596, 1864, 900)
 CHIP_Y, CHIP_X, CHIP_STEP, CHIP_S = 996, 60, 50, 42
 FOOTER = 59                               # units: the footer band (the matchmaking dimmer's 59 units from the bottom)
@@ -84,30 +84,36 @@ def cut(renders, box):
 
 def buttons_all(cv, armed):
     """preview_menu.buttons with every button in one state (the armed one sheds its pixel dust off its cut corner)."""
+    for i in range(len(NAV_LABELS)):
+        nav_one(cv, i, armed)
+
+
+def nav_one(cv, i, armed):
+    """One of the buttons, resting or armed."""
     x0, x1, y, h, gap = NAV_X0, NAV_X1, NAV_Y, NAV_H, NAV_STEP - NAV_H
-    for i, (en, jp) in enumerate(NAV_LABELS):
-        y0, y1 = y + i * (h + gap), y + i * (h + gap) + h
-        cy = (y0 + y1) / 2
-        if armed:
-            cv.chamfer(x0 - 2, y0, x1 - 2, y1, fill=rgba(SPLIT_R, 90), br=12)      # its chromatic split
-            cv.chamfer(x0 + 2, y0, x1 + 2, y1, fill=rgba(SPLIT_C, 70), br=12)
-            cv.chamfer(x0, y0, x1, y1, fill=rgba(RED), br=12)
-            tears(cv, x1 - 150, y0 + 3, x1 - 16, y0 + 12, n=3, seed=20 + i, col=WHITE, alpha=150)
-            r = np.random.default_rng(4)
-            for _ in range(26):
-                s = r.choice([2, 3, 3, 4])
-                dx = r.exponential(16)
-                yy = r.uniform(y0 + 4, y1 - 2)
-                cv.rect(x1 - 4 + dx, yy, x1 - 4 + dx + s, yy + s, rgba(RED, int(255 * max(0.15, 1 - dx / 50))))
-            fg, num, sub = rgba(INK), rgba(INK), rgba(INK, 170)
-        else:
-            cv.chamfer(x0, y0, x1, y1, fill=rgba(PANEL, 196), br=12)
-            cv.rect(x0, y0, x0 + 2, y1, rgba(RED_DIM))
-            cv.line([(x0, y1), (x1 - 12, y1)], rgba(RED, 40), 1)
-            fg, num, sub = rgba(WHITE), rgba(RED), rgba(GREY)
-        cv.text(x0 + 18, cy, '%02d' % (i + 1), F('mono', 14), num, 'lm')
-        cv.text(x0 + 54, cy + 1, en, F('raj7', 23), fg, 'lm', spacing=1)
-        cv.text(x1 - 22, cy, jp, F('jp5', 12), sub, 'rm')
+    en, jp = NAV_LABELS[i]
+    y0, y1 = y + i * (h + gap), y + i * (h + gap) + h
+    cy = (y0 + y1) / 2
+    if armed:
+        cv.chamfer(x0 - 2, y0, x1 - 2, y1, fill=rgba(SPLIT_R, 90), br=12)      # its chromatic split
+        cv.chamfer(x0 + 2, y0, x1 + 2, y1, fill=rgba(SPLIT_C, 70), br=12)
+        cv.chamfer(x0, y0, x1, y1, fill=rgba(RED), br=12)
+        tears(cv, x1 - 150, y0 + 3, x1 - 16, y0 + 12, n=3, seed=20 + i, col=WHITE, alpha=150)
+        r = np.random.default_rng(4)
+        for _ in range(26):
+            s = r.choice([2, 3, 3, 4])
+            dx = r.exponential(16)
+            yy = r.uniform(y0 + 4, y1 - 2)
+            cv.rect(x1 - 4 + dx, yy, x1 - 4 + dx + s, yy + s, rgba(RED, int(255 * max(0.15, 1 - dx / 50))))
+        fg, num, sub = rgba(INK), rgba(INK), rgba(INK, 170)
+    else:
+        cv.chamfer(x0, y0, x1, y1, fill=rgba(PANEL, 196), br=12)
+        cv.rect(x0, y0, x0 + 2, y1, rgba(RED_DIM))
+        cv.line([(x0, y1), (x1 - 12, y1)], rgba(RED, 40), 1)
+        fg, num, sub = rgba(WHITE), rgba(RED), rgba(GREY)
+    cv.text(x0 + 18, cy, '%02d' % (i + 1), F('mono', 14), num, 'lm')
+    cv.text(x0 + 54, cy + 1, en, F('raj7', 23), fg, 'lm', spacing=1)
+    cv.text(x1 - 22, cy, jp, F('jp5', 12), sub, 'rm')
 
 
 def find_game(cv, armed=False):
@@ -421,10 +427,9 @@ def mainmenu(root, hud_settings_popup):
     m = 600
     kv.setmany(kv.find(body, 'RankModelPanel'), xpos=u(109) - m // 2, ypos=u(249) - m // 2, wide=m, tall=m)
     # the rank panel's text block sits RANK_BG_X into it: its left edge lands on the card's
-    kv.setmany(kv.find(body, 'RankPanel'), xpos=u(px0) - RANK_BG_X, ypos=u(py0), wide=RANK_BG_X + RANK_BG_W, tall=44,
-               zpos=1)   # over REAPER PATCH NOTES' clear panels (patch_notes), so the card keeps its tooltip
-    kv.setmany(kv.find(body, 'CycleRankTypeButton'), xpos=u(578 - 9), ypos=u(220 - 9), wide=u(18), tall=u(18), zpos=2)
-    kv.setmany(kv.find(body, 'RankTooltipPanel'), xpos=u(px0) + 2, ypos=u(py0) + 2, zpos=2)
+    kv.setmany(kv.find(body, 'RankPanel'), xpos=u(px0) - RANK_BG_X, ypos=u(py0), wide=RANK_BG_X + RANK_BG_W, tall=44)
+    kv.setmany(kv.find(body, 'CycleRankTypeButton'), xpos=u(578 - 9), ypos=u(220 - 9), wide=u(18), tall=u(18))
+    kv.setmany(kv.find(body, 'RankTooltipPanel'), xpos=u(px0) + 2, ypos=u(py0) + 2)
     kv.setmany(kv.find(body, 'NoGCMessage'), xpos=u(px0), ypos=u(py0), wide=u(px1) - u(px0), tall=u(py1) - u(py0))
     kv.setmany(kv.find(body, 'NoGCImage'), xpos=u(px0) + 8, ypos=u(py0) + 8)
 
@@ -555,8 +560,8 @@ def patch_notes(body):
                   'depressedBgColor_override': '0 0 0 0', 'image_drawcolor': '255 255 255 255',
                   'image_armedcolor': '255 255 255 255', 'image_default': T + 'blank', 'image_armed': T + 'pn_page',
                   'image_selected': T + 'pn_page', 'Command': '', 'sound_armed': 'UI/buttonrollover.wav'})
-    blk.append(['SubImage', _block({'ControlName': 'ImagePanel', 'fieldName': 'SubImage', 'xpos': u(px0 - 10) - u(bx0),
-                                    'ypos': 0, 'zpos': 1, 'wide': u(px1) - u(px0 - 10), 'tall': u(py1) - u(py0),
+    blk.append(['SubImage', _block({'ControlName': 'ImagePanel', 'fieldName': 'SubImage', 'xpos': 0,
+                                    'ypos': 0, 'zpos': 1, 'wide': u(px1) - u(bx0), 'tall': u(py1) - u(py0),
                                     'visible': 1, 'enabled': 1, 'scaleImage': 1, 'image': T + 'blank',
                                     'mouseinputenabled': 0, 'keyboardinputenabled': 0}), None])
     body.append(['RK_PatchNotes', blk, None])
@@ -592,67 +597,73 @@ def patch_notes_draw(cv):
     panel(cv, x0 + 2, y0 + 6, x1 - 6, y1 - 6, cut='tr', cut_px=18, alpha=238)
     ey = NAV_Y + (len(NAV_BUTTONS) + 1) * NAV_STEP + 22      # a notch on the page's left edge at the entry's height
     cv.poly([(x0, ey - 9), (x0 - 9, ey), (x0, ey + 9)], fill=rgba(RED))
+    nav_one(cv, len(NAV_BUTTONS) + 1, True)   # the entry itself, armed like the other buttons under the pointer
     lx, rx = x0 + 24, x1 - 26
     cv.mixed(lx, y0 + 28, [('パッチノート', F('jp5', 12), rgba(RED)), ('  //  ', F('mono', 12), rgba(RED, 150)),
                            ('REAPER PATCH NOTES', F('mono', 13), rgba(RED))])
     cv.text(rx, y0 + 28, 'LATEST  v' + P.VERSION, F('mono', 12), rgba(GREY), 'rm')
-    y = y0 + 50
+    y = y0 + 48
     title, body_text = P.ALERT
-    f_body = F('bar5', 15)
+    f_body = F('bar5', 14)
     lines = _wrap(cv, body_text, f_body, rx - lx - 28)
-    h = 38 + 19 * len(lines)
+    h = 34 + 17 * len(lines)
     cv.chamfer(lx, y, rx, y + h, fill=rgba(RED, 50), br=10)
     cv.rect(lx, y, lx + 4, y + h, rgba(RED))
-    cv.text(lx + 14, y + 17, title, F('raj7', 22), rgba(HOT), 'lm', spacing=1)
+    cv.text(lx + 14, y + 15, title, F('raj7', 20), rgba(HOT), 'lm', spacing=1)
     for k, ln in enumerate(lines):
-        cv.text(lx + 14, y + 39 + 19 * k, ln, f_body, rgba(WHITE), 'lm')
-    top = y + h + 22
-    gap = 26
-    cw = (rx - lx - gap) / 2
-    bottom = y1 - 52
-    f_item, f_ver, lh = F('bar5', 14), F('raj7', 17), 17
-    blocks = []                         # (kind, payload, height)
-    for ver, items in P.VERSIONS:
+        cv.text(lx + 14, y + 35 + 17 * k, ln, f_body, rgba(WHITE), 'lm')
+    top = y + h + 20
+    bottom = y1 - 46
+    f_item, f_ver, lh = F('bar5', 13), F('raj7', 15), 15
+
+    def layout(ncol, gap=20):
+        cw = (rx - lx - gap * (ncol - 1)) / ncol
+        blocks = []
+        for ver, items in P.VERSIONS:
+            rows = []
+            for text, hot in items:
+                rows += [(ln, hot, k == 0) for k, ln in enumerate(_wrap(cv, text, f_item, cw - 14))]
+            blocks.append(('ver', ver, rows, 18 + lh * len(rows) + 4))
         rows = []
-        for text, hot in items:
-            for k, ln in enumerate(_wrap(cv, text, f_item, cw - 16)):
-                rows.append((ln, hot, k == 0))
-        blocks.append(('ver', (ver, rows), 24 + lh * len(rows) + 8))
-    rows = []
-    for text in P.NEXT:
-        for k, ln in enumerate(_wrap(cv, text, f_item, cw - 16)):
-            rows.append((ln, None, k == 0))
-    blocks.append(('next', ('COMING NEXT', rows), 26 + lh * len(rows)))
-    col, y = 0, top
-    for kind, (head, rows), bh in blocks:
-        if y + bh > bottom and col == 0:
-            col, y = 1, top
-        cx = lx + col * (cw + gap)
+        for text in P.NEXT:
+            rows += [(ln, None, k == 0) for k, ln in enumerate(_wrap(cv, text, f_item, cw - 14))]
+        blocks.append(('next', 'COMING NEXT', rows, 20 + lh * len(rows)))
+        placed, col, y = [], 0, top
+        for b in blocks:
+            if y + b[3] > bottom:
+                col, y = col + 1, top
+                if col >= ncol:
+                    return None
+            placed.append((lx + col * (cw + gap), y, cw, b))
+            y += b[3]
+        return placed
+
+    placed = layout(2) or layout(3)
+    for cx, y, cw, (kind, head, rows, _) in placed:
         if kind == 'ver':
             latest = head == P.VERSION
             cv.text(cx, y, 'v' + head, f_ver, rgba(HOT if latest else WHITE), 'lm', spacing=1)
             if latest:
-                cv.text(cx + cv.width('v' + head, f_ver, 1) + 10, y + 1, 'LATEST', F('mono', 11), rgba(RED), 'lm')
-            cv.line([(cx, y + 11), (cx + cw, y + 11)], rgba(RED, 60), 1)
+                cv.text(cx + cv.width('v' + head, f_ver, 1) + 8, y + 1, 'LATEST', F('mono', 10), rgba(RED), 'lm')
+            cv.line([(cx, y + 8), (cx + cw, y + 8)], rgba(RED, 60), 1)
         else:
             y += 4
-            cv.text(cx, y, head, F('mono', 13), rgba(RED), 'lm')
-            cv.line([(cx + cv.width(head, F('mono', 13)) + 8, y), (cx + cw, y)], rgba(RED, 70), 1)
-        y += 22
+            cv.text(cx, y, head, F('mono', 12), rgba(RED), 'lm')
+            cv.line([(cx + cv.width(head, F('mono', 12)) + 8, y), (cx + cw, y)], rgba(RED, 70), 1)
+        y += 17
         for ln, hot, first in rows:
             col_txt = GREY if hot is None else (HOT if hot else (220, 216, 218))
             if first:
-                cv.rect(cx + 2, y - 2, cx + 7, y + 3, rgba(RED if hot else RED_DIM))
-            cv.text(cx + 14, y, ln, f_item, rgba(col_txt), 'lm')
+                cv.rect(cx + 2, y - 2, cx + 6, y + 2, rgba(RED if hot else RED_DIM))
+            cv.text(cx + 12, y, ln, f_item, rgba(col_txt), 'lm')
             y += lh
-        y += 8
-    cv.line([(lx, y1 - 40), (rx, y1 - 40)], rgba(RED, 60), 1)
-    cv.text(lx, y1 - 24, P.FOOT, F('mono', 12), rgba(GREY), 'lm')
+    cv.line([(lx, y1 - 36), (rx, y1 - 36)], rgba(RED, 60), 1)
+    cv.text(lx, y1 - 21, P.FOOT, F('mono', 11), rgba(GREY), 'lm')
 
 
 def patch_notes_art(out):
     r = render(patch_notes_draw)
-    out.thumb('pn_page', cut(r, (PN_BOX[0] - 10, PN_BOX[1], PN_BOX[2], PN_BOX[3])).resize((1024, 1024), Image.LANCZOS),
+    out.thumb('pn_page', cut(r, (NAV_X0, PN_BOX[1], PN_BOX[2], PN_BOX[3])).resize((2048, 1024), Image.LANCZOS),
               mips=False)
 
 
