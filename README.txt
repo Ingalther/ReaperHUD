@@ -33,6 +33,11 @@ WHAT'S IN IT
 - Class select as a code matrix, a split team select, an armoury-style loadout page, and the
   backpack, crafting, scoreboard, MvM and loading screens in the same look.
 
+REAPER PATCH NOTES
+------------------
+"Reaper Patch Notes" in the main menu, under HUD Settings: point at it to see what changed in the
+latest update and what comes next.
+
 HUD SETTINGS
 ------------
 "HUD Settings" in the main menu:

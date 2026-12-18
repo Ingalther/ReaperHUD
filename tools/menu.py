@@ -47,9 +47,12 @@ PROFILE_BOX = (60, 200, 600, 298)
 NAV_X0, NAV_X1, NAV_Y, NAV_H, NAV_STEP = 60, 560, 326, 44, 51
 NAV_ART_W = 567 - 60 + 60                 # the button art runs past the button for the armed one's pixel dust
 NAV_LABELS = [('ITEMS', 'アイテム'), ('SHOP', 'ショップ'), ('OPTIONS', '設定'), ('ADVANCED OPTIONS', '詳細設定'),
-              ('MY ACHIEVEMENTS', '実績'), ('WORKSHOP', 'ワークショップ'), ('REPLAYS', 'リプレイ'), ('HUD SETTINGS', 'HUD設定')]
+              ('MY ACHIEVEMENTS', '実績'), ('WORKSHOP', 'ワークショップ'), ('REPLAYS', 'リプレイ'), ('HUD SETTINGS', 'HUD設定'),
+              ('REAPER PATCH NOTES', 'パッチノート')]
 NAV_BUTTONS = ('CharacterSetupButton', 'GeneralStoreButton', 'SettingsButton', 'TF2SettingsButton',
-               'AchievementsButton', 'WorkshopButton', 'ReplayButton')  # RK_HudSettingsButton is the 8th
+               'AchievementsButton', 'WorkshopButton', 'ReplayButton')  # RK_HudSettingsButton is the 8th, PATCH
+# NOTES the 9th (patch_notes)
+PN_BOX = (600, 200, 1360, 855)            # the patch notes page, right of the buttons
 FRIENDS_BOX = (1384, 596, 1864, 900)
 CHIP_Y, CHIP_X, CHIP_STEP, CHIP_S = 996, 60, 50, 42
 FOOTER = 59                               # units: the footer band (the matchmaking dimmer's 59 units from the bottom)
@@ -202,6 +205,7 @@ def xp_mul(k=4):
 
 def art(out):
     """Every main menu texture (rk/mm_*)."""
+    patch_notes_art(out)
     top = render(lambda cv: (cv.rect(0, 0, 1920, 46, rgba(INK, 236)), cv.rect(0, 46, 1920, 47, rgba(RED, 150))))
     out.thumb('mm_topbar', cut(top, (100, 0, 164, TOP_H)), mips=False)
     r = render(lambda cv: (find_game(cv), PM.icon_chat(cv, 16, 12, 24, rgba((255, 255, 255))),
@@ -436,6 +440,7 @@ def mainmenu(root, hud_settings_popup):
     kv.remove(body, 'RK_HudSettingsButton')
     body.append(['RK_HudSettingsButton', blk, None])
     nav_button(blk, len(NAV_BUTTONS))
+    patch_notes(body)
     kv.setmany(kv.find(body, 'StoreHasNewItemsImage'), xpos=u(NAV_X1) - 14, ypos=u(NAV_Y + NAV_STEP) + 3, wide=10,
                tall=10, zpos=7)
     for name in ('CommentaryButton', 'CoachPlayersButton', 'NewUserForumsButton', 'ReportBugButton', 'VRBGPanel',
@@ -523,6 +528,103 @@ CHIP_COMMANDS = {
     # silently and comes back where it is; while off, the game's other music stays off too
     'RK_MusicButton': ('engine incrementvar snd_musicvolume 0 1 1', 'Music on / off'),
 }
+
+
+def patch_notes(body):
+    """PATCH NOTES (tools/patchnotes.py), the 9th entry: its resting art is a picture; one big button from the entry
+    to the page (PN_BOX) under the buttons (z 2) shows the page as its armed picture, and clear panels (z 3, under
+    the buttons at z 5) cover the rest of it, so only the entry arms it. The page shows while the pointer is on the
+    entry."""
+    i = len(NAV_BUTTONS) + 1
+    x0, y0 = NAV_X0, NAV_Y + i * NAV_STEP
+    for n in ('RK_PatchNav', 'RK_PatchNotes') + tuple(f'RK_PatchBlock{k}' for k in range(4)):
+        kv.remove(body, n)
+    body.append(['RK_PatchNav', _block({
+        'ControlName': 'ImagePanel', 'fieldName': 'RK_PatchNav', 'xpos': u(x0), 'ypos': u(y0), 'zpos': 1,
+        'wide': u(x0 + NAV_ART_W) - u(x0), 'tall': u(y0 + 45) - u(y0), 'visible': 1, 'enabled': 1, 'scaleImage': 1,
+        'mouseinputenabled': 0, 'image': T + f'mm_nav{i}'}), None])
+    bx0, by0, bx1, by1 = NAV_X0, PN_BOX[1], PN_BOX[2], PN_BOX[3]
+    px0, py0, px1, py1 = PN_BOX
+    blk = _block({'ControlName': 'CExImageButton', 'fieldName': 'RK_PatchNotes', 'xpos': u(bx0), 'ypos': u(by0),
+                  'zpos': 2, 'wide': u(bx1) - u(bx0), 'tall': u(by1) - u(by0), 'visible': 1, 'enabled': 1,
+                  'tabPosition': 0, 'labelText': '', 'textinsetx': 0, 'paintbackground': 0, 'paintborder': 0,
+                  'defaultBgColor_override': '0 0 0 0', 'armedBgColor_override': '0 0 0 0',
+                  'depressedBgColor_override': '0 0 0 0', 'image_drawcolor': '255 255 255 255',
+                  'image_armedcolor': '255 255 255 255', 'image_default': T + 'blank', 'image_armed': T + 'pn_page',
+                  'image_selected': T + 'pn_page', 'Command': '', 'sound_armed': 'UI/buttonrollover.wav'})
+    blk.append(['SubImage', _block({'ControlName': 'ImagePanel', 'fieldName': 'SubImage', 'xpos': u(px0 - 10) - u(bx0),
+                                    'ypos': 0, 'zpos': 1, 'wide': u(px1) - u(px0 - 10), 'tall': u(py1) - u(py0),
+                                    'visible': 1, 'enabled': 1, 'scaleImage': 1, 'mouseinputenabled': 0}), None])
+    body.append(['RK_PatchNotes', blk, None])
+    entry = (NAV_X0, y0, PN_BOX[0], y0 + 45)          # the only part of the button left open
+    for k, (a, b, c_, d) in enumerate(((PN_BOX[0], by0, bx1, by1), (bx0, by0, PN_BOX[0], entry[1]),
+                                       (bx0, entry[3], PN_BOX[0], by1), (NAV_X0 + NAV_ART_W, entry[1], PN_BOX[0],
+                                                                         entry[3]))):
+        if c_ <= a or d <= b:
+            continue
+        body.append([f'RK_PatchBlock{k}', _block({
+            'ControlName': 'EditablePanel', 'fieldName': f'RK_PatchBlock{k}', 'xpos': u(a), 'ypos': u(b), 'zpos': 3,
+            'wide': u(c_) - u(a), 'tall': u(d) - u(b), 'visible': 1, 'enabled': 1, 'mouseinputenabled': 1,
+            'paintbackground': 0, 'PaintBackgroundType': 0}), None])
+
+
+def _wrap(cv, text, font, width):
+    lines, cur = [], ''
+    for w in text.split():
+        t = (cur + ' ' + w).strip()
+        if cv.width(t, font) <= width or not cur:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = w
+    return lines + ([cur] if cur else [])
+
+
+def patch_notes_draw(cv):
+    """The patch notes page (PN_BOX): the alert in red first, then what is new, then what comes next."""
+    import patchnotes as P
+    x0, y0, x1, y1 = PN_BOX
+    panel(cv, x0 + 2, y0 + 6, x1 - 6, y1 - 6, cut='tr', cut_px=18, alpha=236)
+    ey = NAV_Y + (len(NAV_BUTTONS) + 1) * NAV_STEP + 22      # a notch on the page's left edge at the entry's height
+    cv.poly([(x0, ey - 9), (x0 - 9, ey), (x0, ey + 9)], fill=rgba(RED))
+    lx, rx = x0 + 26, x1 - 26
+    cv.mixed(lx, y0 + 26, [('パッチノート', F('jp5', 12), rgba(RED)), ('  //  ', F('mono', 12), rgba(RED, 150)),
+                           ('REAPER PATCH NOTES', F('mono', 13), rgba(RED))])
+    cv.text(rx, y0 + 26, 'THE REAPER HUD', F('mono', 12), rgba(GREY), 'rm')
+    cv.text(lx, y0 + 62, 'v' + P.VERSION, F('raj7', 40), rgba(WHITE), 'lm', spacing=1)
+    y = y0 + 96
+    # the alert: a red block
+    title, body_text = P.ALERT
+    f_body = F('bar5', 17)
+    lines = _wrap(cv, body_text, f_body, rx - lx - 28)
+    h = 44 + 23 * len(lines)
+    cv.chamfer(lx, y, rx, y + h, fill=rgba(RED, 46), br=10)
+    cv.rect(lx, y, lx + 4, y + h, rgba(RED))
+    cv.text(lx + 16, y + 20, title, F('raj7', 25), rgba(HOT), 'lm', spacing=1)
+    for k, ln in enumerate(lines):
+        cv.text(lx + 16, y + 46 + 23 * k, ln, f_body, rgba(WHITE), 'lm')
+    y += h + 22
+    for head, items, col in (('NEW', P.NEW, WHITE), ('COMING NEXT', P.NEXT, GREY)):
+        cv.text(lx, y, head, F('mono', 13), rgba(RED), 'lm')
+        cv.line([(lx + cv.width(head, F('mono', 13)) + 10, y), (rx, y)], rgba(RED, 70), 1)
+        y += 26
+        f_item = F('bar5', 17)
+        for it in items:
+            for k, ln in enumerate(_wrap(cv, it, f_item, rx - lx - 22)):
+                if k == 0:
+                    cv.rect(lx + 2, y - 3, lx + 8, y + 3, rgba(RED if col == WHITE else RED_DIM))
+                cv.text(lx + 18, y, ln, f_item, rgba(col), 'lm')
+                y += 22
+            y += 5
+        y += 16
+    cv.line([(lx, y1 - 40), (rx, y1 - 40)], rgba(RED, 60), 1)
+    cv.text(lx, y1 - 24, P.FOOT, F('mono', 12), rgba(GREY), 'lm')
+
+
+def patch_notes_art(out):
+    r = render(patch_notes_draw)
+    out.thumb('pn_page', cut(r, (PN_BOX[0] - 10, PN_BOX[1], PN_BOX[2], PN_BOX[3])).resize((1024, 1024), Image.LANCZOS),
+              mips=False)
 
 
 def nav_button(blk, i):

@@ -1506,6 +1506,42 @@ def _frame(t, w, h, hover):
         t.outline([(1, 1), (w - 1, 1), (w - 1, h - 1), (1, h - 1)], c(GREY_D), 2)
 
 
+def lowhp_previews(out, w, h):
+    """HUD Settings' LOW HP GLITCH: a game scene at low health, the health card red with its gauge low; ON adds the
+    Blackwall's screen glitch over it (the vignette, its glyph strips and code columns, as blackwall.gate_layers)."""
+    import ingame as G
+    import blackwall as BW
+    shot = Image.open(os.path.join(HERE, 'style', 'game_src.jpg')).convert('RGBA').resize((w, h), Image.LANCZOS)
+    k = h / 480
+    uw = w / k
+    vig = BW.vignette().resize((w, h), Image.LANCZOS)
+    strip = BW.glyph_strip()
+    code = BW.code_column()
+    card = G.card_with_gauge(G.tex_health(), 0.2)
+    danger = G.tex_critical()
+    photo = G.tex_photo_bg()
+    cx, cy = uw / 2 - G.SPREADS['close'] - G.CARD[2], G.CENTRE_LINE - G.CARD[3] / 2
+    ux = lambda s: uw / 2 + int(s[1:]) if isinstance(s, str) and s.startswith('c') else float(s)
+    for key in ('on', 'off'):
+        for hover in (False, True):
+            t = Tex(w, h, 1)
+            t.paste(shot, 0, 0, w, h)
+            if key == 'on':
+                t.paste(vig, 0, 0, w, h)
+                for name, x, cw in BW.CODE:
+                    t.paste(code, ux(x) * k, 0, cw * k, h)
+                for x, sw in BW.STRIPS:
+                    t.paste(strip, ux(x) * k, 0, max(1, sw * k), h)
+            t.paste(card, cx * k, cy * k, G.CARD[2] * k, G.CARD[3] * k)
+            px, py, pw, ph = G.PHOTO
+            t.paste(photo, (cx + px) * k, (cy + py) * k, pw * k, ph * k)
+            t.paste(danger, cx * k, cy * k, G.CARD[2] * k, G.CARD[3] * k)
+            t.text((cx + G.LX + 2) * k, (cy + 33) * k, '41', ('raj7', 40 * k * 0.5),
+                   c((255, 64, 86) if key == 'off' else WHITE), 'lm')
+            _frame(t, w, h, hover)
+            out.thumb(f'lowhp_{key}' + ('_h' if hover else ''), t.result())
+
+
 def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
     """HUD Settings' preview pictures, each with its hover (crimson frame) twin: DISTANCE (the cards where each puts
     them), PLAYER CHARACTER (the health card's portrait as the 3D model or the 2D picture) and DEATH SCREEN (the death
@@ -1564,6 +1600,7 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
             _frame(t, w, h, hover)
             out.thumb(f'hpbar_{key}' + ('_h' if hover else ''), t.result())
     G.set_hpbar(mode)
+    lowhp_previews(out, w, h)
     # DEATH SCREEN: the killer's card on the death cam, with or without the flatline screen
     import blackwall
     block = blackwall.flatline_block()

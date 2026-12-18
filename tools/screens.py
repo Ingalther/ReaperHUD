@@ -176,27 +176,25 @@ def hud_settings_popup(motd):
     for i, value in enumerate(('s', 'm', 'l')):
         popup_button(motd, f'RK_CardSize_{value}', 480 + i * 46, 464, value.upper(),
                      picks.command('cardsize', value), w=40, h=14)
-    # HEALTH BAR: the health card's bar, CLASSIC (the thin gauge) or PILLAR (ingame.GAUGES), and on the right the
-    # LOW HP GLITCH (blackwall.anims): both are the health card's
+    # HEALTH BAR: the health card's bar, CLASSIC (the thin gauge) or PILLAR (ingame.GAUGES); beside it LOW HP GLITCH
+    # (blackwall.anims): the Blackwall's screen at low health, or only the red card. Both are the health card's, four
+    # cards in one row like DISTANCE
     divider(motd, 'RK_PopupDivider6', HB_Y - 6)
-    add(motd, 'RK_PopupHpBarSection', label_block('RK_PopupHpBarSection', 22, HB_Y, 300, 12, 'HEALTH BAR',
+    half = 2 * 152
+    add(motd, 'RK_PopupHpBarSection', label_block('RK_PopupHpBarSection', 22, HB_Y, 280, 12, 'HEALTH BAR',
                                                   'RK_Mono', RED))
-    for i, (value, title) in enumerate((('classic', 'CLASSIC'), ('pillar', 'PILLAR'))):
-        preview_card(motd, f'RK_HpBar_{value}', f'hpbar_{value}', 22 + i * 168, HB_Y + 16, 160, 90, title,
-                     picks.command('hpbar', value))
-    note(motd, 'RK_PopupNote10', HB_Y + 124, 'PILLAR: a wider bar with a 75 / 50 / 25 scale. Pick one, close TF2 '
-         'and run update.bat.')
-    tx = 22 + 2 * 168 + 20
-    add(motd, 'RK_PopupLowHpLabel', label_block('RK_PopupLowHpLabel', tx, HB_Y, 200, 12, 'LOW HP GLITCH',
+    add(motd, 'RK_PopupLowHpLabel', label_block('RK_PopupLowHpLabel', 22 + half, HB_Y, 280, 12, 'LOW HP GLITCH',
                                                 'RK_Mono', RED))
-    for i, value in enumerate(('on', 'off')):
-        popup_button(motd, f'RK_LowHp_{value}', tx + i * 46, HB_Y + 18, value.upper(), picks.command('lowhp', value),
-                     w=40, h=14)
-    blk = label_block('RK_PopupNote11', tx, HB_Y + 36, POPUP_W - tx - 22, 28, 'The Blackwall\'s glitch and sound at '
-                      'low health. OFF: the health card only turns red. Close TF2 and run update.bat.', 'RK_Small',
-                      '128 124 130 255')
-    blk.update(wrap=1, textAlignment='north-west')
-    add(motd, 'RK_PopupNote11', blk)
+    for i, (setting, value, title) in enumerate((('hpbar', 'classic', 'CLASSIC'), ('hpbar', 'pillar', 'PILLAR'),
+                                                 ('lowhp', 'on', 'ON'), ('lowhp', 'off', 'OFF'))):
+        name = f'RK_HpBar_{value}' if setting == 'hpbar' else f'RK_LowHp_{value}'
+        preview_card(motd, name, f'{setting}_{value}', 22 + i * 152, HB_Y + 16, 144, 81, title,
+                     picks.command(setting, value))
+    note(motd, 'RK_PopupNote10', HB_Y + 116, 'PILLAR: a wider bar with a 75 / 50 / 25 scale.', w=half - 10)
+    note(motd, 'RK_PopupNote11', HB_Y + 116, 'OFF: the health card only turns red, no screen glitch or sound.',
+         w=half - 10, x=22 + half)
+    note(motd, 'RK_PopupNote12', HB_Y + 128, 'Pick one, close TF2 and run update.bat.', w=POPUP_W - 44)
+    tx = 22 + 2 * 168 + 20
     # CROSSHAIR: the HUD's own crosshairs (extras.py) and their size
     divider(motd, 'RK_PopupDivider2', XH_Y - 6)
     import extras
@@ -247,7 +245,7 @@ def hud_settings_popup(motd):
 DISTANCES = (('close', 'CLOSE'), ('wide', 'WIDE'), ('corners', 'CORNERS'), ('cornersplus', 'CORNERS+'))
 # in the order: the health card (DISTANCE above, HEALTH BAR), CROSSHAIR, TARGET ID, KILL SOUND, DEATH SCREEN
 HB_Y = 488
-XH_Y = HB_Y + 146
+XH_Y = HB_Y + 152
 TB_Y = XH_Y + 78
 KS_Y = TB_Y + 146
 DS_Y = KS_Y + 86
@@ -319,10 +317,10 @@ def mark_picks(motd):
     selected(motd, f"RK_XhSize_{picks.get('xhsize')}")
     selected(motd, f"RK_CardSize_{picks.get('cardsize')}")
     selected(motd, f"RK_TidSize_{picks.get('tidsize')}")
-    selected(motd, f"RK_LowHp_{picks.get('lowhp')}")
     cards = [(f"RK_Card_RK_Dist_{picks.get('spread')}", f"dist_{picks.get('spread')}_h"),
              (f"RK_Card_RK_TidBg_{picks.get('tidbg')}", f"tidbg_{picks.get('tidbg')}_h"),
              (f"RK_Card_RK_HpBar_{picks.get('hpbar')}", f"hpbar_{picks.get('hpbar')}_h"),
+             (f"RK_Card_RK_LowHp_{picks.get('lowhp')}", f"lowhp_{picks.get('lowhp')}_h"),
              ('RK_Card_RK_Death_' + ('flatline' if picks.get('flatline') == 'on' else 'off'),
               'death_' + ('flatline' if picks.get('flatline') == 'on' else 'off') + '_h')]
     xh = extras.crosshair_choice()
@@ -393,7 +391,7 @@ def card_button(body, blk, img, x, y, w, h, command=None):
 
 
 CARD_BORDERS = ['layout_centred', 'layout_minmode'] + [f'dist_{m}' for m in ('close', 'wide', 'corners', 'cornersplus')] + [
-    'char_3d', 'char_2d', 'death_off', 'death_flatline', 'tidbg_see', 'tidbg_solid', 'hpbar_classic', 'hpbar_pillar',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
+    'char_3d', 'char_2d', 'death_off', 'death_flatline', 'tidbg_see', 'tidbg_solid', 'hpbar_classic', 'hpbar_pillar', 'lowhp_on', 'lowhp_off',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
     f'cs_cell_{c}' for c in ('scout', 'soldier', 'pyro', 'demoman', 'heavyweapons', 'engineer', 'medic', 'sniper',
                              'spy', 'random')]
 
