@@ -502,10 +502,11 @@ def tex_health(glassy=None):
 
 
 def gauge_housing(im):
-    """PANELS: GLASS: the card opaque round the gauge (its side pieces' boxes and the gauge), as SOLID draws it."""
+    """PANELS: GLASS: the card's right end opaque, a full-height column from the gauge's left side piece to the edge
+    (the pieces over the stock cross's arms are opaque and must match the card under them), as SOLID draws it."""
     k = im.width / (CARD[2] * PX)
-    x0 = GAUGE_SIDES['l'][0] - 0.5
-    y0, y1 = GAUGE[1] - 0.5, GAUGE[1] + GAUGE[3] + 0.5
+    x0 = GAUGE_SIDES['l'][0] - 1
+    y0, y1 = 0, CARD[3]
     a = np.asarray(im, np.float32).copy()
     sl = (slice(max(0, round(y0 * PX * k)), round(y1 * PX * k)), slice(max(0, round(x0 * PX * k)), a.shape[1]))
     region = a[sl]
