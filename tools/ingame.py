@@ -1231,13 +1231,19 @@ def patch_health(root):
         textAlignment='west', textinsetx=0)
     # the bloom and the ghost are white under the team's sheet (DIGITS_MUL): crimson on RED, azure on BLU; the
     # additive sheet before it keeps the card round them as it is
-    add(body, lbl('RK_HealthGlow', dx, dy, dw, dh, '%Health%', 'RK_Digits' + 'Glow', '255 255 255 150', z=5))
-    add(body, lbl('RK_HealthGhost', dx - 1, dy, dw, dh, '%Health%', 'RK_Digits', '255 255 255 170', z=6))
+    # PANELS: GLASS: no sheets (worked out for the opaque card, over glass they showed as a red box round the
+    # digits); the bloom and ghost are drawn crimson themselves, the ghost as the split's red side
+    glassy = card_alpha() < 255
+    add(body, lbl('RK_HealthGlow', dx, dy, dw, dh, '%Health%', 'RK_Digits' + 'Glow',
+                  '224 26 46 90' if glassy else '255 255 255 150', z=5))
+    add(body, lbl('RK_HealthGhost', dx - 1, dy, dw, dh, '%Health%', 'RK_Digits',
+                  '255 20 60 140' if glassy else '255 255 255 170', z=6))
     # near death the digits flash in the team's colour: a label cannot follow the team, so the white digits fade out
     # for a moment over this copy of them, white under the team's sheet like the ghost (HudHealthDyingPulse)
     add(body, lbl('RK_HealthHot', dx, dy, dw, dh, '%Health%', 'RK_Digits', '255 255 255 0', z=6))
-    add(body, timg('RK_DigitsAdd', *at(DIGITS_MUL), 'ig_digits_add', z=7))
-    add(body, timg('RK_DigitsMul', *at(DIGITS_MUL), 'ig_digits_mul', z=8))
+    if not glassy:
+        add(body, timg('RK_DigitsAdd', *at(DIGITS_MUL), 'ig_digits_add', z=7))
+        add(body, timg('RK_DigitsMul', *at(DIGITS_MUL), 'ig_digits_mul', z=8))
     # the chromatic split: the ghost is its red side, this cyan copy over the sheet its other
     add(body, lbl('RK_HealthSplit', dx + 1, dy, dw, dh, '%Health%', 'RK_DigitsSplit', '0 214 255 110', z=10))
     # "/ 200". game: TF2 sends the max health only while health is 5 or more under it (tf_hud_playerstatus.cpp,
@@ -1338,8 +1344,9 @@ def patch_ammo(root):
     # copy is the shadow labels now (above)
     kv.remove(body, 'RK_AmmoGlow')
     kv.remove(body, 'RK_AmmoSplit')
-    kv.add_block(body, 'RK_AmmoAdd', timg('RK_AmmoAdd', *AMMO_DIGITS_MUL, 'ig_ammo_digits_add', z=7))
-    kv.add_block(body, 'RK_AmmoMul', timg('RK_AmmoMul', *AMMO_DIGITS_MUL, 'ig_ammo_digits_mul', z=8))
+    if card_alpha() == 255:   # PANELS: GLASS: no sheets (see patch_health)
+        kv.add_block(body, 'RK_AmmoAdd', timg('RK_AmmoAdd', *AMMO_DIGITS_MUL, 'ig_ammo_digits_add', z=7))
+        kv.add_block(body, 'RK_AmmoMul', timg('RK_AmmoMul', *AMMO_DIGITS_MUL, 'ig_ammo_digits_mul', z=8))
     kv.setmany(kv.find(body, 'AmmoInReserve'), xpos=RES_NUM_X, ypos=RES_TOP, wide=36, tall=RESERVE_T, zpos=12,
                font='RK_ReserveNum', fgcolor='RK_Grey', textAlignment='west', textinsetx=0)
     # "/ 20": the reserve's shadow label is shown and hidden with the reserve, so it carries the slash (see patch_health)

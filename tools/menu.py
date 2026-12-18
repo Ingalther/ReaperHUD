@@ -421,9 +421,10 @@ def mainmenu(root, hud_settings_popup):
     m = 600
     kv.setmany(kv.find(body, 'RankModelPanel'), xpos=u(109) - m // 2, ypos=u(249) - m // 2, wide=m, tall=m)
     # the rank panel's text block sits RANK_BG_X into it: its left edge lands on the card's
-    kv.setmany(kv.find(body, 'RankPanel'), xpos=u(px0) - RANK_BG_X, ypos=u(py0), wide=RANK_BG_X + RANK_BG_W, tall=44)
-    kv.setmany(kv.find(body, 'CycleRankTypeButton'), xpos=u(578 - 9), ypos=u(220 - 9), wide=u(18), tall=u(18))
-    kv.setmany(kv.find(body, 'RankTooltipPanel'), xpos=u(px0) + 2, ypos=u(py0) + 2)
+    kv.setmany(kv.find(body, 'RankPanel'), xpos=u(px0) - RANK_BG_X, ypos=u(py0), wide=RANK_BG_X + RANK_BG_W, tall=44,
+               zpos=1)   # over REAPER PATCH NOTES' clear panels (patch_notes), so the card keeps its tooltip
+    kv.setmany(kv.find(body, 'CycleRankTypeButton'), xpos=u(578 - 9), ypos=u(220 - 9), wide=u(18), tall=u(18), zpos=2)
+    kv.setmany(kv.find(body, 'RankTooltipPanel'), xpos=u(px0) + 2, ypos=u(py0) + 2, zpos=2)
     kv.setmany(kv.find(body, 'NoGCMessage'), xpos=u(px0), ypos=u(py0), wide=u(px1) - u(px0), tall=u(py1) - u(py0))
     kv.setmany(kv.find(body, 'NoGCImage'), xpos=u(px0) + 8, ypos=u(py0) + 8)
 
@@ -546,15 +547,18 @@ def patch_notes(body):
     bx0, by0, bx1, by1 = NAV_X0, PN_BOX[1], PN_BOX[2], PN_BOX[3]
     px0, py0, px1, py1 = PN_BOX
     blk = _block({'ControlName': 'CExImageButton', 'fieldName': 'RK_PatchNotes', 'xpos': u(bx0), 'ypos': u(by0),
-                  'zpos': -60, 'wide': u(bx1) - u(bx0), 'tall': u(by1) - u(by0), 'visible': 1, 'enabled': 1,
-                  'tabPosition': 0, 'labelText': '', 'textinsetx': 0, 'paintbackground': 0, 'paintborder': 0,
+                  'zpos': -2, 'wide': u(bx1) - u(bx0), 'tall': u(by1) - u(by0), 'autoResize': 0, 'pinCorner': 0,
+                  'visible': 1, 'enabled': 1, 'tabPosition': 0, 'labelText': '', 'textinsetx': 0,
+                  'paintbackground': 0, 'paintborder': 0, 'defaultFgColor_override': '0 0 0 0',
+                  'fgcolor': '0 0 0 0', 'sound_depressed': '', 'sound_released': '',
                   'defaultBgColor_override': '0 0 0 0', 'armedBgColor_override': '0 0 0 0',
                   'depressedBgColor_override': '0 0 0 0', 'image_drawcolor': '255 255 255 255',
                   'image_armedcolor': '255 255 255 255', 'image_default': T + 'blank', 'image_armed': T + 'pn_page',
                   'image_selected': T + 'pn_page', 'Command': '', 'sound_armed': 'UI/buttonrollover.wav'})
     blk.append(['SubImage', _block({'ControlName': 'ImagePanel', 'fieldName': 'SubImage', 'xpos': u(px0 - 10) - u(bx0),
                                     'ypos': 0, 'zpos': 1, 'wide': u(px1) - u(px0 - 10), 'tall': u(py1) - u(py0),
-                                    'visible': 1, 'enabled': 1, 'scaleImage': 1, 'mouseinputenabled': 0}), None])
+                                    'visible': 1, 'enabled': 1, 'scaleImage': 1, 'image': T + 'blank',
+                                    'mouseinputenabled': 0, 'keyboardinputenabled': 0}), None])
     body.append(['RK_PatchNotes', blk, None])
     entry = (NAV_X0, y0, PN_BOX[0], y0 + 45)          # the only part of the button left open
     for k, (a, b, c_, d) in enumerate(((PN_BOX[0], by0, bx1, by1), (bx0, by0, PN_BOX[0], entry[1]),
@@ -563,7 +567,7 @@ def patch_notes(body):
         if c_ <= a or d <= b:
             continue
         body.append([f'RK_PatchBlock{k}', _block({
-            'ControlName': 'EditablePanel', 'fieldName': f'RK_PatchBlock{k}', 'xpos': u(a), 'ypos': u(b), 'zpos': -56,
+            'ControlName': 'EditablePanel', 'fieldName': f'RK_PatchBlock{k}', 'xpos': u(a), 'ypos': u(b), 'zpos': -1,
             'wide': u(c_) - u(a), 'tall': u(d) - u(b), 'visible': 1, 'enabled': 1, 'mouseinputenabled': 1,
             'paintbackground': 0, 'PaintBackgroundType': 0}), None])
 
