@@ -52,7 +52,7 @@ NAV_LABELS = [('ITEMS', 'アイテム'), ('SHOP', 'ショップ'), ('OPTIONS', '
 NAV_BUTTONS = ('CharacterSetupButton', 'GeneralStoreButton', 'SettingsButton', 'TF2SettingsButton',
                'AchievementsButton', 'WorkshopButton', 'ReplayButton')  # RK_HudSettingsButton is the 8th, PATCH
 # NOTES the 9th (patch_notes)
-PN_BOX = (600, 200, 1360, 855)            # the patch notes page, right of the buttons
+PN_BOX = (630, 60, 1370, 855)             # the patch notes page, right of the buttons and the logo
 FRIENDS_BOX = (1384, 596, 1864, 900)
 CHIP_Y, CHIP_X, CHIP_STEP, CHIP_S = 996, 60, 50, 42
 FOOTER = 59                               # units: the footer band (the matchmaking dimmer's 59 units from the bottom)
@@ -546,7 +546,7 @@ def patch_notes(body):
     bx0, by0, bx1, by1 = NAV_X0, PN_BOX[1], PN_BOX[2], PN_BOX[3]
     px0, py0, px1, py1 = PN_BOX
     blk = _block({'ControlName': 'CExImageButton', 'fieldName': 'RK_PatchNotes', 'xpos': u(bx0), 'ypos': u(by0),
-                  'zpos': 2, 'wide': u(bx1) - u(bx0), 'tall': u(by1) - u(by0), 'visible': 1, 'enabled': 1,
+                  'zpos': -60, 'wide': u(bx1) - u(bx0), 'tall': u(by1) - u(by0), 'visible': 1, 'enabled': 1,
                   'tabPosition': 0, 'labelText': '', 'textinsetx': 0, 'paintbackground': 0, 'paintborder': 0,
                   'defaultBgColor_override': '0 0 0 0', 'armedBgColor_override': '0 0 0 0',
                   'depressedBgColor_override': '0 0 0 0', 'image_drawcolor': '255 255 255 255',
@@ -563,7 +563,7 @@ def patch_notes(body):
         if c_ <= a or d <= b:
             continue
         body.append([f'RK_PatchBlock{k}', _block({
-            'ControlName': 'EditablePanel', 'fieldName': f'RK_PatchBlock{k}', 'xpos': u(a), 'ypos': u(b), 'zpos': 3,
+            'ControlName': 'EditablePanel', 'fieldName': f'RK_PatchBlock{k}', 'xpos': u(a), 'ypos': u(b), 'zpos': -56,
             'wide': u(c_) - u(a), 'tall': u(d) - u(b), 'visible': 1, 'enabled': 1, 'mouseinputenabled': 1,
             'paintbackground': 0, 'PaintBackgroundType': 0}), None])
 
@@ -581,42 +581,67 @@ def _wrap(cv, text, font, width):
 
 
 def patch_notes_draw(cv):
-    """The patch notes page (PN_BOX): the alert in red first, then what is new, then what comes next."""
+    """The patch notes page (PN_BOX): the alert in red first, then every update since 1.0 in two columns (the
+    important lines in red), then what comes next."""
     import patchnotes as P
     x0, y0, x1, y1 = PN_BOX
-    panel(cv, x0 + 2, y0 + 6, x1 - 6, y1 - 6, cut='tr', cut_px=18, alpha=236)
+    panel(cv, x0 + 2, y0 + 6, x1 - 6, y1 - 6, cut='tr', cut_px=18, alpha=238)
     ey = NAV_Y + (len(NAV_BUTTONS) + 1) * NAV_STEP + 22      # a notch on the page's left edge at the entry's height
     cv.poly([(x0, ey - 9), (x0 - 9, ey), (x0, ey + 9)], fill=rgba(RED))
-    lx, rx = x0 + 26, x1 - 26
-    cv.mixed(lx, y0 + 26, [('パッチノート', F('jp5', 12), rgba(RED)), ('  //  ', F('mono', 12), rgba(RED, 150)),
+    lx, rx = x0 + 24, x1 - 26
+    cv.mixed(lx, y0 + 28, [('パッチノート', F('jp5', 12), rgba(RED)), ('  //  ', F('mono', 12), rgba(RED, 150)),
                            ('REAPER PATCH NOTES', F('mono', 13), rgba(RED))])
-    cv.text(rx, y0 + 26, 'THE REAPER HUD', F('mono', 12), rgba(GREY), 'rm')
-    cv.text(lx, y0 + 62, 'v' + P.VERSION, F('raj7', 40), rgba(WHITE), 'lm', spacing=1)
-    y = y0 + 96
-    # the alert: a red block
+    cv.text(rx, y0 + 28, 'LATEST  v' + P.VERSION, F('mono', 12), rgba(GREY), 'rm')
+    y = y0 + 50
     title, body_text = P.ALERT
-    f_body = F('bar5', 17)
+    f_body = F('bar5', 15)
     lines = _wrap(cv, body_text, f_body, rx - lx - 28)
-    h = 44 + 23 * len(lines)
-    cv.chamfer(lx, y, rx, y + h, fill=rgba(RED, 46), br=10)
+    h = 38 + 19 * len(lines)
+    cv.chamfer(lx, y, rx, y + h, fill=rgba(RED, 50), br=10)
     cv.rect(lx, y, lx + 4, y + h, rgba(RED))
-    cv.text(lx + 16, y + 20, title, F('raj7', 25), rgba(HOT), 'lm', spacing=1)
+    cv.text(lx + 14, y + 17, title, F('raj7', 22), rgba(HOT), 'lm', spacing=1)
     for k, ln in enumerate(lines):
-        cv.text(lx + 16, y + 46 + 23 * k, ln, f_body, rgba(WHITE), 'lm')
-    y += h + 22
-    for head, items, col in (('NEW', P.NEW, WHITE), ('COMING NEXT', P.NEXT, GREY)):
-        cv.text(lx, y, head, F('mono', 13), rgba(RED), 'lm')
-        cv.line([(lx + cv.width(head, F('mono', 13)) + 10, y), (rx, y)], rgba(RED, 70), 1)
-        y += 26
-        f_item = F('bar5', 17)
-        for it in items:
-            for k, ln in enumerate(_wrap(cv, it, f_item, rx - lx - 22)):
-                if k == 0:
-                    cv.rect(lx + 2, y - 3, lx + 8, y + 3, rgba(RED if col == WHITE else RED_DIM))
-                cv.text(lx + 18, y, ln, f_item, rgba(col), 'lm')
-                y += 22
-            y += 5
-        y += 16
+        cv.text(lx + 14, y + 39 + 19 * k, ln, f_body, rgba(WHITE), 'lm')
+    top = y + h + 22
+    gap = 26
+    cw = (rx - lx - gap) / 2
+    bottom = y1 - 52
+    f_item, f_ver, lh = F('bar5', 14), F('raj7', 17), 17
+    blocks = []                         # (kind, payload, height)
+    for ver, items in P.VERSIONS:
+        rows = []
+        for text, hot in items:
+            for k, ln in enumerate(_wrap(cv, text, f_item, cw - 16)):
+                rows.append((ln, hot, k == 0))
+        blocks.append(('ver', (ver, rows), 24 + lh * len(rows) + 8))
+    rows = []
+    for text in P.NEXT:
+        for k, ln in enumerate(_wrap(cv, text, f_item, cw - 16)):
+            rows.append((ln, None, k == 0))
+    blocks.append(('next', ('COMING NEXT', rows), 26 + lh * len(rows)))
+    col, y = 0, top
+    for kind, (head, rows), bh in blocks:
+        if y + bh > bottom and col == 0:
+            col, y = 1, top
+        cx = lx + col * (cw + gap)
+        if kind == 'ver':
+            latest = head == P.VERSION
+            cv.text(cx, y, 'v' + head, f_ver, rgba(HOT if latest else WHITE), 'lm', spacing=1)
+            if latest:
+                cv.text(cx + cv.width('v' + head, f_ver, 1) + 10, y + 1, 'LATEST', F('mono', 11), rgba(RED), 'lm')
+            cv.line([(cx, y + 11), (cx + cw, y + 11)], rgba(RED, 60), 1)
+        else:
+            y += 4
+            cv.text(cx, y, head, F('mono', 13), rgba(RED), 'lm')
+            cv.line([(cx + cv.width(head, F('mono', 13)) + 8, y), (cx + cw, y)], rgba(RED, 70), 1)
+        y += 22
+        for ln, hot, first in rows:
+            col_txt = GREY if hot is None else (HOT if hot else (220, 216, 218))
+            if first:
+                cv.rect(cx + 2, y - 2, cx + 7, y + 3, rgba(RED if hot else RED_DIM))
+            cv.text(cx + 14, y, ln, f_item, rgba(col_txt), 'lm')
+            y += lh
+        y += 8
     cv.line([(lx, y1 - 40), (rx, y1 - 40)], rgba(RED, 60), 1)
     cv.text(lx, y1 - 24, P.FOOT, F('mono', 12), rgba(GREY), 'lm')
 

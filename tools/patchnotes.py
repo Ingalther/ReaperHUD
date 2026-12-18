@@ -1,5 +1,5 @@
-"""REAPER PATCH NOTES on the main menu (menu.patch_notes): the 9th entry under HUD SETTINGS; under the pointer it shows this
-page beside the buttons. Edit the text here for each update; the page is drawn by menu.patch_notes_art.
+"""REAPER PATCH NOTES on the main menu (menu.patch_notes): the 9th entry under HUD SETTINGS; under the pointer it shows
+this page beside the buttons. Edit the text here for each update; the page is drawn by menu.patch_notes_draw.
 
 game: a menu cannot open a panel of its own on hover, so the entry is one big CExImageButton whose armed picture
 is the page (its SubImage, placed on the page's box); clear panels over the rest of the button keep the pointer
@@ -8,25 +8,45 @@ from arming it anywhere but on the entry itself.
 
 VERSION = '1.4.6'
 
-# the first thing on the page, in red
+# the first thing on the page, in a red box
 ALERT = ('LOW HP GLITCH IS BACK',
-         "The Blackwall's full-screen glitch under half health was broken since 1.2: only the red health card showed. "
-         "It is back now. Don't want it? HUD SETTINGS > LOW HP GLITCH > OFF.")
+         "The Blackwall's full-screen glitch under half health was broken since 1.2: only the red health card "
+         "showed. It is back now. Don't want it? HUD SETTINGS > LOW HP GLITCH > OFF.")
 
-NEW = [
-    'HEALTH BAR: PILLAR, a wider bar with a 75 / 50 / 25 scale. CLASSIC keeps the old one.',
-    'HUD SETTINGS in a clearer order, with previews for HEALTH BAR and LOW HP GLITCH.',
-    'Target ID: SIZE (M / L / XL) and BACKGROUND (SEE-THROUGH / SOLID).',
-    'CARD SIZE for the health and ammo cards, LOW HP GLITCH on or off.',
-    'Bigger, easier to read target ID, meter labels and resistance icons.',
-    'Fixed: kill sounds at the wrong pitch, FIND A GAME hidden until hovered.',
+# every update since 1.0, newest first: (version, [(line, important)]); important lines are drawn in red
+VERSIONS = [
+    ('1.4.6', [('Low HP glitch on screen again (broken since 1.2)', True),
+               ('HEALTH BAR: PILLAR, a wider bar with a 75 / 50 / 25 scale', True),
+               ('REAPER PATCH NOTES on the main menu', False),
+               ('HUD Settings in a clearer order, LOW HP GLITCH previews', False)]),
+    ('1.4.5', [('LOW HP GLITCH on or off', True),
+               ('TARGET ID SIZE (M / L / XL) and TARGET ID BACKGROUND', True),
+               ('Readable target ID, meter names and Vaccinator icon', False)]),
+    ('1.4.4', [('HUD Settings: DISTANCE, CARD SIZE, CORNERS+, crosshair SIZE', True),
+               ('FLATLINE death screen, preview pictures, scrolling', True),
+               ('Kill sounds at their own pitch', False),
+               ('FIND A GAME and BACK show from the start', False),
+               ('Fixes: 21:9 screens, TF2 on another drive, sound cache', False)]),
+    ('1.4.2', [('Linux: the HUD\'s fonts load', True)]),
+    ('1.4.1', [('No low HP sound while spectating a hurt teammate', False)]),
+    ('1.4', [('Linux support: update.sh', True)]),
+    ('1.3.1', [('Cow Mangler bar the right way round on BLU', False)]),
+    ('1.3', [('Chat redesigned: black glass, COMMS // FILTERS header', True),
+             ('Bigger chat text, chat filters in the HUD\'s look', False)]),
+    ('1.2', [('Server welcome screen in the HUD\'s look', True),
+             ('Scoreboard, chat, kill feed, voice menu in the HUD\'s lettering', False),
+             ('Voice menu slides in above the chat', False),
+             ('Main menu alerts off the buttons', False)]),
+    ('1.1', [('Hitmarker put out on respawn and round restart', False),
+             ('Team strips evenly spaced round the timer', False)]),
+    ('1.0', [('First release', True)]),
 ]
 
 NEXT = [
-    'Bigger text on the Engineer building panels.',
-    'Semi-transparent panels: health, ammo, buildings, scoreboard.',
-    'A softer crosshair outline option.',
-    'Your crosshair stays until update.bat adds the HUD one.',
+    'Bigger text on the Engineer building panels',
+    'Semi-transparent panels: health, ammo, buildings, scoreboard',
+    'A softer crosshair outline option',
+    'Your crosshair stays until update.bat adds the HUD one',
 ]
 
 FOOT = 'Settings: 08 HUD SETTINGS. Most apply after you close TF2 and run update.bat.'
