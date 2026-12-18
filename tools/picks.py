@@ -15,6 +15,7 @@ SETTINGS = {
     'tidsize': ('rk_tidsize_', 'rk_tidsize.txt', ('m', 'l', 'xl'), 'm'),                # the target ID's size
     'lowhp': ('rk_lowhp_', 'rk_lowhp.txt', ('on', 'off'), 'on'),                         # the low-health glitch
     'tidbg': ('rk_tidbg_', 'rk_tidbg.txt', ('see', 'solid'), 'see'),                      # the target ID's card
+    'hpbar': ('rk_hpbar_', 'rk_hpbar.txt', ('classic', 'pillar'), 'pillar'),              # the health card's bar
 }
 _cache = {}
 

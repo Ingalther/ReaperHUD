@@ -1659,13 +1659,14 @@ def main():
     import cardsize
     picks.load(OUT, vpk.TF)
     ingame.set_spread(picks.get('spread'))
+    ingame.set_hpbar(picks.get('hpbar'))
     minmode.set_spread(picks.get('spread'))
     extras.crosshair_pick(OUT, vpk.TF)            # read now: HUD Settings shows the picks in red
     blackwall.killsound_choice(OUT, vpk.TF)
     print(f"  health and ammo distance: {picks.get('spread')}; crosshair size: {picks.get('xhsize')}; "
           f"flatline death screen: {picks.get('flatline')}; card size: {picks.get('cardsize')}; "
           f"target ID size: {picks.get('tidsize')}; low HP glitch: {picks.get('lowhp')}; "
-          f"target ID background: {picks.get('tidbg')}")
+          f"target ID background: {picks.get('tidbg')}; health bar: {picks.get('hpbar')}")
     keep = kept_files(video)
     for entry in HUD_PARTS:  # only the HUD parts: tools/, docs/, README... stay; in them, the videos (kept_files)
         clear(os.path.join(OUT, entry), keep)

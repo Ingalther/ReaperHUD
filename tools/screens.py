@@ -176,6 +176,27 @@ def hud_settings_popup(motd):
     for i, value in enumerate(('s', 'm', 'l')):
         popup_button(motd, f'RK_CardSize_{value}', 480 + i * 46, 464, value.upper(),
                      picks.command('cardsize', value), w=40, h=14)
+    # HEALTH BAR: the health card's bar, CLASSIC (the thin gauge) or PILLAR (ingame.GAUGES), and on the right the
+    # LOW HP GLITCH (blackwall.anims): both are the health card's
+    divider(motd, 'RK_PopupDivider6', HB_Y - 6)
+    add(motd, 'RK_PopupHpBarSection', label_block('RK_PopupHpBarSection', 22, HB_Y, 300, 12, 'HEALTH BAR',
+                                                  'RK_Mono', RED))
+    for i, (value, title) in enumerate((('classic', 'CLASSIC'), ('pillar', 'PILLAR'))):
+        preview_card(motd, f'RK_HpBar_{value}', f'hpbar_{value}', 22 + i * 168, HB_Y + 16, 160, 90, title,
+                     picks.command('hpbar', value))
+    note(motd, 'RK_PopupNote10', HB_Y + 124, 'PILLAR: a wider bar with a 75 / 50 / 25 scale. Pick one, close TF2 '
+         'and run update.bat.')
+    tx = 22 + 2 * 168 + 20
+    add(motd, 'RK_PopupLowHpLabel', label_block('RK_PopupLowHpLabel', tx, HB_Y, 200, 12, 'LOW HP GLITCH',
+                                                'RK_Mono', RED))
+    for i, value in enumerate(('on', 'off')):
+        popup_button(motd, f'RK_LowHp_{value}', tx + i * 46, HB_Y + 18, value.upper(), picks.command('lowhp', value),
+                     w=40, h=14)
+    blk = label_block('RK_PopupNote11', tx, HB_Y + 36, POPUP_W - tx - 22, 28, 'The Blackwall\'s glitch and sound at '
+                      'low health. OFF: the health card only turns red. Close TF2 and run update.bat.', 'RK_Small',
+                      '128 124 130 255')
+    blk.update(wrap=1, textAlignment='north-west')
+    add(motd, 'RK_PopupNote11', blk)
     # CROSSHAIR: the HUD's own crosshairs (extras.py) and their size
     divider(motd, 'RK_PopupDivider2', XH_Y - 6)
     import extras
@@ -185,6 +206,26 @@ def hud_settings_popup(motd):
     for i, value in enumerate(('s', 'm', 'l')):
         popup_button(motd, f'RK_XhSize_{value}', nx + 32 + i * 40, XH_Y + 52, value.upper(),
                      picks.command('xhsize', value), w=36, h=14)
+    # TARGET ID BACKGROUND: the target ID's card see-through (the game's alpha 100) or solid (255, and a dark card
+    # after update.bat); the alpha applies at once, the card with update.bat. On the right its SIZE
+    # (cardsize.apply_tid)
+    divider(motd, 'RK_PopupDivider5', TB_Y - 6)
+    add(motd, 'RK_PopupTidBgSection', label_block('RK_PopupTidBgSection', 22, TB_Y, 300, 12, 'TARGET ID BACKGROUND',
+                                                  'RK_Mono', RED))
+    for i, (value, title, alpha) in enumerate((('see', 'SEE-THROUGH', 100), ('solid', 'SOLID', 255))):
+        preview_card(motd, f'RK_TidBg_{value}', f'tidbg_{value}', 22 + i * 168, TB_Y + 16, 160, 90, title,
+                     f'engine tf_hud_target_id_alpha {alpha}; host_writeconfig {picks.SETTINGS["tidbg"][0]}{value}')
+    note(motd, 'RK_PopupNote9', TB_Y + 124, 'SOLID: a dark card behind the names, for bright maps. Its strength applies '
+         'at once, the card itself after you close TF2 and run update.bat.')
+    add(motd, 'RK_PopupTidLabel', label_block('RK_PopupTidLabel', tx, TB_Y, 200, 12, 'TARGET ID SIZE', 'RK_Mono', RED))
+    for i, value in enumerate(('m', 'l', 'xl')):
+        popup_button(motd, f'RK_TidSize_{value}', tx + i * 46, TB_Y + 18, value.upper(),
+                     picks.command('tidsize', value), w=40, h=14)
+    blk = label_block('RK_PopupNote8', tx, TB_Y + 36, POPUP_W - tx - 22, 28, 'Bigger names, building info and '
+                      'health for whom or what you look at. Pick one, close TF2 and run update.bat.', 'RK_Small',
+                      '128 124 130 255')
+    blk.update(wrap=1, textAlignment='north-west')
+    add(motd, 'RK_PopupNote8', blk)
     # KILL SOUND: the Blackwall's kill sounds (blackwall.py), the build makes the pick TF2's kill sound
     divider(motd, 'RK_PopupDivider3', KS_Y - 6)
     import blackwall
@@ -198,43 +239,18 @@ def hud_settings_popup(motd):
                      picks.command('flatline', 'on' if value == 'flatline' else 'off'))
     note(motd, 'RK_PopupNote7', DS_Y + 124, 'FLATLINE: Cyberpunk 2077\'s death screen over the death cam. Pick one, '
          'close TF2 and run update.bat.')
-    # TARGET ID SIZE: the name and lines of whom or what you look at, larger (cardsize.apply_tid)
-    tx = 22 + 2 * 168 + 20
-    add(motd, 'RK_PopupTidLabel', label_block('RK_PopupTidLabel', tx, DS_Y, 200, 12, 'TARGET ID SIZE', 'RK_Mono', RED))
-    for i, value in enumerate(('m', 'l', 'xl')):
-        popup_button(motd, f'RK_TidSize_{value}', tx + i * 46, DS_Y + 18, value.upper(),
-                     picks.command('tidsize', value), w=40, h=14)
-    blk = label_block('RK_PopupNote8', tx, DS_Y + 36, POPUP_W - tx - 22, 28, 'Bigger names, building info and '
-                      'health for whom or what you look at. Pick one, close TF2 and run update.bat.', 'RK_Small',
-                      '128 124 130 255')
-    blk.update(wrap=1, textAlignment='north-west')
-    add(motd, 'RK_PopupNote8', blk)
-    # LOW HP GLITCH: the Blackwall's low-health effect on (default) or off (blackwall.anims)
-    add(motd, 'RK_PopupLowHpLabel', label_block('RK_PopupLowHpLabel', tx, DS_Y + 68, 200, 12, 'LOW HP GLITCH',
-                                                'RK_Mono', RED))
-    for i, value in enumerate(('on', 'off')):
-        popup_button(motd, f'RK_LowHp_{value}', tx + i * 46, DS_Y + 84, value.upper(), picks.command('lowhp', value),
-                     w=40, h=14)
-    # TARGET ID BACKGROUND: the target ID's card see-through (the game's alpha 100) or solid (255, and a dark card
-    # after update.bat); the alpha applies at once, the card with update.bat
-    TB_Y = DS_Y + 146
-    divider(motd, 'RK_PopupDivider5', TB_Y - 6)
-    add(motd, 'RK_PopupTidBgSection', label_block('RK_PopupTidBgSection', 22, TB_Y, 300, 12, 'TARGET ID BACKGROUND',
-                                                  'RK_Mono', RED))
-    for i, (value, title, alpha) in enumerate((('see', 'SEE-THROUGH', 100), ('solid', 'SOLID', 255))):
-        preview_card(motd, f'RK_TidBg_{value}', f'tidbg_{value}', 22 + i * 168, TB_Y + 16, 160, 90, title,
-                     f'engine tf_hud_target_id_alpha {alpha}; host_writeconfig {picks.SETTINGS["tidbg"][0]}{value}')
-    note(motd, 'RK_PopupNote9', TB_Y + 124, 'SOLID: a dark card behind the names, for bright maps. Its strength applies '
-         'at once, the card itself after you close TF2 and run update.bat.')
     mark_picks(motd)
     scroll(motd)
 
 
 # HUD Settings' rows under the top two columns, in the scrolling part (y: the popup's units)
 DISTANCES = (('close', 'CLOSE'), ('wide', 'WIDE'), ('corners', 'CORNERS'), ('cornersplus', 'CORNERS+'))
-XH_Y = 488
-KS_Y = 566
-DS_Y = 652
+# in the order: the health card (DISTANCE above, HEALTH BAR), CROSSHAIR, TARGET ID, KILL SOUND, DEATH SCREEN
+HB_Y = 488
+XH_Y = HB_Y + 146
+TB_Y = XH_Y + 78
+KS_Y = TB_Y + 146
+DS_Y = KS_Y + 86
 SCROLL_Y = 40   # the scrolling part starts under the title; the title, the frame and the close button stay
 
 
@@ -306,6 +322,7 @@ def mark_picks(motd):
     selected(motd, f"RK_LowHp_{picks.get('lowhp')}")
     cards = [(f"RK_Card_RK_Dist_{picks.get('spread')}", f"dist_{picks.get('spread')}_h"),
              (f"RK_Card_RK_TidBg_{picks.get('tidbg')}", f"tidbg_{picks.get('tidbg')}_h"),
+             (f"RK_Card_RK_HpBar_{picks.get('hpbar')}", f"hpbar_{picks.get('hpbar')}_h"),
              ('RK_Card_RK_Death_' + ('flatline' if picks.get('flatline') == 'on' else 'off'),
               'death_' + ('flatline' if picks.get('flatline') == 'on' else 'off') + '_h')]
     xh = extras.crosshair_choice()
@@ -376,7 +393,7 @@ def card_button(body, blk, img, x, y, w, h, command=None):
 
 
 CARD_BORDERS = ['layout_centred', 'layout_minmode'] + [f'dist_{m}' for m in ('close', 'wide', 'corners', 'cornersplus')] + [
-    'char_3d', 'char_2d', 'death_off', 'death_flatline', 'tidbg_see', 'tidbg_solid',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
+    'char_3d', 'char_2d', 'death_off', 'death_flatline', 'tidbg_see', 'tidbg_solid', 'hpbar_classic', 'hpbar_pillar',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
     f'cs_cell_{c}' for c in ('scout', 'soldier', 'pyro', 'demoman', 'heavyweapons', 'engineer', 'medic', 'sniper',
                              'spy', 'random')]
 

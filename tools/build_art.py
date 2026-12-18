@@ -1545,6 +1545,25 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
             t.text(x0 + (G.LX + 2) * k, y0 + 33 * k, '142', ('raj7', 40 * k * 0.5), c(WHITE), 'lm')
             _frame(t, w, h, hover)
             out.thumb(f'char_{key}' + ('_h' if hover else ''), t.result())
+    # HEALTH BAR: the health card large with each bar, filled to 142 / 200 as the game draws it
+    mode = G.HPBAR
+    for key in picks.SETTINGS['hpbar'][2]:
+        G.set_hpbar(key)
+        card = G.card_with_gauge(G.tex_health(), 0.71)
+        for hover in (False, True):
+            t = Tex(w, h, 1)
+            t.paste(scene.resize((w, h), Image.LANCZOS), 0, 0, w, h)
+            t.rect(0, 0, w, h, c(INK, 150))
+            k = w / (G.CARD[2] + 16)
+            x0, y0 = 8 * k, (h - G.CARD[3] * k) / 2
+            t.paste(card, x0, y0, G.CARD[2] * k, G.CARD[3] * k)
+            px, py, pw, ph = G.PHOTO
+            t.paste(ImageOps.fit(three, (round(pw * k), round(ph * k)), Image.LANCZOS), x0 + px * k, y0 + py * k,
+                    pw * k, ph * k)
+            t.text(x0 + (G.LX + 2) * k, y0 + 33 * k, '142', ('raj7', 40 * k * 0.5), c(WHITE), 'lm')
+            _frame(t, w, h, hover)
+            out.thumb(f'hpbar_{key}' + ('_h' if hover else ''), t.result())
+    G.set_hpbar(mode)
     # DEATH SCREEN: the killer's card on the death cam, with or without the flatline screen
     import blackwall
     block = blackwall.flatline_block()

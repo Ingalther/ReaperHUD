@@ -40,14 +40,15 @@ HUD SETTINGS
 - Distance: how far out the health and ammo cards sit: CLOSE (default), WIDE, CORNERS or CORNERS+ (right in
   the bottom corners); CARD SIZE: S, M (default) or L
 - Player: 3D MODEL or 2D IMAGE                (console: cl_hud_playerclass_use_playermodel 1 / 0)
+- Health bar: PILLAR (default), a wide liquid column with a 75 / 50 / 25 scale, or CLASSIC, the thin gauge
+- Low HP glitch: ON (default) or OFF: the Blackwall's glitch and sound at low health; off, the health card only turns red
 - Crosshair: six of the HUD's own, your own (MINE) or the game's (DEFAULT); SIZE: S, M (default) or L
+- Target ID background: SEE-THROUGH (default) or SOLID, a dark card behind the names for bright maps
+- Target ID size: M (default), L or XL: the name, building info and health of whom or what you look at
 - Kill sound: six Blackwall sounds, TF2's own, or off
 - Death screen: OFF (default) or FLATLINE, Cyberpunk 2077's death screen over the death cam
-- Target ID size: M (default), L or XL: the name, building info and health of whom or what you look at
-- Low HP glitch: ON (default) or OFF: the Blackwall's glitch and sound at low health; off, the health card only turns red
-- Target ID background: SEE-THROUGH (default) or SOLID, a dark card behind the names for bright maps
 - Quick fixes: one click each for broken sounds, broken HUD colours and invisible players
-The crosshair, its size, the kill sound, the distance, the card size, the death screen, the target ID size, the low HP glitch and the target ID background take effect through update.bat:
+The distance, the card size, the health bar, the low HP glitch, the crosshair, its size, the target ID background and size, the kill sound and the death screen take effect through update.bat:
 pick, close TF2, run update.bat.
 
 GOOD TO KNOW

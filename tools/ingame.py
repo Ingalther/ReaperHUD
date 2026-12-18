@@ -377,6 +377,25 @@ GAUGE_FILL = (GAUGE[0] - GAUGE[2], GAUGE[1], GAUGE[2] * 3, GAUGE[3])
 # the fill through. The left one reaches 2 units past the fill, the right one to the card's edge
 GAUGE_SIDES = {'l': (GAUGE[0] - GAUGE[2] - 2, GAUGE[1], GAUGE[2] + 2, GAUGE[3]),
                'r': (GAUGE[0] + GAUGE[2], GAUGE[1], CARD[2] - GAUGE[0] - GAUGE[2], GAUGE[3])}
+# HUD Settings' HEALTH BAR (picks.py 'hpbar', through update.bat): CLASSIC, the thin 16-segment gauge above, or
+# PILLAR, a wider column in the card's right end (same card, same size): a liquid fill with scanlines and glitch
+# slices, framed, with a 75 / 50 / 25 scale beside it. The game fills it the same way (the middle third of a panel
+# three gauges wide, the outer thirds under pieces of the card)
+GAUGES = {'classic': (176, 14, 5, 44), 'pillar': (167, 12, 9, 47)}
+HPBAR = 'classic'
+
+
+def set_hpbar(mode):
+    global GAUGE, GAUGE_FILL, GAUGE_SIDES, HPBAR
+    HPBAR = mode if mode in GAUGES else 'classic'
+    GAUGE = GAUGES[HPBAR]
+    GAUGE_FILL = (GAUGE[0] - GAUGE[2], GAUGE[1], GAUGE[2] * 3, GAUGE[3])
+    GAUGE_SIDES = {'l': (GAUGE[0] - GAUGE[2] - 2, GAUGE[1], GAUGE[2] + 2, GAUGE[3]),
+                   'r': (GAUGE[0] + GAUGE[2], GAUGE[1], CARD[2] - GAUGE[0] - GAUGE[2], GAUGE[3])}
+
+
+import picks as _picks
+set_hpbar(_picks.get('hpbar'))   # the default until the build reads the pick (previews, mockup.py)
 # the digits' bloom and their offset ghost are drawn white, and a Modulate sheet in the team's colour over them (under
 # the white digits) turns them crimson on RED and azure on BLU: labels cannot change colour with the team, pictures
 # can. Round its core it fades to white (no change). Multiplied, the dark card round the digits would go near black
@@ -460,12 +479,73 @@ def tex_health():
     # the gauge's unlit segments: the gauge's sheet multiplies them into dim slots of the team's colour; the fill
     # (white under the sheet) covers them as it rises
     gx, gy, gw, gh = (v * PX for v in GAUGE)
-    vsegs(p, gx, gy, gx + gw, gy + gh, 16, WHITE, 70)
+    if HPBAR == 'pillar':
+        pillar_frame(p, gx, gy, gw, gh)
+    else:
+        vsegs(p, gx, gy, gx + gw, gy + gh, 16, WHITE, 70)
     lx = LX * PX
     p.line([(lx, p.H - 32), (lx + 120, p.H - 32)], c(RED, 70), 1)
     p.line([(lx + 134, p.H - 32), (p.W - 40, p.H - 32)], c(RED, 70), 1)
     wall_glyphs(p, p.W - 132, p.H - 27, 4, 16, seed=41)    # the wall's glyphs at the foot, right of the streak
     return p.result()
+
+
+def pillar_frame(p, gx, gy, gw, gh):
+    """PILLAR's part of the card (px): the empty column's faint scanlines (dim in the team's colour under the sheet),
+    a frame round it and the 75 / 50 / 25 scale on its right (25 hot: the danger line), HP at its foot."""
+    p.rect(gx, gy, gx + gw, gy + gh, c(WHITE, 22))
+    p.rects([(gx, y, gx + gw, y + 1) for y in np.arange(gy + 1, gy + gh, 3)], c(WHITE, 26))
+    p.outline([(gx - 2, gy - 2), (gx + gw + 2, gy - 2), (gx + gw + 2, gy + gh + 2), (gx - 2, gy + gh + 2)],
+              c(RED, 170), 1)
+    for pct in (75, 50, 25):
+        y = gy + gh * (1 - pct / 100)
+        col = HOT if pct == 25 else RED
+        p.line([(gx + gw + 3, y), (gx + gw + 7, y)], c(col, 230), 1)
+        p.text(gx + gw + 8, y, str(pct), ('mono', 8), c(HOT if pct == 25 else GREY, 235), 'lm')
+    p.text(gx + gw + 6, gy + gh - 2, 'HP', ('mono', 8), c(WHITE, 220), 'ls')
+
+
+def pillar_mul(wu, hu, k=4.0):
+    """PILLAR's Modulate sheet: the white fill turns into the column's liquid, hot at the top fading to crimson at
+    the foot, darker scanlines every 3 px and a few hot glitch slices. Opaque: the shader only multiplies."""
+    p = Px(wu, hu, k)
+    W, H = p.W, p.H
+    for y in np.arange(0, H, 1.0):
+        t = y / H
+        col = tuple(int(HOT[i] * (1 - t) * 0.6 + RED[i] * (0.4 + t * 0.6)) for i in range(3))
+        if int(y) % 3 == 0:
+            col = tuple(int(v * 0.62) for v in col)
+        p.rect(0, y, W, y + 1, c(col))
+    r = np.random.default_rng(4)
+    for _ in range(5):
+        y = r.uniform(4, H - 4)
+        x0 = r.choice([0.0, W * 0.35])
+        p.rect(x0, y, x0 + W * 0.65, y + 2, c(HOT))
+    return p.result()
+
+
+def gauge_mul():
+    """The gauge's Modulate sheet for the picked HEALTH BAR."""
+    if HPBAR == 'pillar':
+        return pillar_mul(GAUGE[2], GAUGE[3])
+    return mul_texture(GAUGE[2], GAUGE[3], 16, vertical=True)
+
+
+def card_with_gauge(card, frac):
+    """HUD Settings' previews: the health card with its gauge filled to frac, as the game draws it (the white fill
+    under the gauge's sheet)."""
+    k = card.width / (CARD[2] * PX)
+    gx, gy, gw, gh = (round(v * PX * k) for v in GAUGE)
+    out = card.copy()
+    region = np.asarray(out.crop((gx, gy, gx + gw, gy + gh)).convert('RGBA'), np.float32)
+    rgb = region[..., :3] * region[..., 3:4] / 255 + np.array(CARD_FILL, np.float32) * (1 - region[..., 3:4] / 255)
+    top = round(gh * (1 - frac))
+    rgb[top:] = 255
+    sheet = np.asarray(gauge_mul().convert('RGB').resize((gw, gh), Image.LANCZOS), np.float32)
+    rgb = rgb * sheet / 255
+    piece = np.dstack([rgb, np.full((gh, gw), 255, np.float32)]).astype(np.uint8)
+    out.paste(Image.fromarray(piece, 'RGBA'), (gx, gy))
+    return out
 
 
 def tex_critical():
@@ -964,7 +1044,7 @@ def textures(out):
     out.thumb('ig_timer', tex_timer(), team=True)
     out.thumb('ig_slot', tex_slot(), mips=False)
     out.thumb('ig_slot_x', tex_slot_x(), mips=False)
-    out.thumb('ig_gauge_mul', mul_texture(GAUGE[2], GAUGE[3], 16, vertical=True), mips=False, team=True)
+    out.thumb('ig_gauge_mul', gauge_mul(), mips=False, team=True)
     out.thumb('ig_bar_mul', mul_texture(STRIP_BAR[2], STRIP_BAR[3], 1, gap=0), mips=False, team=True)   # 0.9: one smooth bar
     out.thumb('ig_uber_mul', mul_texture(UBER_BAR[2], UBER_BAR[3], 1, gap=0), mips=False, team=True)
     # the digits' team sheets and the additive ones under them, worked out per team (the pair must match exactly)
