@@ -830,8 +830,8 @@ def tex_strip_track(n=1):
 def tex_tid(team, bg='see'):
     """Target ID card, (806, 600)-(1114, 648). The game stretches it to the name and draws it at a third of its
     alpha (tf_hud_target_id_alpha 100), so it is a soft haze behind the name rather than a black bar: feathered at
-    the ends and edges, lighter to the right, with the team's colour as a mark at the left and a line under the
-    name that fades out."""
+    the ends and edges, lighter to the right, a crimson glow at its left, a hot mark there and a crimson line under
+    the name that fades out (azure on BLU)."""
     w, h = 600, round(TID_H * PX * 2)
     x = np.linspace(0, 1, w)[None, :]
     y = np.linspace(0, 1, h)[:, None]
@@ -847,24 +847,24 @@ def tex_tid(team, bg='see'):
         import picks
         top = 240 if bg == 'solid' else picks.GLASS_A
         alpha = top * ramp(x, 0, 0.015) * (1 - 0.2 * ramp(x, 0.85, 1)) * ramp(y, 0, 0.05) * (1 - ramp(y, 0.95, 1))
-    col = TEAM_RED if team == 'red' else TEAM_BLU if team == 'blue' else GREY
-    base = np.array(INK, np.float32) * 0.9 + np.array(col, np.float32) * 0.1
+    # the HUD's crimson (azure on BLU, to_blue below; grey with no team): a deep crimson glow at the left that fades
+    # into black to the right, a crimson line under the lines that fades out, a hot mark at the left
+    neutral = team not in ('red', 'blue')
+    col = np.array(GREY if neutral else RED, np.float32)
+    mark = np.array(GREY if neutral else HOT, np.float32)
+    glow = (1 - ramp(x, 0.0, 0.6))[..., None]
+    deep = np.array((40, 40, 44) if neutral else (120, 12, 30), np.float32)
     img = np.zeros((h, w, 4), np.float32)
-    img[..., :3] = base
+    img[..., :3] = np.array((10, 10, 12), np.float32) * (1 - glow) + deep * glow
     img[..., 3] = alpha
-    # the line under the name, full at the left, gone by 90 %
-    ly0, ly1 = h - 9, h - 4
-    fade = 255 * (1 - ramp(x[0], 0.2, 0.9))
+    ly0, ly1 = h - 7, h - 4
+    fade = 255 * (1 - ramp(x[0], 0.25, 0.95))
     img[ly0:ly1, :, :3] = col
     img[ly0:ly1, :, 3] = np.maximum(img[ly0:ly1, :, 3], fade * ramp(x[0], 0.0, 0.03))
-    # the team's mark at the left
-    img[round(h * 0.12):ly1, 4:11, :3] = col
-    img[round(h * 0.12):ly1, 4:11, 3] = 255
-    # a faint hairline over the name
-    hair = 46 * ramp(x[0], 0.03, 0.08) * (1 - ramp(x[0], 0.3, 0.55))
-    img[2:4, :, :3] = WHITE
-    img[2:4, :, 3] = np.maximum(img[2:4, :, 3], hair)
-    return Image.fromarray(np.clip(np.rint(img), 0, 255).astype(np.uint8), 'RGBA')
+    img[round(h * 0.1):ly1, 4:10, :3] = mark
+    img[round(h * 0.1):ly1, 4:10, 3] = 255
+    im = Image.fromarray(np.clip(np.rint(img), 0, 255).astype(np.uint8), 'RGBA')
+    return to_blue(im) if team == 'blue' else im
 
 
 # the health tag: a building's in the target ID, and the one the game floats over the head of the player you look at.
