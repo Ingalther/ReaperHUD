@@ -631,12 +631,12 @@ def patch_notes_draw(cv):
     bottom = y1 - 46
     f_ver = F('raj7', 15)
 
-    def layout(ncol, size=13, gap=20):
+    def layout(ncol, size=13, gap=20, upto=None):
         nonlocal f_item, lh
         f_item, lh = F('bar5', size), size + 2
         cw = (rx - lx - gap * (ncol - 1)) / ncol
         blocks = []
-        for ver, items in P.VERSIONS:
+        for ver, items in P.VERSIONS[:upto]:
             rows = []
             for text, hot in items:
                 rows += [(ln, hot, k == 0) for k, ln in enumerate(_wrap(cv, text, f_item, cw - 14))]
@@ -657,7 +657,14 @@ def patch_notes_draw(cv):
         return placed
 
     f_item = lh = None
-    placed = layout(2) or layout(3) or layout(3, 12) or layout(3, 11)
+    placed = layout(2) or layout(3) or layout(3, 12) or layout(3, 11) or layout(3, 10)
+    # never stop a build over this page (the text is measured with the player's own Pillow, which can wrap a word
+    # differently): the oldest versions go until the rest fits
+    upto = len(P.VERSIONS)
+    while placed is None and upto > 1:
+        upto -= 1
+        placed = layout(3, 11, upto=upto)
+    placed = placed or []
     for cx, y, cw, (kind, head, rows, _) in placed:
         if kind == 'ver':
             latest = head == P.VERSION

@@ -37,9 +37,10 @@ def load(root, tf):
 def take(tf, mark, values, store):
     """The pick HUD Settings left for one setting since the last build, for every reader of marks (these settings, the
     HUD crosshair, the kill sound): the newest tf/cfg/<mark><value>.cfg whose value is one of `values` is kept in
-    `store` and returned; every mark of that exact shape goes. A file that only starts like a mark (a player's own
-    rk_spread_notes.bak) is not one and stays; a value this version does not know (typed by hand, a newer or older
-    version's) is dropped and the pick kept from before stays. Returns (value, fresh): fresh when it came from a mark."""
+    `store` and returned, and only then do the marks of known values go. A file that only starts like a mark (a
+    player's own rk_spread_notes.bak), or has a value this version does not know (rk_spread_personal.cfg, a newer
+    version's mark), is not one of its marks: it stays, and the pick kept from before stays too. Returns (value,
+    fresh): fresh when it came from a mark."""
     cfg = os.path.join(tf, 'cfg') if tf else None
     marks = []
     if cfg and os.path.isdir(cfg):
@@ -49,15 +50,17 @@ def take(tf, mark, values, store):
             if m and os.path.isfile(os.path.join(cfg, f)):
                 marks.append((os.path.getmtime(os.path.join(cfg, f)), m.group(1).lower(), os.path.join(cfg, f)))
     marks.sort()
+    known = [path for _, value, path in marks if value in values]
     newest = next((value for _, value, _ in reversed(marks) if value in values), None)
-    for _, _, path in marks:
+    if newest is not None:   # kept first: a mark goes only once its pick is saved
+        with open(store, 'w', encoding='utf-8') as f:
+            f.write(newest + '\n')
+    for path in known:
         try:
             os.remove(path)
         except OSError:
             pass
     if newest is not None:
-        with open(store, 'w', encoding='utf-8') as f:
-            f.write(newest + '\n')
         return newest, True
     if os.path.isfile(store):
         kept = open(store, encoding='utf-8', errors='replace').read().strip().lower()

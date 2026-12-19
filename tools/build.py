@@ -1681,6 +1681,9 @@ def main():
     if running:  # Windows locks the files TF2 has open: deleting them halfway would leave a broken HUD
         sys.exit(f"TF2 is still running ({', '.join(running)}). Close it, then run the update again. "
                  'Nothing was changed.')
+    install = '--install' in sys.argv
+    if install:
+        preflight_install()
     video = video_info()
     import patchnotes
     if kv.STRICT and patchnotes.VERSION != menu.VERSION:   # a release check: the patch notes' newest entry and
@@ -1689,7 +1692,6 @@ def main():
     menu.VIDEO = video is not None  # the main menu puts the video behind it when there is one
     menu.VIDEO_PARTS = video['parts'] if video else 0
     menu.VIDEO_SHADED = bool(video and video.get('shade'))
-    install = '--install' in sys.argv
     work = tempfile.mkdtemp(prefix='rk_stock_')
     n, pdir = stock_files(work)
     print(f'extracted {n} stock files')
@@ -1877,13 +1879,7 @@ def main():
     own = extras.crosshair_own(OUT, vpk.TF)  # the player's own crosshair, for HUD Settings' MINE
     print('  own crosshair kept: ' + ((own['cl_crosshair_file'] or 'the weapons\' own') if own else 'none yet'))
     print('  crosshair: ' + (extras.crosshair_pick(OUT, vpk.TF) or 'the game\'s own'))
-    if extras.game_crosshair_off(vpk.TF, extras.crosshair_pick(OUT, vpk.TF)):
-        print('  TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)')
-    if extras.game_crosshair_on(vpk.TF):
-        print('  TF2\'s own crosshair turned back on in its settings (DEFAULT / MINE picked)')
-    if extras.game_tid_alpha(vpk.TF, picks.get('tidbg'), picks.fresh('tidbg')):
-        print(f"  target ID background strength set to {extras.TID_ALPHA[picks.get('tidbg')]} in TF2's settings")
-    blackwall.sounds(OUT, vpk.TF)  # the Blackwall's sounds (near death, ÜberCharge full, the kill sound)
+    blackwall.sounds(OUT, vpk.TF)  # the Blackwall's sounds (near death, ÜberCharge full, the kill sound), in the HUD
     redirect_objective_materials()
     menu_video()
     intro_video()
@@ -1892,31 +1888,22 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     print('built ->', OUT)
 
+    # the HUD in place first; only then the rest of the game (other copies, TF2's config, other mods' kill sounds): an
+    # install that fails leaves all of that as it was
     if install:
         dst = os.path.join(vpk.TF, 'custom', HUD_NAME)
-        remove_other_copies(OUT if IN_CUSTOM else dst)
         if IN_CUSTOM:  # already in tf/custom: the build above was the install
             dst = OUT
-        else:
-            # only an installed copy is replaced: a project folder there (another clone, with .git / tools), files of
-            # the player's, or another mod under this name are left as they are and the install stops
-            vdf = os.path.join(dst, 'info.vdf')
-            if os.path.isdir(dst) and (not is_plain_copy(dst) or (os.path.isfile(vdf) and not is_our_install(dst))):
-                print(f'ERROR: {dst} holds more than an installed copy of the HUD (a project folder, files of yours or')
-                print('       another mod), so it was not replaced. Run update.bat from that folder instead, or move it')
-                print('       out of tf/custom, then run update.bat here again.')
-                keep_warnings()
-                sys.exit(1)
-            if os.path.isdir(dst):
-                shutil.rmtree(dst)
-            os.makedirs(dst)
-            for entry in HUD_PARTS + ('README.txt', 'LICENSE.txt'):
-                src = os.path.join(OUT, entry)
-                if os.path.isdir(src):
-                    shutil.copytree(src, os.path.join(dst, entry))
-                elif os.path.exists(src):
-                    shutil.copy(src, os.path.join(dst, entry))
+        else:   # preflight_install has made sure dst is an installed copy (or nothing)
+            theirs = install_copy(dst)
+            if theirs:
+                print(f'  kept {len(theirs)} file(s) of yours in the HUD folder: ' + ', '.join(theirs[:5])
+                      + (' ...' if len(theirs) > 5 else ''))
         print('installed ->', dst)
+        remove_other_copies(dst)
+    if install or IN_CUSTOM:   # a build in tf/custom is the HUD in place too
+        game_settings()
+    if install:
         clear_sound_cache(dst)
         set_desktop_icon(os.path.join(dst, 'resource', 'game.ico'))
     keep_warnings()
@@ -2053,39 +2040,165 @@ def is_our_install(path):
     return kv.root(os.path.join(path, 'info.vdf'))[0] == HUD_NAME
 
 
-INSTALL_ENTRIES = {e.lower() for e in HUD_PARTS + ('README.txt', 'LICENSE.txt')}   # what an install puts in tf/custom
-OS_FILES = {'desktop.ini', 'thumbs.db', '.ds_store'}                                 # what Windows / macOS leave in folders
+OS_FILES = {'desktop.ini', 'thumbs.db', '.ds_store'}       # what Windows / macOS leave in folders
+MANIFEST = 'rk_installed.txt'   # in an installed copy: every file that install put there (players_files)
+LEGACY = os.path.join(HERE, 'legacy_installed.txt')   # every file an install could hold before installs kept a MANIFEST
+# made by the build but not kept in git: the menu music under the game's track names (menu_music), the picked kill
+# sound and the HUD's own sounds (blackwall.sounds)
+MADE = re.compile(r'sound/ui/(?:[^/]+/)*gamestartup[^/]*\.(?:mp3|wav)|sound/ui/killsound\.wav|sound/ui/rk/.*')
 
 
-def is_plain_copy(path):
-    """Only what an install puts there (INSTALL_ENTRIES), the sound caches TF2 writes and the files the system leaves:
-    no project (.git, tools) and nothing of the player's. Only such a folder may be deleted or replaced."""
+def is_project(path):
+    """A project folder of the HUD (a git clone, a ZIP with the build): someone's work, never deleted or replaced."""
+    return os.path.exists(os.path.join(path, '.git')) or os.path.isdir(os.path.join(path, 'tools'))
+
+
+def files_in(root):
+    """Every file under root, as paths relative to it with '/'."""
+    out = []
+    for d, _, fs in os.walk(root):
+        out += [os.path.relpath(os.path.join(d, f), root).replace(os.sep, '/') for f in fs]
+    return out
+
+
+def install_files():
+    """What an install of this build puts in tf/custom: [(source, path in the install)]."""
+    out = []
+    for entry in HUD_PARTS + ('README.txt', 'LICENSE.txt'):
+        src = os.path.join(OUT, entry)
+        if os.path.isdir(src):
+            out += [(os.path.join(src, *rel.split('/')), entry + '/' + rel) for rel in files_in(src)]
+        elif os.path.isfile(src):
+            out.append((src, entry))
+    return out
+
+
+def _listed(path):
     try:
-        names = os.listdir(path)
+        return {l.strip().lower() for l in open(path, encoding='utf-8', errors='replace')
+                if l.strip() and not l.startswith('#')}
     except OSError:
-        return False
-    return all(n.lower() in INSTALL_ENTRIES or n.lower() in OS_FILES or n.lower().endswith('.sound.cache')
-               for n in names)
+        return set()
+
+
+def players_files(path, new=frozenset()):
+    """The files in a copy of the HUD that are not the HUD's, at any depth: not listed by the install that made the
+    copy (its MANIFEST; before installs kept one, every file an install could hold: LEGACY), not made by this build
+    (`new`, lowercase paths, or MADE), not a sound cache TF2 writes or a file the system leaves. They are the player's
+    (a config in cfg/, a picture or sound of their own...): an update keeps them, a duplicate copy holding any is moved
+    out of tf/custom whole instead of deleted."""
+    owned = _listed(os.path.join(path, MANIFEST)) or _listed(LEGACY)
+    theirs = []
+    for rel in files_in(path):
+        r = rel.lower()
+        name = r.rsplit('/', 1)[-1]
+        if (r in owned or r in new or r == MANIFEST or MADE.fullmatch(r) or name.endswith('.sound.cache')
+                or name in OS_FILES or r in ('info.vdf', 'readme.txt', 'license.txt')):
+            continue
+        theirs.append(rel)
+    return theirs
+
+
+def game_settings():
+    """What the HUD's settings change outside the HUD, once it is in place: TF2's own crosshair and the target ID's
+    strength in TF2's config (extras), another mod's kill sound set aside for the picked one or put back (blackwall)."""
+    import picks
+    if not vpk.TF:
+        return
+    if extras.game_crosshair_off(vpk.TF, extras.crosshair_pick(OUT, vpk.TF)):
+        print('  TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)')
+    if extras.game_crosshair_on(vpk.TF):
+        print('  TF2\'s own crosshair turned back on in its settings (DEFAULT / MINE picked)')
+    if extras.game_tid_alpha(vpk.TF, picks.get('tidbg'), picks.fresh('tidbg')):
+        print(f"  target ID background strength set to {extras.TID_ALPHA[picks.get('tidbg')]} in TF2's settings")
+    blackwall.other_sounds(OUT, vpk.TF)
+
+
+def preflight_install():
+    """Before anything changes (the settings' marks, TF2's config, kill sounds, other copies): an install that would
+    have to stop, over a project folder or another mod at tf/custom/reaper-hud, stops here and leaves all as it was."""
+    if IN_CUSTOM or not vpk.TF:
+        return
+    dst = os.path.join(vpk.TF, 'custom', HUD_NAME)
+    if not os.path.isdir(dst):
+        return
+    vdf = os.path.join(dst, 'info.vdf')
+    if is_project(dst) or (os.path.isfile(vdf) and not is_our_install(dst)):
+        what = 'a project folder of the HUD (.git / tools)' if is_project(dst) else 'another mod'
+        print(f'ERROR: {dst} is {what}, so the update stopped before changing anything. Run update.bat from that')
+        print('       folder instead, or move it out of tf/custom, then run update.bat here again.')
+        sys.exit(1)
+
+
+def install_copy(dst):
+    """This build into tf/custom/reaper-hud: the HUD's files replaced, the player's files in it kept where they are
+    (players_files), a MANIFEST of what was put there for the next update. It is put together beside tf/custom first
+    and swapped in at the end, so a failure on the way leaves the copy that was there. Returns the player's files."""
+    stage = os.path.join(vpk.TF, 'rk_install_new')   # in tf, not tf/custom: TF2 does not load it
+    old = os.path.join(vpk.TF, 'rk_install_old')
+    if os.path.isdir(old):    # left by an update stopped halfway: the copy that was there goes back first
+        if not os.path.exists(dst):
+            os.rename(old, dst)
+        else:
+            shutil.rmtree(old)
+    if os.path.isdir(stage):
+        shutil.rmtree(stage)
+    new = install_files()
+    theirs = players_files(dst, {rel.lower() for _, rel in new}) if os.path.isdir(dst) else []
+    for src, rel in new + [(os.path.join(dst, *rel.split('/')), rel) for rel in theirs]:
+        to = os.path.join(stage, *rel.split('/'))
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        shutil.copy2(src, to)
+    with open(os.path.join(stage, MANIFEST), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(sorted(rel for _, rel in new)) + '\n')
+    if os.path.isdir(dst):
+        os.rename(dst, old)
+    try:
+        os.rename(stage, dst)
+    except OSError:
+        if not os.path.exists(dst):
+            os.rename(old, dst)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+    return theirs
+
+
+def move_aside(path):
+    """A folder out of tf/custom into tf/custom_disabled under a free name (as tools/doctor.py moves mods): nothing
+    deleted, and moving it back restores it."""
+    disabled = os.path.join(vpk.TF, 'custom_disabled')
+    os.makedirs(disabled, exist_ok=True)
+    name, n = os.path.basename(path), 2
+    to = os.path.join(disabled, name)
+    while os.path.exists(to):
+        to = os.path.join(disabled, f'{name} ({n})')
+        n += 1
+    shutil.move(path, to)
+    return to
 
 
 def remove_other_copies(keep):
     """Two copies of the HUD in tf/custom load together and mix their files (counters drawn from one copy's
-    layout with the other's panels go missing or land off screen). Plain installed copies (an older
-    custom/reaper-hud, an extra ZIP folder) are removed; a project folder (with .git or tools) is only
-    reported, since it may hold someone's work."""
+    layout with the other's panels go missing or land off screen). Another copy (an older custom/reaper-hud, an extra
+    ZIP folder) is deleted when it holds only the HUD's files, else moved to tf/custom_disabled whole; a project folder
+    (with .git or tools) is only reported, since it is someone's work."""
     custom = os.path.join(vpk.TF, 'custom')
     if not os.path.isdir(custom):
         return
+    new = {rel.lower() for _, rel in install_files()}
     for entry in sorted(os.listdir(custom)):
         p = os.path.join(custom, entry)
         if not os.path.isdir(p) or os.path.normcase(os.path.abspath(p)) == os.path.normcase(os.path.abspath(keep)):
             continue
         if not is_our_install(p):
             continue
-        if not is_plain_copy(p):   # a project folder (.git, tools) or a copy holding files of the player's
-            warn(f'another The Reaper HUD folder is in tf/custom and loads together with this one: {p}. It holds '
-                 'more than an installed copy (a project folder, or files of yours), so it was left alone: delete one '
-                 'of them (keep the one you run update.bat in), then restart TF2.')
+        if is_project(p):
+            warn(f'another The Reaper HUD folder is in tf/custom and loads together with this one: {p}. It is a '
+                 'project folder (.git / tools), so it was left alone: delete one of them (keep the one you run '
+                 'update.bat in), then restart TF2.')
+        elif players_files(p, new):
+            to = move_aside(p)
+            print(f'moved another copy of the HUD out of tf/custom (it holds files of yours, nothing was deleted) -> {to}')
         else:
             shutil.rmtree(p)
             print('removed another copy of the HUD (two copies mix their files) ->', p)

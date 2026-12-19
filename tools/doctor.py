@@ -15,6 +15,7 @@ What it looks at:
 """
 import datetime
 import glob
+import hashlib
 import os
 import re
 import shutil
@@ -235,6 +236,18 @@ def music_volumes():
     return found
 
 
+def digest(path):
+    """A file's content, as a SHA-1 (None when it cannot be read)."""
+    h = hashlib.sha1()
+    try:
+        with open(path, 'rb') as f:
+            for block in iter(lambda: f.read(1 << 20), b''):
+                h.update(block)
+    except OSError:
+        return None
+    return h.hexdigest()
+
+
 def check_music():
     """The menu music: the HUD's tracks in place, and what in the game's settings would keep it silent."""
     problems = 0
@@ -243,19 +256,21 @@ def check_music():
               if t.lower().endswith(('.mp3', '.wav'))]
     if os.path.isfile(source):
         if tracks:
-            sizes = {ext: os.path.getsize(os.path.join(PROJECT, 'music', 'menu' + ext))
-                     for ext in ('.mp3', '.wav') if os.path.isfile(os.path.join(PROJECT, 'music', 'menu' + ext))}
-            same = sum(os.path.getsize(t) == sizes.get(os.path.splitext(t)[1].lower()) for t in tracks)
+            # every track is a copy (or link) of music/menu.mp3, the holidays' of music/menu.wav: compared by content,
+            # so a cut or damaged file of the right size does not pass
+            sources = {ext: digest(os.path.join(PROJECT, 'music', 'menu' + ext)) for ext in ('.mp3', '.wav')
+                       if os.path.isfile(os.path.join(PROJECT, 'music', 'menu' + ext))}
+            bad = [t for t in tracks if digest(t) != sources.get(os.path.splitext(t)[1].lower())]
             holiday = sum(t.lower().endswith('.wav') for t in tracks)
-            if same:
-                say(f'  OK The menu music is in place: {same} of {len(tracks)} game tracks replaced ({holiday} of them'
-                    ' the holidays\').')
-            else:   # files with the tracks' names, but none of them the HUD's music (a cut copy, another mod's)
+            if not bad:
+                say(f'  OK The menu music is in place: all {len(tracks)} game tracks replaced ({holiday} of them the'
+                    ' holidays\').')
+            else:   # files with the tracks' names that are not the HUD's music (cut, damaged, another mod's)
                 problems += 1
-                say(f'  !! The menu music files are there, but none of the {len(tracks)} is the HUD\'s music. Run')
-                say('     update.bat again; if this stays, send rk_report.txt.')
+                say(f'  !! {len(bad)} of the {len(tracks)} menu music files are not the HUD\'s music (damaged, or from')
+                say('     elsewhere). Run update.bat again; if this stays, send rk_report.txt.')
             for t in sorted(tracks):
-                note('     track: ' + os.path.relpath(t, HUD))
+                note('     track: ' + os.path.relpath(t, HUD) + ('  <- not the HUD\'s music' if t in bad else ''))
         else:
             problems += 1
             say('  !! The menu music is not in place. Run update.bat again; if this stays, send rk_report.txt.')
@@ -281,6 +296,9 @@ def check_music():
     return problems
 
 
+BUILD_WARNINGS = [0]   # how many check_build_warnings found (finish's summary)
+
+
 def check_build_warnings():
     """What the build could not do (build.warn: a game update changed TF2's files, a size that could not be applied,
     another copy left alone), from rk_warnings.txt beside the HUD's project folder."""
@@ -288,6 +306,7 @@ def check_build_warnings():
     if not os.path.isfile(path):
         return
     lines = [l.strip() for l in open(path, encoding='utf-8', errors='replace') if l.strip()]
+    BUILD_WARNINGS[0] = len(lines)
     if lines:
         say(f'  ?? The build left {len(lines)} warning(s); most often TF2 changed its files and the HUD needs an')
         say('     update for it. Send rk_report.txt when you report it:')
@@ -445,7 +464,13 @@ def main():
 
 def finish(problems):
     say('')
-    say('  All good.' if not problems else f'  {problems} problem(s) left, see above.')
+    warned = BUILD_WARNINGS[0]
+    if problems:
+        say(f'  {problems} problem(s) left, see above.' + (f' The build also left {warned} warning(s).' if warned else ''))
+    elif warned:   # installed and working, but parts of it are TF2's own look until the HUD is updated for them
+        say(f'  Installed, with {warned} build warning(s): see above.')
+    else:
+        say('  All good.')
     try:
         with open(REPORT, 'w', encoding='utf-8') as f:
             f.write('\n'.join(lines) + '\n')

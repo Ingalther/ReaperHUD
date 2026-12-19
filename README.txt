@@ -65,8 +65,9 @@ GOOD TO KNOW
 - Interface files only (layouts, animations, images, sounds): nothing VAC looks at. The images use
   the path sv_pure allows, so the HUD works on Valve's casual servers too.
 - No fonts to install: the HUD brings its own.
-- On 4:3 and 5:4 screens CLOSE and WIDE bring the cards in so they fit. update.bat reads the resolution
-  TF2 last ran at: after changing it, run update.bat again.
+- On screens narrower than 16:9 the cards come in as far as they need to fit: CLOSE and WIDE on 4:3
+  and 5:4, WIDE a little on 16:10. update.bat reads the resolution TF2 last ran at: after changing it,
+  run update.bat again.
 - The launch option -novid skips the startup video; -nostartupsound mutes the menu music.
 
 UPDATING

@@ -454,6 +454,21 @@ def sounds(root, tf=None):
     if pick in labels and os.path.isfile(os.path.join(SND, pick + '.wav')):
         shutil.copy(os.path.join(SND, pick + '.wav'), ours)
         print(f'  kill sound: {labels[pick]} (picked in HUD Settings)')
+    elif pick:
+        if os.path.isfile(ours):
+            os.remove(ours)
+        print(f'  kill sound: not the HUD\'s ({pick})')
+    else:
+        print('  kill sound: none picked in HUD Settings yet')
+
+
+def other_sounds(root, tf):
+    """After the install (build.game_settings): a kill sound of another mod's or the game's own is set aside so the one
+    picked in HUD Settings plays, or, with TF2 or OFF picked, the one set aside goes back. Outside the HUD: an install
+    that fails leaves them as they were."""
+    pick = killsound_choice(root, tf)
+    labels = {n: lbl for n, lbl, *_ in KILLSOUNDS}
+    if pick in labels and os.path.isfile(os.path.join(SND, pick + '.wav')):
         for other in other_killsounds(root, tf):
             try:
                 # a kill sound set aside before stays: this one goes beside it under a free name (.rk_off2, ...)
@@ -473,8 +488,6 @@ def sounds(root, tf=None):
                 print(f'    WARNING: another kill sound plays instead of the pick, and could not be set aside: '
                       f'{other} ({e})')
     elif pick:
-        if os.path.isfile(ours):
-            os.remove(ours)
         for other in other_killsounds(root, tf, aside=True):
             back = other[:-len(ASIDE)]
             if not os.path.exists(back):
@@ -486,10 +499,6 @@ def sounds(root, tf=None):
             for later in sorted(f for f in os.listdir(folder) if f.lower().startswith('killsound.wav' + ASIDE)
                                 and f.lower() != 'killsound.wav' + ASIDE):
                 print(f'    also set aside there: {later} (rename it to killsound.wav to use it)')
-        print(f'  kill sound: not the HUD\'s ({pick})')
-    else:
-        print('  kill sound: none picked in HUD Settings yet')
-
 
 ASIDE = '.rk_off'
 
