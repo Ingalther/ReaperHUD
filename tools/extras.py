@@ -231,23 +231,23 @@ def crosshair_own(root, tf):
     store = os.path.join(root, XH_OWN)
     cfg = os.path.join(tf, 'cfg') if tf else None
     own = None
+    mark = os.path.join(cfg, XH_MARK) if cfg else None
     if cfg and os.path.isdir(cfg):
-        mark = os.path.join(cfg, XH_MARK)
         own = _crosshair_in(mark)
-        if os.path.isfile(mark):
-            try:
-                os.remove(mark)
-            except OSError:
-                pass
         if own is None and not os.path.isfile(store):
             own = _crosshair_in(os.path.join(cfg, 'config.cfg'))
             if own and 'thumbnails/rk/xhair_' in own['cl_crosshair_file'].replace('\\', '/'):
                 own = None
-    if own:
-        with open(store, 'w', encoding='utf-8') as f:
-            f.writelines(f'{k} "{own[k]}"\n' for k in XH_VARS if k in own)
+    if own:   # kept first; the SAVE mark goes only once it is (picks.write_store)
+        import picks
+        picks.write_store(store, ''.join(f'{k} "{own[k]}"\n' for k in XH_VARS if k in own))
     elif os.path.isfile(store):
         own = _crosshair_in(store)
+    if mark and os.path.isfile(mark):
+        try:
+            os.remove(mark)
+        except OSError:
+            pass
     os.makedirs(os.path.join(root, 'cfg'), exist_ok=True)
     with open(os.path.join(root, 'cfg', 'rk_crosshair_mine.cfg'), 'w', encoding='utf-8') as f:
         f.write('// The Reaper HUD: HUD Settings > CROSSHAIR > MINE. Your own crosshair, as update.bat kept it.\n')
@@ -372,13 +372,16 @@ def set_game_cvar(tf, name, value):
     return n
 
 
+def crosshair_fresh():
+    """The crosshair picked in HUD Settings since the last build (after crosshair_pick), or None."""
+    return _xh_fresh[0] if _xh_fresh else None
+
+
 def game_crosshair_on(tf):
-    """DEFAULT or MINE picked since the last build: TF2's own crosshair on (crosshair "1") in its saved settings. The
-    card turns it on at once, but TF2 keeps that only if it closes normally (a crash, or the game killed from the task
-    manager, would leave the 0 a HUD crosshair had set, and no crosshair at all). Only a fresh pick: a player who
-    later turns the crosshair off on purpose keeps that."""
-    if not _xh_fresh or _xh_fresh[0] not in ('default', 'mine'):
-        return 0
+    """TF2's own crosshair on (crosshair "1") in its saved settings, for DEFAULT or MINE picked (build.game_settings
+    asks for it once per pick, kept in its PENDING list until done). The card turns it on at once, but TF2 keeps that
+    only if it closes normally (a crash, or the game killed from the task manager, would leave the 0 a HUD crosshair
+    had set, and no crosshair at all); a player who later turns it off on purpose keeps that."""
     return set_game_cvar(tf, 'crosshair', 1)
 
 

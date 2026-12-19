@@ -10,6 +10,8 @@ _TOK = re.compile(r'//[^\n]*|"((?:[^"\\]|\\.)*)"|(\{)|(\})|(\[[^\]]*\])|([^\s{}"
 
 
 def parse(text):
+    if text.startswith('\ufeff'):   # a UTF-8 byte-order mark (an editor saved it so): not part of the first key
+        text = text[1:]
     toks = []
     for m in _TOK.finditer(text):
         if m.group(0).startswith('//'):

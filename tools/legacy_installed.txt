@@ -1,10 +1,11 @@
-# Every file an install of The Reaper HUD could hold before installs listed their own (rk_installed.txt): the paths
-# the repository shipped from 1.0 to 1.4.6, from git (tools/build.py players_files). Do not edit.
+# Every file an install of The Reaper HUD could hold before installs and builds listed their own (rk_installed.txt,
+# rk_built.txt): the paths the repository shipped from 1.0 to 1.4.6, from git (tools/build.py owned_files). Do not edit.
+LICENSE.txt
+README.txt
 cfg/rk_crosshair_default.cfg
 cfg/rk_crosshair_hud.cfg
 cfg/rk_crosshair_mine.cfg
 info.vdf
-license.txt
 materials/console/background_reaper.vmt
 materials/console/background_reaper.vtf
 materials/console/background_reaper_video.vmt
@@ -1098,9 +1099,13 @@ materials/vgui/replay/thumbnails/rk/xh_save_h.vmt
 materials/vgui/replay/thumbnails/rk/xh_save_h.vtf
 media/startupvids.txt
 media/valve.webm
-readme.txt
 resource/chatscheme.res
 resource/clientscheme.res
+resource/fonts/OFL.txt
+resource/fonts/Rajdhani-Bold.ttf
+resource/fonts/Rajdhani-SemiBold.ttf
+resource/fonts/ShareTechMono-Regular.ttf
+resource/fonts/Tektur-SemiBold.ttf
 resource/fonts/barlowsemicondensed-bold.ttf
 resource/fonts/barlowsemicondensed-regular.ttf
 resource/fonts/barlowsemicondensed-semibold.ttf

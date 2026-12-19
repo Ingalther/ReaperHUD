@@ -29,11 +29,10 @@ git checkout -f -B %BRANCH% origin/%BRANCH% && goto pull || goto nofiles
 
 :pull
 git fetch origin %BRANCH% || goto nofetch
-rem Downloaded: now local differences in the HUD parts (resource, scripts, materials, info.vdf) are reset so they
-rem cannot block the update; nothing is lost, step 2 rebuilds them. (Not before the download: with no connection
-rem the HUD in place would have gone back to the plain files until the next update.)
+rem Downloaded: now local changes to the HUD's own files (resource, scripts, materials, info.vdf) are undone so they
+rem cannot block the update; step 2 rebuilds them. Files of the player's own in those folders are not git's and stay
+rem (the build keeps them too). Not before the download: with no connection the HUD stays as it is.
 git checkout -- resource scripts materials info.vdf 2>nul
-git clean -fdq -- resource scripts materials cfg 2>nul
 rem Git now swaps this file under the running window. The rest of the line below still runs, and from there on
 rem the window finds its way by label in the new file: the labels pull, build, nofetch and nofiles (and the
 rem ones they use) must stay in every later version.

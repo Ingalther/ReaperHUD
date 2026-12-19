@@ -260,9 +260,24 @@ def check_music():
             # so a cut or damaged file of the right size does not pass
             sources = {ext: digest(os.path.join(PROJECT, 'music', 'menu' + ext)) for ext in ('.mp3', '.wav')
                        if os.path.isfile(os.path.join(PROJECT, 'music', 'menu' + ext))}
-            bad = [t for t in tracks if digest(t) != sources.get(os.path.splitext(t)[1].lower())]
+            # a file that cannot be read (held open by another program) cannot be checked: never counted as the
+            # HUD's (two failed reads would look alike)
+            unread = ['music/menu' + ext for ext, d in sources.items() if d is None]
+            bad = []
+            for t in tracks:
+                d = digest(t)
+                if d is None:
+                    unread.append(os.path.relpath(t, HUD))
+                elif d != sources.get(os.path.splitext(t)[1].lower()):
+                    bad.append(t)
             holiday = sum(t.lower().endswith('.wav') for t in tracks)
-            if not bad:
+            if unread:
+                problems += 1
+                say(f'  !! The menu music could not be checked: {len(unread)} file(s) could not be read (open in another')
+                say('     program?), e.g. ' + unread[0] + '. Close it and run update.bat again.')
+                for u in unread:
+                    note('     unreadable: ' + u)
+            elif not bad:
                 say(f'  OK The menu music is in place: all {len(tracks)} game tracks replaced ({holiday} of them the'
                     ' holidays\').')
             else:   # files with the tracks' names that are not the HUD's music (cut, damaged, another mod's)
@@ -302,6 +317,7 @@ BUILD_WARNINGS = [0]   # how many check_build_warnings found (finish's summary)
 def check_build_warnings():
     """What the build could not do (build.warn: a game update changed TF2's files, a size that could not be applied,
     another copy left alone), from rk_warnings.txt beside the HUD's project folder."""
+    BUILD_WARNINGS[0] = 0
     path = os.path.join(PROJECT, 'rk_warnings.txt')
     if not os.path.isfile(path):
         return

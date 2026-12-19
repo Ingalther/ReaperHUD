@@ -53,8 +53,7 @@ def take(tf, mark, values, store):
     known = [path for _, value, path in marks if value in values]
     newest = next((value for _, value, _ in reversed(marks) if value in values), None)
     if newest is not None:   # kept first: a mark goes only once its pick is saved
-        with open(store, 'w', encoding='utf-8') as f:
-            f.write(newest + '\n')
+        write_store(store, newest + '\n')
     for path in known:
         try:
             os.remove(path)
@@ -82,6 +81,22 @@ def _read(name, root, tf):
     pick = pick if pick in values else default
     _cache[name] = pick
     return pick
+
+
+def write_store(path, text):
+    """Keep a pick: written to a temporary file beside it and swapped in, so the store is the old one or the new one,
+    never half of one; raises when it cannot be written (and the old store stays)."""
+    tmp = path + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def fresh(name):

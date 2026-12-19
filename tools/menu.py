@@ -631,7 +631,7 @@ def patch_notes_draw(cv):
     bottom = y1 - 46
     f_ver = F('raj7', 15)
 
-    def layout(ncol, size=13, gap=20, upto=None):
+    def layout(ncol, size=13, gap=20, upto=None, clip=False):
         nonlocal f_item, lh
         f_item, lh = F('bar5', size), size + 2
         cw = (rx - lx - gap * (ncol - 1)) / ncol
@@ -648,6 +648,12 @@ def patch_notes_draw(cv):
             blocks.append(('next', 'COMING NEXT', rows, 20 + lh * len(rows)))
         placed, col, y = [], 0, top
         for b in blocks:
+            if b[3] > bottom - top:   # taller than a whole column: does not fit at this size
+                if not clip:
+                    return None
+                kind, head, rows, _ = b   # the last resort: its first lines, then an ellipsis
+                rows = rows[:max(0, int((bottom - top - 22) // lh) - 1)] + [('…', None, False)]
+                b = (kind, head, rows, 18 + lh * len(rows) + 4)
             if y + b[3] > bottom:
                 col, y = col + 1, top
                 if col >= ncol:
@@ -664,6 +670,8 @@ def patch_notes_draw(cv):
     while placed is None and upto > 1:
         upto -= 1
         placed = layout(3, 11, upto=upto)
+    if placed is None:   # even the newest version alone is taller than a column: its first lines only
+        placed = layout(3, 10, upto=1, clip=True) if bottom - top >= 18 + 2 * 12 + 4 else []
     placed = placed or []
     for cx, y, cw, (kind, head, rows, _) in placed:
         if kind == 'ver':

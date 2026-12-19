@@ -48,10 +48,10 @@ if [[ ! -d ".git" ]]; then
   git fetch origin "$BRANCH"
   git checkout -f -B "$BRANCH" "origin/$BRANCH"
 else
-  # download first: with no connection the HUD in place stays as it is (set -e stops here)
+  # download first: with no connection the HUD in place stays as it is (set -e stops here). Then local changes to the
+  # HUD's own files are undone; files of the player's own in its folders are not git's and stay (the build keeps them)
   git fetch origin "$BRANCH"
   git checkout -- resource scripts materials info.vdf 2>/dev/null || true
-  git clean -fdq -- resource scripts materials cfg 2>/dev/null || true
   git reset -q --hard "origin/$BRANCH"
 fi
 
