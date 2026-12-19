@@ -277,26 +277,12 @@ def crosshair_pick(root, tf):
     """The HUD crosshair picked in HUD Settings (a name from CROSSHAIRS) or None; read once a build."""
     if _pick:
         return _pick[0]
-    store = os.path.join(root, XH_PICK)
-    cfg = os.path.join(tf, 'cfg') if tf else None
-    pick = None
-    marks = []
-    if cfg and os.path.isdir(cfg):
-        marks = sorted((os.path.join(cfg, f) for f in os.listdir(cfg) if f.lower().startswith(XH_PICK_MARK)),
-                       key=os.path.getmtime)
-    if marks:
-        pick = os.path.basename(marks[-1])[len(XH_PICK_MARK):].lower()
-        pick = pick[:-4] if pick.endswith('.cfg') else pick
+    import picks
+    # the cards' values: the HUD's crosshairs, DEFAULT and MINE ('off': an older version's card, still kept)
+    values = [n for n, _, _ in CROSSHAIRS] + ['default', 'mine', 'off']
+    pick, is_fresh = picks.take(tf, XH_PICK_MARK, values, os.path.join(root, XH_PICK))
+    if is_fresh:
         _xh_fresh.append(pick)
-        with open(store, 'w', encoding='utf-8') as f:
-            f.write(pick + '\n')
-        for m in marks:
-            try:
-                os.remove(m)
-            except OSError:
-                pass
-    elif os.path.isfile(store):
-        pick = open(store, encoding='utf-8').read().strip().lower()
     _raw.append(pick)
     pick = pick if pick in [n for n, _, _ in CROSSHAIRS] else None
     _pick.append(pick)
@@ -341,23 +327,44 @@ def game_configs(tf):
     return [p for p in dict.fromkeys(found) if os.path.isfile(p)]
 
 
+def screen_units(tf):
+    """The player's screen as TF2 last ran it (tf/cfg/video.txt: setting.defaultres / defaultresheight): its width
+    in HUD units (480 high) and the size in pixels, or (None, None) when the file is not there or says nothing."""
+    import kv
+    path = os.path.join(tf, 'cfg', 'video.txt') if tf else None
+    if not path or not os.path.isfile(path):
+        return None, None
+    try:
+        root = kv.parse(open(path, encoding='utf-8', errors='replace').read())
+        cfg = next((v for _, v, _ in root if isinstance(v, list)), None)
+        w, h = int(float(kv.get(cfg, 'setting.defaultres'))), int(float(kv.get(cfg, 'setting.defaultresheight')))
+    except (OSError, TypeError, ValueError):
+        return None, None
+    if w <= 0 or h <= 0:
+        return None, None
+    return 480 * w / h, (w, h)
+
+
 def set_game_cvar(tf, name, value):
     """A setting of TF2's set to value in its saved settings (game_configs), for its next start: update.bat runs with
     TF2 closed, so the game reads it then. Returns how many configs were changed."""
     n = 0
+    # bytes, not text: TF2 writes the file in whatever encoding the player's binds and names came in (a Turkish ç as
+    # cp1254's E7...), and decoding it as UTF-8 would turn those into replacement characters when it is written back
+    line = re.compile(rb'(?mi)^([ \t]*' + re.escape(name.encode('ascii')) + rb'[ \t]+)"[^"\r\n]*"')
     for path in game_configs(tf):
         try:
-            with open(path, encoding='utf-8', errors='replace', newline='') as f:
-                text = f.read()
+            with open(path, 'rb') as f:
+                data = f.read()
         except OSError:
             continue
-        nl = '\r\n' if '\r\n' in text else '\n'
-        new, k = re.subn(r'(?m)^(\s*%s\s+)"[^"]*"' % re.escape(name), r'\g<1>"%s"' % value, text)
+        nl = b'\r\n' if b'\r\n' in data else b'\n'
+        new, k = line.subn(lambda m: m.group(1) + b'"' + str(value).encode('ascii') + b'"', data)
         if not k:
-            new = text.rstrip('\r\n') + nl + f'{name} "{value}"' + nl
-        if new != text:
+            new = data.rstrip(b'\r\n') + nl + f'{name} "{value}"'.encode('ascii') + nl
+        if new != data:
             try:
-                with open(path, 'w', encoding='utf-8', newline='') as f:
+                with open(path, 'wb') as f:
                     f.write(new)
                 n += 1
             except OSError:

@@ -182,12 +182,15 @@ def apply(out, write):
     place(ammo, s, aax, aay, fonts)
     a_left_d = (aax - aw * s) - ax0          # how far the card's left and top edges moved
     a_top_d = (aay - ah * s) - ay0
+    # the strips over the card: in CENTRED left-aligned with its inner (left) edge, which moves; in CORNERS and
+    # CORNERS+ right-aligned with its outer edge at the screen's side, which stays (ingame.strip_box)
+    strip_dx = 0 if picks.get('spread') in ('corners', 'cornersplus') else a_left_d
     h_top_d = (hay - hh * s) - hy
     h_right_d = (hax + hw * s if not outer_right else hax) - (hx + hw)
     for n in ('HudItemEffectMeter', 'CHudAccountPanel'):
         blk = kv.find(L, n)
         if blk is not None:
-            shift(blk, a_left_d, a_top_d)
+            shift(blk, strip_dx, a_top_d)
     if picks.get('spread') == 'cornersplus':
         blk = kv.find(L, 'DisguiseStatus')
         if blk is not None:
@@ -216,7 +219,7 @@ def apply(out, write):
             if isinstance(blk, list) and kv.get(blk, 'fieldName', '') == 'HudItemEffectMeter':
                 x, y, _, _ = box(blk)
                 if x is not None and y is not None and ax0 - 4 <= x <= ax0 + aw and y < ay0:
-                    shift(blk, a_left_d, a_top_d)
+                    shift(blk, strip_dx, a_top_d)
                     moved = True
         if moved:
             save(rel, root)

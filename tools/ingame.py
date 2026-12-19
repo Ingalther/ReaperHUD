@@ -450,6 +450,17 @@ CORNER_PULL = CARD[0] - CORNER_EDGE           # how far out of the preview's box
 
 
 SPREAD_MODE = 'close'
+# The player's screen width in units (480 high), when the build knows it (extras.screen_units: TF2's video.txt). CLOSE
+# and WIDE are offsets from the centre made for widescreen: on 4:3 (640 units) and 5:4 (600) the health card's outer end
+# went off the left side (27 / 47 units, half the portrait). There the cards come in until the wider (health) card ends
+# CORNER_EDGE in from the side; a card size change keeps that outer end (cardsize.py), so every size fits.
+SCREEN_W = None
+INNER_MIN = 70                                # not closer than this to the crosshair (the Über card spans c-60..c60)
+
+
+def set_screen(units):
+    global SCREEN_W
+    SCREEN_W = units
 
 
 def set_spread(mode):
@@ -459,6 +470,8 @@ def set_spread(mode):
     SPREAD_MODE = mode
     CORNERS = mode in ('corners', 'cornersplus')
     INNER = SPREADS.get(mode, 160)
+    if SCREEN_W and not CORNERS:
+        INNER = max(INNER_MIN, min(INNER, int(SCREEN_W / 2 - CORNER_EDGE - CARD[2])))
     if mode == 'cornersplus':
         HEALTH_DY = 480 - CORNER_EDGE - (CARD[1] + CARD[3])
         AMMO_DY = 480 - CORNER_EDGE - (AMMO[1] + AMMO[3])
@@ -1166,7 +1179,7 @@ def centred(x):
 def put(node, x, y, w=None, h=None, alt=True, **extra):
     """Set a box given in the corner layout: the CENTRED twin goes in the plain keys, the corner one in *_minmode keys
     (cl_hud_minmode 1). alt=False: one box for both."""
-    if node is None:     # a panel gone from TF2's own file (kv.py)
+    if kv._none(node, record=True):     # a panel gone from TF2's own file (kv.py)
         return
     for key in ('xpos_minmode', 'ypos_minmode'):
         kv.remove(node, key)
@@ -1198,6 +1211,8 @@ def at(local, origin=CARD):
 def find(body, name):
     blk = kv.find(body, name)
     if blk is None:
+        if not name.startswith('RK_'):   # one of TF2's the build lays out, gone from its file (kv.MISSING)
+            kv.missing(name)
         blk = kv.add_block(body, name, {'fieldName': name})
     return blk
 
@@ -1402,8 +1417,12 @@ def strip_box(row=0, alt=False):
     """Item meter strip `row`, stacked over the ammo card: in the corners right-aligned with it (the screen's edge),
     in CENTRED left-aligned with its inner edge, the side toward the crosshair; alt: the corner layout."""
     x, y, w, h = STRIP
-    if alt:  # MINMODE: under the ammo plate, more rows going down
-        return minmode.ax(0), minmode.METER_Y + row * STRIP_STEP, w, h
+    if alt:  # MINMODE: under the ammo plate, more rows going down; the rows the screen has no room for under it
+        # (CORNERS+ lowers the plates near the foot: two rows) go over the plate, stacking up
+        below = max(1, int((480 - 2 - h - minmode.METER_Y) // STRIP_STEP) + 1)
+        if row < below:
+            return minmode.ax(0), minmode.METER_Y + row * STRIP_STEP, w, h
+        return minmode.ax(0), minmode.MM_Y - 4 - h - (row - below) * STRIP_STEP, w, h
     if CORNERS:  # over the ammo card, at the screen's edge
         return 'r%d' % (x - CORNER_PULL), y + AMMO_DY - row * STRIP_STEP, w, h
     return 'c%d' % INNER, y + AMMO_DY - row * STRIP_STEP, w, h
@@ -1421,7 +1440,7 @@ def patch_meter(root, rel):
     top = find(body, 'HudItemEffectMeter')
     row = METER_ROW.get(fname, 0)
     x, y, w, h = strip_box(row)
-    put(top, x, y, w, h)
+    put(top, x, y, w, h, alt=False)   # strip_box gives the layout's own box (CORNERS / CORNERS+ included)
     kv.set(top, 'xpos_minmode', strip_box(row, True)[0])
     kv.set(top, 'ypos_minmode', strip_box(row, True)[1])
     for key in [e[0] for e in top if e[0].lower().startswith(('x_offset', 'y_offset'))]:

@@ -28,11 +28,12 @@ git fetch origin %BRANCH% || goto nofetch
 git checkout -f -B %BRANCH% origin/%BRANCH% && goto pull || goto nofiles
 
 :pull
-rem Local differences in the HUD parts (resource, scripts, materials, info.vdf) are reset first so they
-rem cannot block the pull; nothing is lost, step 2 rebuilds them.
+git fetch origin %BRANCH% || goto nofetch
+rem Downloaded: now local differences in the HUD parts (resource, scripts, materials, info.vdf) are reset so they
+rem cannot block the update; nothing is lost, step 2 rebuilds them. (Not before the download: with no connection
+rem the HUD in place would have gone back to the plain files until the next update.)
 git checkout -- resource scripts materials info.vdf 2>nul
 git clean -fdq -- resource scripts materials cfg 2>nul
-git fetch origin %BRANCH% || goto nofetch
 rem Git now swaps this file under the running window. The rest of the line below still runs, and from there on
 rem the window finds its way by label in the new file: the labels pull, build, nofetch and nofiles (and the
 rem ones they use) must stay in every later version.

@@ -65,6 +65,8 @@ GOOD TO KNOW
 - Interface files only (layouts, animations, images, sounds): nothing VAC looks at. The images use
   the path sv_pure allows, so the HUD works on Valve's casual servers too.
 - No fonts to install: the HUD brings its own.
+- On 4:3 and 5:4 screens CLOSE and WIDE bring the cards in so they fit. update.bat reads the resolution
+  TF2 last ran at: after changing it, run update.bat again.
 - The launch option -novid skips the startup video; -nostartupsound mutes the menu music.
 
 UPDATING
@@ -82,6 +84,8 @@ that turns TF2's own crosshair back on and puts back a kill sound of yours the H
 Then delete the HUD folder from tf\custom and restart TF2. Skipped that step? Type crosshair 1 in
 the console, and rename any killsound.wav.rk_off in tf\custom or tf\sound\ui back to killsound.wav.
 Had GLASS or SOLID as the target ID background? Type tf_hud_target_id_alpha 100 for TF2's default.
+The desktop shortcut keeps the HUD's icon: delete it and make a new one in Steam (Team Fortress 2 >
+Manage > Add desktop shortcut).
 
 The menu music, startup video, menu video and Blackwall sounds come from Cyberpunk 2077
 (CD PROJEKT RED). This is a fan-made HUD, not affiliated with CD PROJEKT RED or Valve.

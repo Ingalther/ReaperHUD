@@ -48,9 +48,10 @@ if [[ ! -d ".git" ]]; then
   git fetch origin "$BRANCH"
   git checkout -f -B "$BRANCH" "origin/$BRANCH"
 else
+  # download first: with no connection the HUD in place stays as it is (set -e stops here)
+  git fetch origin "$BRANCH"
   git checkout -- resource scripts materials info.vdf 2>/dev/null || true
   git clean -fdq -- resource scripts materials cfg 2>/dev/null || true
-  git fetch origin "$BRANCH"
   git reset -q --hard "origin/$BRANCH"
 fi
 

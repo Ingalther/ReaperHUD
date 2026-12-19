@@ -43,6 +43,20 @@ def c(v):
 WIDE_OUT = 35
 EDGE = 8
 SPREAD = ['close']
+WIDE = [WIDE_OUT]   # WIDE's extra distance for this build: less on a narrow screen (set_screen)
+
+
+def set_screen(units):
+    """The player's screen width in units (ingame.SCREEN_W): WIDE moves the plates out only as far as keeps both
+    EDGE in from the sides, the voice and disguise icons left of the health plate (LEFT_ROOM) included (on 4:3 the
+    ammo plate went 6 units off the right)."""
+    import ingame
+    if not units:
+        WIDE[0] = WIDE_OUT
+        return
+    half = units / 2
+    room = min(half - EDGE - (A_X + ingame.AMMO[2]), half - EDGE + H_X - LEFT_ROOM)
+    WIDE[0] = int(max(0, min(WIDE_OUT, room)))
 
 
 def set_spread(mode):
@@ -60,14 +74,14 @@ LEFT_ROOM = 30   # CORNERS: room left of the health plate for the voice and disg
 def hx(k):
     if SPREAD[0] == 'corners':
         return EDGE + LEFT_ROOM + k
-    return c(H_X + k - (WIDE_OUT if SPREAD[0] == 'wide' else 0))
+    return c(H_X + k - (WIDE[0] if SPREAD[0] == 'wide' else 0))
 
 
 def ax(k):
     if SPREAD[0] == 'corners':
         import ingame
         return 'r%d' % (EDGE + ingame.AMMO[2] - k)
-    return c(A_X + k + (WIDE_OUT if SPREAD[0] == 'wide' else 0))
+    return c(A_X + k + (WIDE[0] if SPREAD[0] == 'wide' else 0))
 
 
 # ------------------------------------------------------------------ art

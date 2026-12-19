@@ -4,6 +4,7 @@ Node = list of [key, value, cond] where value is str or Node.
 """
 import os
 import re
+import sys
 
 _TOK = re.compile(r'//[^\n]*|"((?:[^"\\]|\\.)*)"|(\{)|(\})|(\[[^\]]*\])|([^\s{}"\[\]]+)')
 
@@ -82,10 +83,39 @@ def dump(node, depth=0):
 STRICT = os.environ.get('RK_STRICT') == '1'
 
 
-def _none(node):
-    if node is None and STRICT:
+CURRENT = [None]   # the file the build is laying out (build.ship_res), for the record below
+_LAST = [None]     # the last name find() did not find
+MISSING = []       # (file, panel, where in the build): what a change could not be made to, for the build's warning
+
+
+def _none(node, record=False):
+    """node is None (a panel find() did not find): in strict mode an error; with record (a change was to be made to it)
+    it goes into MISSING, named by the find() that came back empty just before, as kv.setmany(kv.find(...)) does."""
+    if node is not None:
+        return False
+    if STRICT:
         raise TypeError('kv: a panel the build expects is missing (node is None)')
-    return node is None
+    if record:
+        f = sys._getframe(2)
+        missing(_LAST[0] or '?', f'{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}')
+    return True
+
+
+def missing(name, where=None):
+    """Record a panel the build lays out but TF2's file no longer has (for code that checks for it itself)."""
+    if where is None:
+        f = sys._getframe(1)
+        where = f'{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}'
+    entry = (CURRENT[0] or '?', name, where)
+    if entry not in MISSING:
+        MISSING.append(entry)
+
+
+def take_missing():
+    """What was recorded since the last call, and a clean slate."""
+    out = list(MISSING)
+    MISSING.clear()
+    return out
 
 
 def find(node, key):
@@ -93,7 +123,9 @@ def find(node, key):
         return None
     for ent in node:
         if ent[0].lower() == key.lower() and isinstance(ent[1], list):
+            _LAST[0] = None
             return ent[1]
+    _LAST[0] = key
     return None
 
 
@@ -116,7 +148,7 @@ def get(node, key, default=None):
 
 def set(node, key, value):
     """Replace every variant of key (incl. _minmode/_lodef/_hidef and platform conditionals) with one plain value."""
-    if _none(node):
+    if _none(node, record=True):
         return
     kl = key.lower()
     variants = {kl, kl + '_minmode', kl + '_lodef', kl + '_hidef'}
@@ -133,21 +165,21 @@ def set(node, key, value):
 
 
 def setmany(node, **kw):
-    if _none(node):
+    if _none(node, record=True):
         return
     for k, v in kw.items():
         set(node, k, v)
 
 
 def remove(node, key):
-    if _none(node):
+    if _none(node, record=True):
         return
     node[:] = [e for e in node if e[0].lower() != key.lower()]
 
 
 def add_block(node, name, entries, after=None):
     blk = [[k, v if isinstance(v, list) else str(v), None] for k, v in entries.items()]
-    if _none(node):
+    if _none(node, record=True):
         return blk          # built but not placed: the caller may still fill it in
     remove(node, name)
     node.append([name, blk, None])
@@ -161,3 +193,16 @@ def walk(node):
         yield ent
         if isinstance(ent[1], list):
             yield from walk(ent[1])
+
+
+def root(path):
+    """A KeyValues file's first block as (its key in lowercase, the block), e.g. a HUD's info.vdf ("reaper-hud",
+    [["ui_version", "3", None]]); (None, None) when the file is missing or holds no block."""
+    try:
+        node = parse(open(path, encoding='utf-8', errors='replace').read())
+    except (OSError, ValueError, IndexError, TypeError):
+        return None, None
+    for key, val, _ in node:
+        if isinstance(val, list):
+            return key.lower(), val
+    return None, None

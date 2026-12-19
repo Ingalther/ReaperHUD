@@ -427,26 +427,10 @@ def killsound_choice(root, tf):
 
 
 def _killsound_choice(root, tf):
-    store = os.path.join(root, CHOICE)
-    cfg = os.path.join(tf, 'cfg') if tf else None
-    marks = []
-    if cfg and os.path.isdir(cfg):
-        marks = sorted((os.path.join(cfg, f) for f in os.listdir(cfg) if f.lower().startswith(MARK)),
-                       key=os.path.getmtime)
-    if marks:
-        pick = os.path.basename(marks[-1])[len(MARK):].lower()
-        pick = pick[:-4] if pick.endswith('.cfg') else pick
-        with open(store, 'w', encoding='utf-8') as f:
-            f.write(pick + '\n')
-        for m in marks:
-            try:
-                os.remove(m)
-            except OSError:
-                pass
-        return pick
-    if os.path.isfile(store):
-        return open(store, encoding='utf-8').read().strip().lower()
-    return None
+    """Through picks.take: the newest mark of a kill sound this version knows, else the one kept from before."""
+    import picks
+    values = [n for n, *_ in KILLSOUNDS] + ['tf2', 'off']
+    return picks.take(tf, MARK, values, os.path.join(root, CHOICE))[0]
 
 
 def sounds(root, tf=None):
@@ -472,9 +456,19 @@ def sounds(root, tf=None):
         print(f'  kill sound: {labels[pick]} (picked in HUD Settings)')
         for other in other_killsounds(root, tf):
             try:
-                os.replace(other, other + ASIDE)
-                print(f'    your other kill sound is set aside so the pick can play: {other} -> killsound.wav{ASIDE}')
-                print('    (HUD Settings > KILL SOUND > TF2, then update.bat, puts it back)')
+                # a kill sound set aside before stays: this one goes beside it under a free name (.rk_off2, ...)
+                aside = other + ASIDE
+                n = 2
+                while os.path.exists(aside):
+                    aside = f'{other}{ASIDE}{n}'
+                    n += 1
+                os.rename(other, aside)
+                print(f'    your other kill sound is set aside so the pick can play: {other} -> {os.path.basename(aside)}')
+                if aside != other + ASIDE:
+                    print(f'    (one was set aside there before and stays as killsound.wav{ASIDE}: KILL SOUND > TF2 puts')
+                    print(f'    that one back; rename {os.path.basename(aside)} to killsound.wav to use this one instead)')
+                else:
+                    print('    (HUD Settings > KILL SOUND > TF2, then update.bat, puts it back)')
             except OSError as e:
                 print(f'    WARNING: another kill sound plays instead of the pick, and could not be set aside: '
                       f'{other} ({e})')
@@ -482,9 +476,16 @@ def sounds(root, tf=None):
         if os.path.isfile(ours):
             os.remove(ours)
         for other in other_killsounds(root, tf, aside=True):
-            if not os.path.exists(other[:-len(ASIDE)]):
-                os.replace(other, other[:-len(ASIDE)])
-                print(f'    your own kill sound is back: {other[:-len(ASIDE)]}')
+            back = other[:-len(ASIDE)]
+            if not os.path.exists(back):
+                os.rename(other, back)
+                print(f'    your own kill sound is back: {back}')
+            else:   # a kill sound is in its place again: the set-aside one stays, nothing is overwritten
+                print(f'    a kill sound is at {back} again, so the one set aside stays as killsound.wav{ASIDE}')
+            folder = os.path.dirname(other)
+            for later in sorted(f for f in os.listdir(folder) if f.lower().startswith('killsound.wav' + ASIDE)
+                                and f.lower() != 'killsound.wav' + ASIDE):
+                print(f'    also set aside there: {later} (rename it to killsound.wav to use it)')
         print(f'  kill sound: not the HUD\'s ({pick})')
     else:
         print('  kill sound: none picked in HUD Settings yet')
@@ -512,11 +513,7 @@ def other_killsounds(root, tf, aside=False):
 def _this_hud(path):
     """A copy of this HUD (its info.vdf names it): the installed one that update.bat replaces next (when it runs from
     a folder outside tf/custom), whose kill sound is this build's own, not the player's."""
-    vdf = os.path.join(path, 'info.vdf')
-    try:
-        return os.path.isfile(vdf) and 'reaper-hud' in open(vdf, encoding='utf-8', errors='replace').read()
-    except OSError:
-        return False
+    return kv.root(os.path.join(path, 'info.vdf'))[0] == 'reaper-hud'   # build.HUD_NAME
 
 
 # HUD Settings' KILL SOUND row: a card per kill sound (its waveform), TF2's own, off

@@ -645,7 +645,7 @@ def patch_rocketpack(root):
     top = kv.find(body, 'HudItemEffectMeter')
     row = ingame.METER_ROW['hudrocketpack.res']
     x, y, w, h = ingame.strip_box(row)
-    ingame.put(top, x, y, w, h)
+    ingame.put(top, x, y, w, h, alt=False)   # strip_box gives the layout's own box (see ingame.patch_meter)
     kv.set(top, 'xpos_minmode', ingame.strip_box(row, True)[0])
     kv.set(top, 'ypos_minmode', ingame.strip_box(row, True)[1])
     bg = ingame.find(body, 'ItemEffectMeterBG')
@@ -775,6 +775,7 @@ def patch_freezepanel(root):
         if bg is not None:
             kv.setmany(bg, wide=0, tall=0)
     if not bases:        # gone from TF2's file: the stock death screen stays
+        kv.missing('FreezePanelBase')
         return
     base = bases[-1]  # the file defines the panel twice; the last block is the one the game lays out
     # 265 wide: it ends at the base's own edge (267), which clips what lies past it (the card's edge did, by 3)
@@ -1318,6 +1319,25 @@ def menu_music():
           + (f" ({', '.join(holiday)})" if holiday else ''))
 
 
+WARNINGS = []                       # this build's warnings (warn), kept in WARNINGS_FILE for tools/doctor.py's report
+WARNINGS_FILE = 'rk_warnings.txt'
+
+
+def warn(text):
+    print('  WARNING: ' + text)
+    WARNINGS.append(text)
+
+
+def keep_warnings():
+    """The build's warnings beside the HUD for the install check (rk_report.txt), or none left from an older build."""
+    path = os.path.join(OUT, WARNINGS_FILE)
+    if WARNINGS:
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(WARNINGS) + '\n')
+    elif os.path.isfile(path):
+        os.remove(path)
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if path.endswith(('.res', '.txt')) and not text.startswith('//'):
@@ -1586,7 +1606,8 @@ def patch_disguise_status(root):
 def patch_escort(root):
     """Payload track on a strip (single cart; the multi-cart layout keeps the stock look)."""
     body = next(e[1] for e in root if isinstance(e[1], list))
-    if kv.find(body, 'LevelBar') is None:
+    if kv.find(body, 'LevelBar') is None:   # the track the strip is laid along
+        kv.missing('LevelBar')
         return
     strip = kv.add_block(body, 'RK_EscortStrip', ingame.timg('RK_EscortStrip', 50, 106, 300, 40, 'escort_strip',
                                                              z=-1))
@@ -1664,7 +1685,7 @@ def main():
     import patchnotes
     if kv.STRICT and patchnotes.VERSION != menu.VERSION:   # a release check: the patch notes' newest entry and
         # the VERSION file (the menu's footer) must agree
-        print(f'  WARNING: VERSION says {menu.VERSION}, the patch notes\' newest entry is {patchnotes.VERSION}')
+        warn(f'VERSION says {menu.VERSION}, the patch notes\' newest entry is {patchnotes.VERSION}')
     menu.VIDEO = video is not None  # the main menu puts the video behind it when there is one
     menu.VIDEO_PARTS = video['parts'] if video else 0
     menu.VIDEO_SHADED = bool(video and video.get('shade'))
@@ -1676,9 +1697,16 @@ def main():
     import picks
     import cardsize
     picks.load(OUT, vpk.TF)
+    units, px = extras.screen_units(vpk.TF)   # a narrow screen (4:3, 5:4) brings CLOSE / WIDE in to fit it
+    ingame.set_screen(units)
+    minmode.set_screen(units)
     ingame.set_spread(picks.get('spread'))
     ingame.set_hpbar(picks.get('hpbar'))
     minmode.set_spread(picks.get('spread'))
+    if px:
+        narrowed = ingame.INNER < ingame.SPREADS.get(picks.get('spread'), ingame.INNER)
+        print(f'  screen: {px[0]}x{px[1]}' + (' (narrow: the cards come in to fit it; after changing the resolution '
+                                               'run update.bat again)' if narrowed else ''))
     extras.crosshair_pick(OUT, vpk.TF)            # read now: HUD Settings shows the picks in red
     blackwall.killsound_choice(OUT, vpk.TF)
     print(f"  health and ammo distance: {picks.get('spread')}; crosshair size: {picks.get('xhsize')}; "
@@ -1789,7 +1817,8 @@ def main():
     for rel, e in kept_stock:
         # a game update changed this file in a way the build does not know yet: TF2's own version is
         # used for it (it was not written), the rest of the HUD is built and installed as usual
-        print(f'  WARNING: {rel} could not be laid out ({type(e).__name__}: {e}); TF2\'s own is used')
+        warn(f'{rel} could not be laid out ({type(e).__name__}: {e}); TF2\'s own is used')
+    report_missing('laid out')
 
     client = build_scheme(open(os.path.join(work, 'resource/clientscheme.res'), encoding='utf-8', errors='replace').read())
     write(os.path.join(OUT, 'resource/clientscheme.res'), client)
@@ -1831,15 +1860,17 @@ def main():
     for step, what in ((cardsize.apply, 'card size'), (cardsize.apply_tid, 'target ID size'),
                        (cardsize.apply_obj, 'objective size')):
         pending = {}
+        kv.CURRENT[0] = what
         try:
             step(OUT, pending.__setitem__)
         except Exception as e:  # noqa: BLE001
             if kv.STRICT:
                 raise
-            print(f'  WARNING: the {what} could not be applied ({type(e).__name__}: {e}); it stays at M')
+            warn(f'the {what} could not be applied ({type(e).__name__}: {e}); it stays at M')
             continue
         for path, text in pending.items():
             write(path, text)
+    report_missing('sized')
     print('  generating artwork...')
     build_art.build(OUT, portraits=pdir)
     loadout.sounds(OUT)  # the loadout page's button sounds
@@ -1867,6 +1898,15 @@ def main():
         if IN_CUSTOM:  # already in tf/custom: the build above was the install
             dst = OUT
         else:
+            # only an installed copy is replaced: a project folder there (another clone, with .git / tools), files of
+            # the player's, or another mod under this name are left as they are and the install stops
+            vdf = os.path.join(dst, 'info.vdf')
+            if os.path.isdir(dst) and (not is_plain_copy(dst) or (os.path.isfile(vdf) and not is_our_install(dst))):
+                print(f'ERROR: {dst} holds more than an installed copy of the HUD (a project folder, files of yours or')
+                print('       another mod), so it was not replaced. Run update.bat from that folder instead, or move it')
+                print('       out of tf/custom, then run update.bat here again.')
+                keep_warnings()
+                sys.exit(1)
             if os.path.isdir(dst):
                 shutil.rmtree(dst)
             os.makedirs(dst)
@@ -1879,11 +1919,28 @@ def main():
         print('installed ->', dst)
         clear_sound_cache(dst)
         set_desktop_icon(os.path.join(dst, 'resource', 'game.ico'))
+    keep_warnings()
+
+
+def report_missing(done):
+    """Panels the build lays out that TF2's files no longer have (a game update renamed or dropped them): one warning
+    naming each, by file. The rest of the HUD is built as usual; those spots keep TF2's look."""
+    found = kv.take_missing()
+    if not found:
+        return
+    by_file = {}
+    for rel, name, where in found:   # one entry per panel, every place of the build that looked for it
+        by_file.setdefault(rel, {}).setdefault(name, []).append(where)
+    count = sum(len(names) for names in by_file.values())
+    warn(f'TF2\'s files no longer have {count} panel(s) the HUD expects, so they were not {done} (a game update?): '
+         + '; '.join(f'{rel}: ' + ', '.join(f'{n} ({", ".join(w)})' for n, w in names.items())
+                     for rel, names in sorted(by_file.items())))
 
 
 def ship_res(full, rel, custom):
     """One of TF2's .res files, laid out in the HUD's look and written into the HUD (True), or left to the game
     (False: nothing of ours changes it)."""
+    kv.CURRENT[0] = rel
     text = open(full, encoding='utf-8', errors='replace').read()
     root = kv.parse(text)
     changed = reskin_res(root)
@@ -1992,8 +2049,23 @@ def clear_sound_cache(dst):
 
 
 def is_our_install(path):
-    vdf = os.path.join(path, 'info.vdf')
-    return os.path.isfile(vdf) and HUD_NAME in open(vdf, encoding='utf-8', errors='replace').read()
+    """A folder of this HUD: its info.vdf's root key is the HUD's name (a word in a comment of another mod's is not)."""
+    return kv.root(os.path.join(path, 'info.vdf'))[0] == HUD_NAME
+
+
+INSTALL_ENTRIES = {e.lower() for e in HUD_PARTS + ('README.txt', 'LICENSE.txt')}   # what an install puts in tf/custom
+OS_FILES = {'desktop.ini', 'thumbs.db', '.ds_store'}                                 # what Windows / macOS leave in folders
+
+
+def is_plain_copy(path):
+    """Only what an install puts there (INSTALL_ENTRIES), the sound caches TF2 writes and the files the system leaves:
+    no project (.git, tools) and nothing of the player's. Only such a folder may be deleted or replaced."""
+    try:
+        names = os.listdir(path)
+    except OSError:
+        return False
+    return all(n.lower() in INSTALL_ENTRIES or n.lower() in OS_FILES or n.lower().endswith('.sound.cache')
+               for n in names)
 
 
 def remove_other_copies(keep):
@@ -2010,9 +2082,10 @@ def remove_other_copies(keep):
             continue
         if not is_our_install(p):
             continue
-        if os.path.exists(os.path.join(p, '.git')) or os.path.isdir(os.path.join(p, 'tools')):
-            print('WARNING: another The Reaper HUD folder is in tf/custom and loads together with this one:', p)
-            print('         delete one of them (keep the one you run update.bat in), then restart TF2.')
+        if not is_plain_copy(p):   # a project folder (.git, tools) or a copy holding files of the player's
+            warn(f'another The Reaper HUD folder is in tf/custom and loads together with this one: {p}. It holds '
+                 'more than an installed copy (a project folder, or files of yours), so it was left alone: delete one '
+                 'of them (keep the one you run update.bat in), then restart TF2.')
         else:
             shutil.rmtree(p)
             print('removed another copy of the HUD (two copies mix their files) ->', p)
@@ -2047,11 +2120,20 @@ def set_desktop_icon(ico):
     url = os.path.join(os.path.expanduser('~'), 'Desktop', 'Team Fortress 2.url')
     if not os.path.exists(url):
         return
-    lines = open(url, encoding='utf-8', errors='replace').read().splitlines()
-    if not any(l.startswith(';orig ') for l in lines):
-        lines += [';orig ' + l for l in lines if l.startswith('IconFile=')]
-    lines = ['IconFile=' + ico if l.startswith('IconFile=') else l for l in lines]
-    open(url, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+    # bytes: Windows writes shortcut files in the system's code page (a Turkish ç in a path as E7), which read as
+    # UTF-8 and written back would turn into replacement characters, the original icon's line (;orig) included
+    try:
+        ico_b = ico.encode('ascii')
+    except UnicodeEncodeError:   # a path a shortcut file may not hold as written: the icon stays as it is
+        print('desktop shortcut icon left as it is (the HUD\'s path has letters outside plain ASCII)')
+        return
+    data = open(url, 'rb').read()
+    nl = b'\r\n' if b'\r\n' in data else b'\n'
+    lines = data.splitlines()
+    if not any(l.startswith(b';orig ') for l in lines):
+        lines += [b';orig ' + l for l in lines if l.startswith(b'IconFile=')]
+    lines = [b'IconFile=' + ico_b if l.startswith(b'IconFile=') else l for l in lines]
+    open(url, 'wb').write(nl.join(lines) + nl)
     print('desktop shortcut icon ->', ico)
 
 

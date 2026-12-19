@@ -21,6 +21,7 @@ VERSIONS = [
                ('Target ID: GLASS card, bigger ÜberCharge / upgrade line', False),
                ('TF2\'s crosshair stays until update.bat adds the HUD\'s', False),
                ('Bigger text on the Engineer building panels', False),
+               ('Fixes: meters in CORNERS / CORNERS+, 4:3 screens, safer update.bat', False),
                ('REAPER PATCH NOTES on the main menu', False),
                ('HUD Settings in a clearer order, LOW HP GLITCH previews', False)]),
     ('1.4.5', [('LOW HP GLITCH on or off', False),

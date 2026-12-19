@@ -22,6 +22,7 @@ import struct
 import subprocess
 import sys
 
+import kv
 import vpk
 import term
 
@@ -104,13 +105,13 @@ def vpk_files(path):
 def is_hud_folder(path, files):
     if files & HUD_MARKERS:
         return True
-    vdf = os.path.join(path, 'info.vdf')
-    return os.path.isfile(vdf) and 'ui_version' in open(vdf, encoding='utf-8', errors='replace').read().lower()
+    _, block = kv.root(os.path.join(path, 'info.vdf'))
+    return block is not None and kv.get(block, 'ui_version') is not None
 
 
 def is_this_hud(path):
-    vdf = os.path.join(path, 'info.vdf')
-    return os.path.isfile(vdf) and HUD_NAME in open(vdf, encoding='utf-8', errors='replace').read()
+    """A folder of this HUD: its info.vdf's root key is the HUD's name (a word in another mod's comment is not)."""
+    return kv.root(os.path.join(path, 'info.vdf'))[0] == HUD_NAME
 
 
 def entries():
@@ -126,14 +127,18 @@ def entries():
 
 
 def companions(path):
-    """A VPK's other files: its numbered archives (when split) and the sound cache the game writes next to it."""
+    """A folder's or VPK's other files: a VPK's numbered archives (when split), and the sound cache the game writes
+    next to either (<name>.sound.cache). Nothing else that merely starts with the name: abc.othermod.vpk beside a
+    folder abc is a mod of its own."""
     folder, name = os.path.split(path)
+    is_vpk = name.lower().endswith('.vpk')
     stem = re.sub(r'(_dir)?\.vpk$', '', name, flags=re.I)
     out = []
     for other in os.listdir(folder):
         o = other.lower()
-        if other != name and (re.fullmatch(re.escape(stem.lower()) + r'_\d{3}\.vpk', o)
-                              or o.startswith(name.lower() + '.')):
+        if other == name:
+            continue
+        if (is_vpk and re.fullmatch(re.escape(stem.lower()) + r'_\d{3}\.vpk', o)) or o == name.lower() + '.sound.cache':
             out.append(os.path.join(folder, other))
     return out
 
@@ -242,8 +247,13 @@ def check_music():
                      for ext in ('.mp3', '.wav') if os.path.isfile(os.path.join(PROJECT, 'music', 'menu' + ext))}
             same = sum(os.path.getsize(t) == sizes.get(os.path.splitext(t)[1].lower()) for t in tracks)
             holiday = sum(t.lower().endswith('.wav') for t in tracks)
-            say(f'  OK The menu music is in place: {same} of {len(tracks)} game tracks replaced ({holiday} of them'
-                ' the holidays\').')
+            if same:
+                say(f'  OK The menu music is in place: {same} of {len(tracks)} game tracks replaced ({holiday} of them'
+                    ' the holidays\').')
+            else:   # files with the tracks' names, but none of them the HUD's music (a cut copy, another mod's)
+                problems += 1
+                say(f'  !! The menu music files are there, but none of the {len(tracks)} is the HUD\'s music. Run')
+                say('     update.bat again; if this stays, send rk_report.txt.')
             for t in sorted(tracks):
                 note('     track: ' + os.path.relpath(t, HUD))
         else:
@@ -269,6 +279,20 @@ def check_music():
     elif vols:
         say(f'  OK The music volume is {vols[-1][1]:g}.')
     return problems
+
+
+def check_build_warnings():
+    """What the build could not do (build.warn: a game update changed TF2's files, a size that could not be applied,
+    another copy left alone), from rk_warnings.txt beside the HUD's project folder."""
+    path = os.path.join(PROJECT, 'rk_warnings.txt')
+    if not os.path.isfile(path):
+        return
+    lines = [l.strip() for l in open(path, encoding='utf-8', errors='replace') if l.strip()]
+    if lines:
+        say(f'  ?? The build left {len(lines)} warning(s); most often TF2 changed its files and the HUD needs an')
+        say('     update for it. Send rk_report.txt when you report it:')
+        for l in lines:
+            say('     - ' + l)
 
 
 def check_intro():
@@ -341,6 +365,7 @@ def main():
 
     problems += check_music()
     problems += check_intro()
+    check_build_warnings()
 
     ours = rel_files(HUD)
     our_key = os.path.basename(HUD).lower()

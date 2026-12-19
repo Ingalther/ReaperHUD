@@ -5,6 +5,7 @@ to cfg/<mark><value>.cfg in TF2's folder. The build finds the newest such file, 
 HUD (for the builds after it) and deletes the marks. With no mark and no store, the default.
 """
 import os
+import re
 
 # setting: (mark, store, values, default)
 SETTINGS = {
@@ -27,8 +28,42 @@ _fresh = set()  # the settings picked since the last build (their value came fro
 
 def load(root, tf):
     """Read every pick at the start of a build (and print it)."""
+    _cache.clear()
+    _fresh.clear()
     for name in SETTINGS:
         _read(name, root, tf)
+
+
+def take(tf, mark, values, store):
+    """The pick HUD Settings left for one setting since the last build, for every reader of marks (these settings, the
+    HUD crosshair, the kill sound): the newest tf/cfg/<mark><value>.cfg whose value is one of `values` is kept in
+    `store` and returned; every mark of that exact shape goes. A file that only starts like a mark (a player's own
+    rk_spread_notes.bak) is not one and stays; a value this version does not know (typed by hand, a newer or older
+    version's) is dropped and the pick kept from before stays. Returns (value, fresh): fresh when it came from a mark."""
+    cfg = os.path.join(tf, 'cfg') if tf else None
+    marks = []
+    if cfg and os.path.isdir(cfg):
+        shape = re.compile(re.escape(mark) + r'([a-z0-9_]+)\.cfg$', re.I)
+        for f in os.listdir(cfg):
+            m = shape.match(f)
+            if m and os.path.isfile(os.path.join(cfg, f)):
+                marks.append((os.path.getmtime(os.path.join(cfg, f)), m.group(1).lower(), os.path.join(cfg, f)))
+    marks.sort()
+    newest = next((value for _, value, _ in reversed(marks) if value in values), None)
+    for _, _, path in marks:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    if newest is not None:
+        with open(store, 'w', encoding='utf-8') as f:
+            f.write(newest + '\n')
+        return newest, True
+    if os.path.isfile(store):
+        kept = open(store, encoding='utf-8', errors='replace').read().strip().lower()
+        if kept in values:
+            return kept, False
+    return None, False
 
 
 def get(name):
@@ -38,29 +73,9 @@ def get(name):
 
 def _read(name, root, tf):
     mark, store_name, values, default = SETTINGS[name]
-    store = os.path.join(root, store_name)
-    cfg = os.path.join(tf, 'cfg') if tf else None
-    marks = []
-    if cfg and os.path.isdir(cfg):
-        marks = sorted((os.path.join(cfg, f) for f in os.listdir(cfg) if f.lower().startswith(mark)),
-                       key=os.path.getmtime)
-    pick = None
-    if marks:
-        pick = os.path.basename(marks[-1])[len(mark):].lower()
-        pick = pick[:-4] if pick.endswith('.cfg') else pick
-        if pick in values:
-            with open(store, 'w', encoding='utf-8') as f:
-                f.write(pick + '\n')
-            _fresh.add(name)
-        else:           # a mark this version does not know (typed by hand, or a value an older version had)
-            pick = None
-        for m in marks:
-            try:
-                os.remove(m)
-            except OSError:
-                pass
-    if pick is None and os.path.isfile(store):   # the pick kept from before
-        pick = open(store, encoding='utf-8').read().strip().lower()
+    pick, is_fresh = take(tf, mark, values, os.path.join(root, store_name))
+    if is_fresh:
+        _fresh.add(name)
     pick = pick if pick in values else default
     _cache[name] = pick
     return pick
