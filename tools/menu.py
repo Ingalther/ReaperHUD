@@ -609,38 +609,25 @@ def patch_notes_draw(cv):
                            ('REAPER PATCH NOTES', F('mono', 13), rgba(RED))])
     cv.text(rx, y0 + 28, 'LATEST  v' + P.VERSION, F('mono', 12), rgba(GREY), 'rm')
     y = y0 + 48
-    title, body_text = P.ALERT
-    f_body = F('bar5', 14)
-    lines = _wrap(cv, body_text, f_body, rx - lx - 28)
-    h = 34 + 17 * len(lines)
-    cv.chamfer(lx, y, rx, y + h, fill=rgba(RED, 50), br=10)
-    cv.rect(lx, y, lx + 4, y + h, rgba(RED))
-    cv.text(lx + 14, y + 15, title, F('raj7', 20), rgba(HOT), 'lm', spacing=1)
-    for k, ln in enumerate(lines):
-        cv.text(lx + 14, y + 35 + 17 * k, ln, f_body, rgba(WHITE), 'lm')
-    top = y + h + 20
+
+    def box(y, entry, colour, bar, title_font, fill_a, title_dy, body_dy):
+        """A boxed message: its title, then its text wrapped under it; returns the box's foot."""
+        title, text = entry
+        f_body = F('bar5', 14)
+        lines = _wrap(cv, text, f_body, rx - lx - 28)
+        h = body_dy + 17 * len(lines) - 1
+        cv.chamfer(lx, y, rx, y + h, fill=rgba(colour, fill_a), br=10)
+        cv.rect(lx, y, lx + 4, y + h, rgba(bar))
+        cv.text(lx + 14, y + title_dy, title, title_font, rgba(colour if colour != RED else HOT), 'lm', spacing=1)
+        for k, ln in enumerate(lines):
+            cv.text(lx + 14, y + body_dy + 17 * k, ln, f_body, rgba(WHITE), 'lm')
+        return y + h
+
     notice = getattr(P, 'NOTICE', None)
-    if notice:   # a note to the players under the alert: the same box in white, a size down
-        ntitle, ntext = notice
-        y += h + 10
-        f_title, f_note = F('raj7', 15), F('bar5', 13)
-        indent = cv.width(ntitle, f_title, 1) + 12     # the first line starts after the title
-        words, nlines, cur, width = ntext.split(), [], '', rx - lx - 28 - indent
-        for w in words:
-            t = (cur + ' ' + w).strip()
-            if cv.width(t, f_note) <= width or not cur:
-                cur = t
-            else:
-                nlines.append(cur)
-                cur, width = w, rx - lx - 28
-        nlines.append(cur)
-        nh = 14 + 16 * len(nlines)
-        cv.chamfer(lx, y, rx, y + nh, fill=rgba(WHITE, 16), br=10)
-        cv.rect(lx, y, lx + 4, y + nh, rgba(WHITE))
-        cv.text(lx + 14, y + 15, ntitle, f_title, rgba(WHITE), 'lm', spacing=1)
-        for k, ln in enumerate(nlines):
-            cv.text(lx + 14 + (indent if k == 0 else 0), y + 15 + 16 * k, ln, f_note, rgba((220, 216, 218)), 'lm')
-        top = y + nh + 20
+    if notice:   # the note to every player first, larger than anything else on the page, in white
+        y = box(y, notice, WHITE, WHITE, F('raj7', 24), 22, 18, 41) + 10
+    y = box(y, P.ALERT, RED, RED, F('raj7', 20), 50, 15, 35)
+    top = y + 20
     bottom = y1 - 46
     f_ver = F('raj7', 15)
 

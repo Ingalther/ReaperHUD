@@ -6,15 +6,16 @@ is the page (its SubImage, placed on the page's box); clear panels over the rest
 from arming it anywhere but on the entry itself.
 """
 
-# the first thing on the page, in a red box
+# under the note, in a red box
 ALERT = ('LOW HP GLITCH IS BACK',
          "The Blackwall's full-screen glitch under half health was broken since 1.2: only the red health card "
          "showed. It is back now. Don't want it? HUD SETTINGS > LOW HP GLITCH > OFF.")
 
-# under it, a second box in white: a note to the players for this update (None: no box)
+# the first thing on the page, large and in white, over the alert: a note to every player (None: no box)
 NOTICE = ('A NOTE ON TESTING',
-          'For personal reasons I could not test this update in game as thoroughly as usual. If you run into a bug, '
-          'please report it on GitHub, on Discord or as a comment on my Steam profile. Thank you for your patience.')
+          'For personal reasons I could not test the updates after 1.2 in game as thoroughly as I would like. If you '
+          'run into a bug, please report it on GitHub, on Discord or as a comment on my Steam profile. Thank you for '
+          'your patience.')
 
 # every update since 1.0, newest first: (version, [(line, important)]); important lines are drawn in red
 VERSIONS = [
