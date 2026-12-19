@@ -11,19 +11,24 @@ ALERT = ('LOW HP GLITCH IS BACK',
          "The Blackwall's full-screen glitch under half health was broken since 1.2: only the red health card "
          "showed. It is back now. Don't want it? HUD SETTINGS > LOW HP GLITCH > OFF.")
 
+# under it, a second box in white: a note to the players for this update (None: no box)
+NOTICE = ('A NOTE ON TESTING',
+          'For personal reasons I could not test this update in game as thoroughly as usual. If you run into a bug, '
+          'please report it on GitHub, on Discord or as a comment on my Steam profile. Thank you for your patience.')
+
 # every update since 1.0, newest first: (version, [(line, important)]); important lines are drawn in red
 VERSIONS = [
-    ('1.4.6', [('Low HP glitch on screen again (broken since 1.2)', True),
-               ('HEALTH BAR: PILLAR, a wider bar with a 75 / 50 / 25 scale', True),
-               ('PANELS: GLASS, see-through cards, buildings and scoreboard', True),
+    ('1.4.6', [('Low HP glitch back (broken since 1.2)', True),
+               ('HEALTH BAR: PILLAR, a wide bar with a scale', True),
+               ('PANELS: GLASS, see-through cards', True),
                ('Crosshair OUTLINE: DARK, GREY or LIGHT', False),
-               ('OBJECTIVE SIZE: smaller or larger payload track and points', False),
-               ('Target ID: GLASS card, bigger ÜberCharge / upgrade line', False),
-               ('TF2\'s crosshair stays until update.bat adds the HUD\'s', False),
-               ('Bigger text on the Engineer building panels', False),
-               ('Fixes: meters in CORNERS / CORNERS+, 4:3 screens, safer update.bat', False),
+               ('OBJECTIVE SIZE: payload track and points', False),
+               ('Target ID: GLASS, bigger second line', False),
+               ('TF2\'s crosshair stays until update.bat', False),
+               ('Bigger Engineer building text', False),
+               ('Fixes: CORNERS meters, 4:3 screens, update.bat', False),
                ('REAPER PATCH NOTES on the main menu', False),
-               ('HUD Settings in a clearer order, LOW HP GLITCH previews', False)]),
+               ('HUD Settings reordered, more previews', False)]),
     ('1.4.5', [('LOW HP GLITCH on or off', False),
                ('TARGET ID SIZE (M / L / XL) and TARGET ID BACKGROUND', True),
                ('Readable target ID, meter names and Vaccinator icon', False)]),
@@ -49,8 +54,6 @@ VERSIONS = [
 
 VERSION = VERSIONS[0][0]   # the newest listed (the VERSION file should say the same: build.py warns if not)
 
-NEXT = [
-    'Ideas or bugs? Open an issue on GitHub or tell me on Discord',
-]
+NEXT = []   # what comes next (none listed: the note above says where to send ideas and bugs)
 
 FOOT = 'Settings: 08 HUD SETTINGS. Most apply after you close TF2 and run update.bat.'

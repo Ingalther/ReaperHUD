@@ -619,6 +619,28 @@ def patch_notes_draw(cv):
     for k, ln in enumerate(lines):
         cv.text(lx + 14, y + 35 + 17 * k, ln, f_body, rgba(WHITE), 'lm')
     top = y + h + 20
+    notice = getattr(P, 'NOTICE', None)
+    if notice:   # a note to the players under the alert: the same box in white, a size down
+        ntitle, ntext = notice
+        y += h + 10
+        f_title, f_note = F('raj7', 15), F('bar5', 13)
+        indent = cv.width(ntitle, f_title, 1) + 12     # the first line starts after the title
+        words, nlines, cur, width = ntext.split(), [], '', rx - lx - 28 - indent
+        for w in words:
+            t = (cur + ' ' + w).strip()
+            if cv.width(t, f_note) <= width or not cur:
+                cur = t
+            else:
+                nlines.append(cur)
+                cur, width = w, rx - lx - 28
+        nlines.append(cur)
+        nh = 14 + 16 * len(nlines)
+        cv.chamfer(lx, y, rx, y + nh, fill=rgba(WHITE, 16), br=10)
+        cv.rect(lx, y, lx + 4, y + nh, rgba(WHITE))
+        cv.text(lx + 14, y + 15, ntitle, f_title, rgba(WHITE), 'lm', spacing=1)
+        for k, ln in enumerate(nlines):
+            cv.text(lx + 14 + (indent if k == 0 else 0), y + 15 + 16 * k, ln, f_note, rgba((220, 216, 218)), 'lm')
+        top = y + nh + 20
     bottom = y1 - 46
     f_ver = F('raj7', 15)
 
@@ -635,7 +657,8 @@ def patch_notes_draw(cv):
         rows = []
         for text in P.NEXT:
             rows += [(ln, None, k == 0) for k, ln in enumerate(_wrap(cv, text, f_item, cw - 14))]
-        blocks.append(('next', 'COMING NEXT', rows, 20 + lh * len(rows)))
+        if rows:   # nothing listed: no COMING NEXT heading either
+            blocks.append(('next', 'COMING NEXT', rows, 20 + lh * len(rows)))
         placed, col, y = [], 0, top
         for b in blocks:
             if y + b[3] > bottom:
@@ -647,7 +670,7 @@ def patch_notes_draw(cv):
         return placed
 
     f_item = lh = None
-    placed = layout(2) or layout(3) or layout(3, 12)
+    placed = layout(2) or layout(3) or layout(3, 12) or layout(3, 11)
     for cx, y, cw, (kind, head, rows, _) in placed:
         if kind == 'ver':
             latest = head == P.VERSION
