@@ -2,6 +2,7 @@
 
 Node = list of [key, value, cond] where value is str or Node.
 """
+import os
 import re
 
 _TOK = re.compile(r'//[^\n]*|"((?:[^"\\]|\\.)*)"|(\{)|(\})|(\[[^\]]*\])|([^\s{}"\[\]]+)')
@@ -75,7 +76,21 @@ def dump(node, depth=0):
     return '\n'.join(l for l in lines if l != '')
 
 
+# A panel the build expects can be missing from TF2's own files after a game update (Valve renames or drops one):
+# then node is None. The helpers below treat that as "nothing to change" so the rest of the HUD still builds and
+# installs; RK_STRICT=1 in the environment makes them fail instead (to catch a mistyped name while editing the build).
+STRICT = os.environ.get('RK_STRICT') == '1'
+
+
+def _none(node):
+    if node is None and STRICT:
+        raise TypeError('kv: a panel the build expects is missing (node is None)')
+    return node is None
+
+
 def find(node, key):
+    if _none(node):
+        return None
     for ent in node:
         if ent[0].lower() == key.lower() and isinstance(ent[1], list):
             return ent[1]
@@ -91,6 +106,8 @@ def path(node, *keys):
 
 
 def get(node, key, default=None):
+    if _none(node):
+        return default
     for ent in node:
         if ent[0].lower() == key.lower() and not isinstance(ent[1], list) and ent[2] in (None, '[$WIN32]'):
             return ent[1]
@@ -99,6 +116,8 @@ def get(node, key, default=None):
 
 def set(node, key, value):
     """Replace every variant of key (incl. _minmode/_lodef/_hidef and platform conditionals) with one plain value."""
+    if _none(node):
+        return
     kl = key.lower()
     variants = {kl, kl + '_minmode', kl + '_lodef', kl + '_hidef'}
     idx = None
@@ -114,22 +133,30 @@ def set(node, key, value):
 
 
 def setmany(node, **kw):
+    if _none(node):
+        return
     for k, v in kw.items():
         set(node, k, v)
 
 
 def remove(node, key):
+    if _none(node):
+        return
     node[:] = [e for e in node if e[0].lower() != key.lower()]
 
 
 def add_block(node, name, entries, after=None):
     blk = [[k, v if isinstance(v, list) else str(v), None] for k, v in entries.items()]
+    if _none(node):
+        return blk          # built but not placed: the caller may still fill it in
     remove(node, name)
     node.append([name, blk, None])
     return blk
 
 
 def walk(node):
+    if _none(node):
+        return
     for ent in node:
         yield ent
         if isinstance(ent[1], list):

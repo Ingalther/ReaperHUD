@@ -6,8 +6,6 @@ is the page (its SubImage, placed on the page's box); clear panels over the rest
 from arming it anywhere but on the entry itself.
 """
 
-VERSION = '1.4.6'
-
 # the first thing on the page, in a red box
 ALERT = ('LOW HP GLITCH IS BACK',
          "The Blackwall's full-screen glitch under half health was broken since 1.2: only the red health card "
@@ -47,6 +45,8 @@ VERSIONS = [
              ('Team strips evenly spaced round the timer', False)]),
     ('1.0', [('First release', True)]),
 ]
+
+VERSION = VERSIONS[0][0]   # the newest listed (the VERSION file should say the same: build.py warns if not)
 
 NEXT = [
     'Ideas or bugs? Open an issue on GitHub or tell me on Discord',

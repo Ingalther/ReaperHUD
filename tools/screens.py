@@ -31,6 +31,8 @@ def _block(name, entries):
 
 
 def add(body, name, entries, first=False):
+    if body is None:     # a panel gone from TF2's own file (kv.py)
+        return
     kv.remove(body, name)
     ent = [name, _block(name, entries), None]
     if first:
@@ -114,6 +116,8 @@ def label_block(name, x, y, w, h, text, font, fg, align='west', z=2):
 
 
 def hud_settings_popup(motd):
+    if motd is None:     # the main menu's MOTD panel gone from TF2's file: no HUD Settings popup rather than no HUD
+        return
     kv.setmany(motd, xpos='c-%d' % (POPUP_W // 2), ypos=34, zpos=60, wide=POPUP_W, tall=POPUP_H, border='',
                paintborder=0, PaintBackgroundType=0, bgcolor_override='0 0 0 0')
     for e in motd:
@@ -801,6 +805,8 @@ def winpanel(root):
         add(scores, 'RK_' + n, image('RK_' + n, x, 11, 143, 48, T + img, z=0))
     for n in ('HorizontalLine', 'HorizontalLine2'):
         blk = kv.find(body, n)
+        if blk is None:
+            continue
         kv.remove(blk, 'fillcolor')
         kv.setmany(blk, image=T + 'notice_rule', scaleImage=1, ypos=int(kv.get(blk, 'ypos')) - 2, tall=5)
     # a light shade on purpose: solid ink here turned the lower half of the see-through page into a black box (and

@@ -77,8 +77,11 @@ update.bat needs Git, Python 3, Pillow and numpy (all free) and offers to instal
 
 UNINSTALL
 ---------
-Delete the HUD folder from tf\custom and restart TF2. If one of the HUD's crosshairs was picked,
-type crosshair 1 in the console.
+First, in HUD Settings, pick CROSSHAIR > DEFAULT and KILL SOUND > TF2, close TF2 and run update.bat:
+that turns TF2's own crosshair back on and puts back a kill sound of yours the HUD had set aside.
+Then delete the HUD folder from tf\custom and restart TF2. Skipped that step? Type crosshair 1 in
+the console, and rename any killsound.wav.rk_off in tf\custom or tf\sound\ui back to killsound.wav.
+Had GLASS or SOLID as the target ID background? Type tf_hud_target_id_alpha 100 for TF2's default.
 
 The menu music, startup video, menu video and Blackwall sounds come from Cyberpunk 2077
 (CD PROJEKT RED). This is a fan-made HUD, not affiliated with CD PROJEKT RED or Valve.

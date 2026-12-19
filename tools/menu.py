@@ -350,7 +350,7 @@ def bottom(y_px):
 def mainmenu(root, hud_settings_popup):
     body = kv.find(root, 'Resource/UI/MainMenuOverride.res')
     # the scene fills the height at every aspect ratio, right-aligned (the holiday and aspect variants go)
-    bg = kv.find(body, 'Background')
+    bg = kv.find(body, 'Background') or []
     bg[:] = [e for e in bg if not (isinstance(e[1], list) and e[0].lower().startswith(
         ('if_halloween', 'if_fullmoon', 'if_christmas', 'if_wider', 'if_taller')))]
     kv.setmany(bg, visible=1, image='../console/background_reaper_widescreen', xpos='rs1', wide='o1.778', tall='f0',
@@ -403,7 +403,7 @@ def mainmenu(root, hud_settings_popup):
     put(body, 'RK_Footer', {'ControlName': 'ImagePanel', 'fieldName': 'RK_Footer', 'xpos': 0, 'ypos': 'r%d' % FOOTER,
                             'zpos': -150, 'wide': 'f0', 'tall': FOOTER, 'visible': 1, 'enabled': 1, 'scaleImage': 1,
                             'image': T + 'mm_footer', 'mouseinputenabled': 0})
-    logo = kv.find(body, 'TFLogoImage')
+    logo = kv.find(body, 'TFLogoImage') or []
     logo[:] = [e for e in logo if not isinstance(e[1], list)]
     x0, y0, x1, y1 = LOGO_BOX
     kv.setmany(logo, xpos=u(x0), ypos=u(y0), wide=u(x1) - u(x0), tall=u(y1) - u(y0), image=T + 'mm_logo')
@@ -719,7 +719,9 @@ def friends(blk):
         pk = kv.find(lst, 'friendpanel_kv')
         if pk is not None:
             kv.setmany(pk, wide=FRIEND_W, tall=u(38))
-    blk[:] = [e for e in blk if not (isinstance(e[1], list) and e[0] in ('Background', 'InnerShadow', 'BelowDarken'))]
+    if blk is not None:
+        blk[:] = [e for e in blk if not (isinstance(e[1], list) and e[0] in ('Background', 'InnerShadow',
+                                                                             'BelowDarken'))]
 
 
 FRIEND_W = 100

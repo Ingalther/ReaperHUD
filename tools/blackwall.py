@@ -504,8 +504,19 @@ def other_killsounds(root, tf, aside=False):
     if os.path.isdir(custom):
         me = os.path.normcase(os.path.abspath(root))
         places += [os.path.join(custom, d, 'sound', 'ui', name) for d in sorted(os.listdir(custom))
-                   if os.path.normcase(os.path.abspath(os.path.join(custom, d))) != me]
+                   if os.path.normcase(os.path.abspath(os.path.join(custom, d))) != me
+                   and not _this_hud(os.path.join(custom, d))]
     return [f for f in places if os.path.isfile(f)]
+
+
+def _this_hud(path):
+    """A copy of this HUD (its info.vdf names it): the installed one that update.bat replaces next (when it runs from
+    a folder outside tf/custom), whose kill sound is this build's own, not the player's."""
+    vdf = os.path.join(path, 'info.vdf')
+    try:
+        return os.path.isfile(vdf) and 'reaper-hud' in open(vdf, encoding='utf-8', errors='replace').read()
+    except OSError:
+        return False
 
 
 # HUD Settings' KILL SOUND row: a card per kill sound (its waveform), TF2's own, off

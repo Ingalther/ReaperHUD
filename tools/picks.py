@@ -22,6 +22,7 @@ SETTINGS = {
 }
 GLASS_A = 150   # PANELS: GLASS, the cards' and pages' alpha (SOLID: as drawn)
 _cache = {}
+_fresh = set()  # the settings picked since the last build (their value came from a mark)
 
 
 def load(root, tf):
@@ -50,16 +51,24 @@ def _read(name, root, tf):
         if pick in values:
             with open(store, 'w', encoding='utf-8') as f:
                 f.write(pick + '\n')
+            _fresh.add(name)
+        else:           # a mark this version does not know (typed by hand, or a value an older version had)
+            pick = None
         for m in marks:
             try:
                 os.remove(m)
             except OSError:
                 pass
-    elif os.path.isfile(store):
+    if pick is None and os.path.isfile(store):   # the pick kept from before
         pick = open(store, encoding='utf-8').read().strip().lower()
     pick = pick if pick in values else default
     _cache[name] = pick
     return pick
+
+
+def fresh(name):
+    """True when `name` was picked in HUD Settings since the last build."""
+    return name in _fresh
 
 
 def command(name, value):

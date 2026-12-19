@@ -270,6 +270,7 @@ XH_SIZE = 28                # the drawn crosshair, units (M)
 XH_SIZES = {'s': 20, 'm': 28, 'l': 40}   # HUD Settings' SIZE
 _pick = []
 _raw = []
+_xh_fresh = []
 
 
 def crosshair_pick(root, tf):
@@ -286,6 +287,7 @@ def crosshair_pick(root, tf):
     if marks:
         pick = os.path.basename(marks[-1])[len(XH_PICK_MARK):].lower()
         pick = pick[:-4] if pick.endswith('.cfg') else pick
+        _xh_fresh.append(pick)
         with open(store, 'w', encoding='utf-8') as f:
             f.write(pick + '\n')
         for m in marks:
@@ -363,6 +365,16 @@ def set_game_cvar(tf, name, value):
     return n
 
 
+def game_crosshair_on(tf):
+    """DEFAULT or MINE picked since the last build: TF2's own crosshair on (crosshair "1") in its saved settings. The
+    card turns it on at once, but TF2 keeps that only if it closes normally (a crash, or the game killed from the task
+    manager, would leave the 0 a HUD crosshair had set, and no crosshair at all). Only a fresh pick: a player who
+    later turns the crosshair off on purpose keeps that."""
+    if not _xh_fresh or _xh_fresh[0] not in ('default', 'mine'):
+        return 0
+    return set_game_cvar(tf, 'crosshair', 1)
+
+
 def game_crosshair_off(tf, pick):
     """One of the HUD's crosshairs picked: TF2's own off (crosshair "0") in its saved settings, for its next start;
     until then the player kept TF2's and the HUD's crosshair takes over then. Returns how many configs were
@@ -375,10 +387,13 @@ def game_crosshair_off(tf, pick):
 TID_ALPHA = {'see': 100, 'glass': 255, 'solid': 255}
 
 
-def game_tid_alpha(tf, pick):
+def game_tid_alpha(tf, pick, fresh):
     """TARGET ID BACKGROUND: the game draws the target ID's card at tf_hud_target_id_alpha (of 255). The card in the
-    HUD Settings sets it at once, but a value left lower (an older pick, a config) would draw GLASS and SOLID as a
-    faint haze: the value that goes with the pick is written to TF2's saved settings too."""
+    HUD Settings sets it at once, but a value left lower (an older pick, a config, the Steam Cloud's copy) would draw
+    GLASS and SOLID as a faint haze: their 255 is written to TF2's saved settings too. SEE-THROUGH's 100 only when it
+    was just picked: a player who never touched the setting keeps their own value."""
+    if pick not in ('glass', 'solid') and not fresh:
+        return 0
     return set_game_cvar(tf, 'tf_hud_target_id_alpha', TID_ALPHA.get(pick, 100))
 
 

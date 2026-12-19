@@ -1166,6 +1166,8 @@ def centred(x):
 def put(node, x, y, w=None, h=None, alt=True, **extra):
     """Set a box given in the corner layout: the CENTRED twin goes in the plain keys, the corner one in *_minmode keys
     (cl_hud_minmode 1). alt=False: one box for both."""
+    if node is None:     # a panel gone from TF2's own file (kv.py)
+        return
     for key in ('xpos_minmode', 'ypos_minmode'):
         kv.remove(node, key)
     dy = (HEALTH_DY if isinstance(x, int) else AMMO_DY if str(x).startswith('r') else 0) if alt else 0

@@ -774,6 +774,8 @@ def patch_freezepanel(root):
         bg = kv.find(base, 'FreezePanelBG')
         if bg is not None:
             kv.setmany(bg, wide=0, tall=0)
+    if not bases:        # gone from TF2's file: the stock death screen stays
+        return
     base = bases[-1]  # the file defines the panel twice; the last block is the one the game lays out
     # 265 wide: it ends at the base's own edge (267), which clips what lies past it (the card's edge did, by 3)
     card = img_panel('RK_FreezeCard', 2, 154, 265, 44, 'freeze_blue', z=0)
@@ -1011,7 +1013,7 @@ def patch_flagstatus(root):
     kv.setmany(kv.find(body, 'Arrow'), xpos=48, ypos=0, wide=64, tall=64)
     brief = kv.find(body, 'Briefcase')
     kv.setmany(brief, xpos=63, ypos=15, wide=34, tall=34)
-    for e in brief:
+    for e in brief or []:
         if isinstance(e[1], list):
             kv.setmany(e[1], xpos=61, ypos=13, wide=38, tall=38)
     kv.setmany(kv.find(body, 'StatusIcon'), xpos=66, ypos=18, wide=28, tall=28)
@@ -1659,6 +1661,10 @@ def main():
         sys.exit(f"TF2 is still running ({', '.join(running)}). Close it, then run the update again. "
                  'Nothing was changed.')
     video = video_info()
+    import patchnotes
+    if kv.STRICT and patchnotes.VERSION != menu.VERSION:   # a release check: the patch notes' newest entry and
+        # the VERSION file (the menu's footer) must agree
+        print(f'  WARNING: VERSION says {menu.VERSION}, the patch notes\' newest entry is {patchnotes.VERSION}')
     menu.VIDEO = video is not None  # the main menu puts the video behind it when there is one
     menu.VIDEO_PARTS = video['parts'] if video else 0
     menu.VIDEO_SHADED = bool(video and video.get('shade'))
@@ -1765,6 +1771,7 @@ def main():
         write(flame, '"Resource/UI/HudFlameRocketCharge.res"\n{\n\t"ChargeMeter"\n\t{\n'
                      '\t\t"ControlName"\t"ContinuousProgressBar"\n\t\t"fieldName"\t"ChargeMeter"\n\t}\n}\n')
     shipped = 0
+    kept_stock = []
     for dirpath, _, files in os.walk(work):
         for fn in files:
             full = os.path.join(dirpath, fn)
@@ -1772,50 +1779,17 @@ def main():
             if not rel.endswith('.res') or rel in ('resource/clientscheme.res', 'resource/sourcescheme.res',
                                                   'resource/chatscheme.res'):
                 continue
-            text = open(full, encoding='utf-8', errors='replace').read()
-            root = kv.parse(text)
-            changed = reskin_res(root)
-            changed |= strip_minmode(root)
-            changed |= recolor_logos(root)
-            if METER_FILE.search(rel) and not rel.endswith('killstreak.res'):  # first: the card patches refine it
-                patch_meter_style(root)
-                changed = True
-            if rel in custom:
-                custom[rel](root)
-                changed = True
-            elif rel.startswith('resource/ui/hud_obj_'):
-                patch_building(root, rel)
-                changed = True
-            elif rel.startswith('resource/ui/notifications/'):
-                patch_notification(root, rel)
-                changed = True
-            elif rel in NOTICES:
-                patch_notice(root, rel)
-                changed = True
-            elif rel.startswith(('resource/ui/huditemeffectmeter', 'resource/ui/hudpowerupeffectmeter')):
-                # hudpowerupeffectmeter: Mannpower's powerup charge, a meter like the others (the stock file had it
-                # over the health card's foot)
-                ingame.patch_meter(root, rel)
-                changed = True
-            elif screens.DIALOG_FILE.match(rel):
-                screens.confirm_dialog(root)
-                changed = True
-            elif rel.startswith(MENU_DIRS):
-                patch_menu(root, rel)
-                if 'tauntselection' in rel:
-                    patch_taunt_menu(root)
-                changed = True
-            if changed:
-                if rel != 'resource/ui/mainmenuoverride.res':
-                    fill_wide_screens(root)
-                shadows_behind(root)
-                buttons_rest_colour(root)
-                unpin(root)
-                normalize_base(root)
-                silence_other_health_warnings(root, rel)
-                write(os.path.join(OUT, rel), kv.dump(root) + '\n')
-                shipped += 1
+            try:
+                shipped += ship_res(full, rel, custom)
+            except Exception as e:  # noqa: BLE001  one file must not stop the whole HUD
+                if kv.STRICT:
+                    raise
+                kept_stock.append((rel, e))
     print(f'  res files shipped: {shipped}')
+    for rel, e in kept_stock:
+        # a game update changed this file in a way the build does not know yet: TF2's own version is
+        # used for it (it was not written), the rest of the HUD is built and installed as usual
+        print(f'  WARNING: {rel} could not be laid out ({type(e).__name__}: {e}); TF2\'s own is used')
 
     client = build_scheme(open(os.path.join(work, 'resource/clientscheme.res'), encoding='utf-8', errors='replace').read())
     write(os.path.join(OUT, 'resource/clientscheme.res'), client)
@@ -1851,9 +1825,21 @@ def main():
     game_menu(work)
     write(os.path.join(OUT, 'info.vdf'), f'"{HUD_NAME}"\n{{\n\t"ui_version"\t"3"\n}}\n')
 
-    cardsize.apply(OUT, write)   # HUD Settings' CARD SIZE, over the finished files
-    cardsize.apply_tid(OUT, write)   # and its TARGET ID SIZE
-    cardsize.apply_obj(OUT, write)   # and OBJECTIVE SIZE
+    # HUD Settings' CARD SIZE, TARGET ID SIZE and OBJECTIVE SIZE, over the finished files. Each step's files are written
+    # only when the whole step went through (no step reads back a file it wrote itself): a size that cannot be applied
+    # (a game update moved what it scales) leaves all its panels at M, instead of half of them, or a stopped update
+    for step, what in ((cardsize.apply, 'card size'), (cardsize.apply_tid, 'target ID size'),
+                       (cardsize.apply_obj, 'objective size')):
+        pending = {}
+        try:
+            step(OUT, pending.__setitem__)
+        except Exception as e:  # noqa: BLE001
+            if kv.STRICT:
+                raise
+            print(f'  WARNING: the {what} could not be applied ({type(e).__name__}: {e}); it stays at M')
+            continue
+        for path, text in pending.items():
+            write(path, text)
     print('  generating artwork...')
     build_art.build(OUT, portraits=pdir)
     loadout.sounds(OUT)  # the loadout page's button sounds
@@ -1862,7 +1848,9 @@ def main():
     print('  crosshair: ' + (extras.crosshair_pick(OUT, vpk.TF) or 'the game\'s own'))
     if extras.game_crosshair_off(vpk.TF, extras.crosshair_pick(OUT, vpk.TF)):
         print('  TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)')
-    if extras.game_tid_alpha(vpk.TF, picks.get('tidbg')):
+    if extras.game_crosshair_on(vpk.TF):
+        print('  TF2\'s own crosshair turned back on in its settings (DEFAULT / MINE picked)')
+    if extras.game_tid_alpha(vpk.TF, picks.get('tidbg'), picks.fresh('tidbg')):
         print(f"  target ID background strength set to {extras.TID_ALPHA[picks.get('tidbg')]} in TF2's settings")
     blackwall.sounds(OUT, vpk.TF)  # the Blackwall's sounds (near death, ÜberCharge full, the kill sound)
     redirect_objective_materials()
@@ -1891,6 +1879,55 @@ def main():
         print('installed ->', dst)
         clear_sound_cache(dst)
         set_desktop_icon(os.path.join(dst, 'resource', 'game.ico'))
+
+
+def ship_res(full, rel, custom):
+    """One of TF2's .res files, laid out in the HUD's look and written into the HUD (True), or left to the game
+    (False: nothing of ours changes it)."""
+    text = open(full, encoding='utf-8', errors='replace').read()
+    root = kv.parse(text)
+    changed = reskin_res(root)
+    changed |= strip_minmode(root)
+    changed |= recolor_logos(root)
+    if METER_FILE.search(rel) and not rel.endswith('killstreak.res'):  # first: the card patches refine it
+        patch_meter_style(root)
+        changed = True
+    if rel in custom:
+        custom[rel](root)
+        changed = True
+    elif rel.startswith('resource/ui/hud_obj_'):
+        patch_building(root, rel)
+        changed = True
+    elif rel.startswith('resource/ui/notifications/'):
+        patch_notification(root, rel)
+        changed = True
+    elif rel in NOTICES:
+        patch_notice(root, rel)
+        changed = True
+    elif rel.startswith(('resource/ui/huditemeffectmeter', 'resource/ui/hudpowerupeffectmeter')):
+        # hudpowerupeffectmeter: Mannpower's powerup charge, a meter like the others (the stock file had it
+        # over the health card's foot)
+        ingame.patch_meter(root, rel)
+        changed = True
+    elif screens.DIALOG_FILE.match(rel):
+        screens.confirm_dialog(root)
+        changed = True
+    elif rel.startswith(MENU_DIRS):
+        patch_menu(root, rel)
+        if 'tauntselection' in rel:
+            patch_taunt_menu(root)
+        changed = True
+    if not changed:
+        return False
+    if rel != 'resource/ui/mainmenuoverride.res':
+        fill_wide_screens(root)
+    shadows_behind(root)
+    buttons_rest_colour(root)
+    unpin(root)
+    normalize_base(root)
+    silence_other_health_warnings(root, rel)
+    write(os.path.join(OUT, rel), kv.dump(root) + '\n')
+    return True
 
 
 def buttons_rest_colour(root):
