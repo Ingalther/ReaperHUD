@@ -339,12 +339,9 @@ def game_configs(tf):
     return [p for p in dict.fromkeys(found) if os.path.isfile(p)]
 
 
-def game_crosshair_off(tf, pick):
-    """One of the HUD's crosshairs picked: TF2's own off (crosshair "0") in its saved settings, for its next start.
-    update.bat runs with TF2 closed, so the game reads it then and the HUD's crosshair takes over; until then the
-    player kept TF2's. Returns how many configs were changed."""
-    if pick not in [n for n, _, _ in CROSSHAIRS]:
-        return 0
+def set_game_cvar(tf, name, value):
+    """A setting of TF2's set to value in its saved settings (game_configs), for its next start: update.bat runs with
+    TF2 closed, so the game reads it then. Returns how many configs were changed."""
     n = 0
     for path in game_configs(tf):
         try:
@@ -353,9 +350,9 @@ def game_crosshair_off(tf, pick):
         except OSError:
             continue
         nl = '\r\n' if '\r\n' in text else '\n'
-        new, k = re.subn(r'(?m)^(\s*crosshair\s+)"[^"]*"', r'\g<1>"0"', text)
+        new, k = re.subn(r'(?m)^(\s*%s\s+)"[^"]*"' % re.escape(name), r'\g<1>"%s"' % value, text)
         if not k:
-            new = text.rstrip('\r\n') + nl + 'crosshair "0"' + nl
+            new = text.rstrip('\r\n') + nl + f'{name} "{value}"' + nl
         if new != text:
             try:
                 with open(path, 'w', encoding='utf-8', newline='') as f:
@@ -364,6 +361,25 @@ def game_crosshair_off(tf, pick):
             except OSError:
                 pass
     return n
+
+
+def game_crosshair_off(tf, pick):
+    """One of the HUD's crosshairs picked: TF2's own off (crosshair "0") in its saved settings, for its next start;
+    until then the player kept TF2's and the HUD's crosshair takes over then. Returns how many configs were
+    changed."""
+    if pick not in [n for n, _, _ in CROSSHAIRS]:
+        return 0
+    return set_game_cvar(tf, 'crosshair', 0)
+
+
+TID_ALPHA = {'see': 100, 'glass': 255, 'solid': 255}
+
+
+def game_tid_alpha(tf, pick):
+    """TARGET ID BACKGROUND: the game draws the target ID's card at tf_hud_target_id_alpha (of 255). The card in the
+    HUD Settings sets it at once, but a value left lower (an older pick, a config) would draw GLASS and SOLID as a
+    faint haze: the value that goes with the pick is written to TF2's saved settings too."""
+    return set_game_cvar(tf, 'tf_hud_target_id_alpha', TID_ALPHA.get(pick, 100))
 
 
 def crosshair_panel(root, pick):

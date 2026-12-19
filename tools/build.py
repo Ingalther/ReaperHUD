@@ -1862,6 +1862,8 @@ def main():
     print('  crosshair: ' + (extras.crosshair_pick(OUT, vpk.TF) or 'the game\'s own'))
     if extras.game_crosshair_off(vpk.TF, extras.crosshair_pick(OUT, vpk.TF)):
         print('  TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)')
+    if extras.game_tid_alpha(vpk.TF, picks.get('tidbg')):
+        print(f"  target ID background strength set to {extras.TID_ALPHA[picks.get('tidbg')]} in TF2's settings")
     blackwall.sounds(OUT, vpk.TF)  # the Blackwall's sounds (near death, ÜberCharge full, the kill sound)
     redirect_objective_materials()
     menu_video()
