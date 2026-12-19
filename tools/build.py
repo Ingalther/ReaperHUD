@@ -1895,7 +1895,14 @@ def main():
         if IN_CUSTOM:  # already in tf/custom: the build above was the install
             dst = OUT
         else:   # preflight_install has made sure dst is an installed copy (or nothing)
-            theirs = install_copy(dst)
+            try:
+                theirs = install_copy(dst)
+            except OSError as e:   # a file held open (an Explorer window, an antivirus scan), a full disk...
+                print(f'ERROR: the HUD could not be put in place ({e}).')
+                print('       Close what may have its folder open (an Explorer window, an antivirus scan) and run')
+                print('       update.bat again. The copy that was there and the rest of the game are as they were.')
+                keep_warnings()
+                sys.exit(1)
             if theirs:
                 print(f'  kept {len(theirs)} file(s) of yours in the HUD folder: ' + ', '.join(theirs[:5])
                       + (' ...' if len(theirs) > 5 else ''))
