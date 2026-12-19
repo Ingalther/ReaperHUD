@@ -51,12 +51,13 @@ HUD SETTINGS
   let the scene show through
 - Crosshair: six of the HUD's own, your own (MINE) or the game's (DEFAULT); SIZE: S, M (default) or L; OUTLINE: DARK
   (default), GREY or LIGHT. TF2's own crosshair stays until update.bat has added the HUD's
-- Target ID background: SEE-THROUGH (default) or SOLID, a dark card behind the names for bright maps
-- Target ID size: M (default), L or XL: the name, building info and health of whom or what you look at
+- Target ID background: SEE-THROUGH (default), GLASS (a clear card) or SOLID (a dark card for bright maps)
+- Target ID size: M (default), L or XL: the name, building info, ÜberCharge and health of whom or what you look at
+- Objective size: S, M (default) or L: the payload track, the control point icons and the capture ring
 - Kill sound: six Blackwall sounds, TF2's own, or off
 - Death screen: OFF (default) or FLATLINE, Cyberpunk 2077's death screen over the death cam
 - Quick fixes: one click each for broken sounds, broken HUD colours and invisible players
-The distance, the card size, the health bar, the low HP glitch, the panels, the crosshair, its size and outline, the target ID background and size, the kill sound and the death screen take effect through update.bat:
+The distance, the card size, the health bar, the low HP glitch, the panels, the crosshair, its size and outline, the target ID background and size, the objective size, the kill sound and the death screen take effect through update.bat:
 pick, close TF2, run update.bat.
 
 GOOD TO KNOW

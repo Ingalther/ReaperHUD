@@ -614,9 +614,11 @@ def patch_notes_draw(cv):
         cv.text(lx + 14, y + 35 + 17 * k, ln, f_body, rgba(WHITE), 'lm')
     top = y + h + 20
     bottom = y1 - 46
-    f_item, f_ver, lh = F('bar5', 13), F('raj7', 15), 15
+    f_ver = F('raj7', 15)
 
-    def layout(ncol, gap=20):
+    def layout(ncol, size=13, gap=20):
+        nonlocal f_item, lh
+        f_item, lh = F('bar5', size), size + 2
         cw = (rx - lx - gap * (ncol - 1)) / ncol
         blocks = []
         for ver, items in P.VERSIONS:
@@ -638,7 +640,8 @@ def patch_notes_draw(cv):
             y += b[3]
         return placed
 
-    placed = layout(2) or layout(3)
+    f_item = lh = None
+    placed = layout(2) or layout(3) or layout(3, 12)
     for cx, y, cw, (kind, head, rows, _) in placed:
         if kind == 'ver':
             latest = head == P.VERSION

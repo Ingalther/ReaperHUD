@@ -283,3 +283,65 @@ def apply_tid(out, write):
     save(lay_rel, lay)
     copy_fonts(out, write, fonts, s, '_T')
     print(f'  target ID size: x{s} ({len(fonts)} fonts resized)')
+
+
+OBJ_SIZES = {'s': 0.8, 'm': 1.0, 'l': 1.2}
+OBJ_KEYS = re.compile(r'^(xpos|ypos|wide|tall|progress_xpos|progress_wide)(_minmode|_lodef|_hidef)?$', re.I)
+
+
+def _obj_scale(blk, s, fonts, top=False):
+    """Every size and place in a panel times s, in its conditions (if_...) and children too; its fonts to their
+    copies. top: the file's own panel, placed on the screen: its centre ('c-') and bottom ('r') stay where they are."""
+    for e in blk:
+        key, val = e[0], e[1]
+        if isinstance(val, list):
+            _obj_scale(val, s, fonts, top and key.lower().startswith('if_'))
+            continue
+        if not OBJ_KEYS.match(key):
+            if key.lower() in ('font', 'font_minmode'):
+                fonts.add(val)
+                e[1] = val + '_O'
+            continue
+        m = NUM.match(str(val).strip())
+        if not m:
+            continue
+        p, n = m.group(1), float(m.group(2))
+        base = key.lower().split('_')[0]
+        if p and top and base == 'xpos' and p.lower() == 'c':
+            continue       # set from the width below
+        e[1] = f'{p}{round(n * s)}' if p else str(round(n * s))
+    if top:            # centred: c minus half the new width
+        w = num(kv.get(blk, 'wide', 'x'))
+        x = str(kv.get(blk, 'xpos', ''))
+        if w is not None and x.lower().startswith('c-'):
+            set_plain(blk, 'xpos', 'c-%d' % round(w / 2))
+
+
+def apply_obj(out, write):
+    """HUD Settings' OBJECTIVE SIZE: the payload track and the control points (their icons, the capture ring by them)
+    smaller or larger. The track keeps its centre and its bottom edge; the game lines the points up at the bottom
+    centre itself, from the icons' size and the gaps between them (hudlayout's HudControlPointIcons)."""
+    s = OBJ_SIZES.get(picks.get('objsize'), 1.0)
+    if s == 1.0:
+        return
+    fonts = set()
+    for rel in ('resource/ui/objectivestatusescort.res', 'resource/ui/controlpointicon.res',
+                'resource/ui/controlpointprogressbar.res'):
+        path = os.path.join(out, rel)
+        if not os.path.isfile(path):
+            continue
+        root = kv.parse(open(path, encoding='utf-8').read())
+        for i, (_, blk, _) in enumerate(body(root)):
+            if isinstance(blk, list):
+                _obj_scale(blk, s, fonts, top=(i == 0 and rel.endswith('escort.res')))
+        write(path, kv.dump(root) + '\n')
+    lay_rel = 'scripts/hudlayout.res'
+    lay = kv.parse(open(os.path.join(out, lay_rel), encoding='utf-8').read())
+    icons = kv.find(kv.find(lay, 'Resource/HudLayout.res'), 'HudControlPointIcons')
+    if icons is not None:
+        for e in icons:
+            if e[0].lower() in ('separator_width', 'separator_height', 'height_offset') and num(e[1]) is not None:
+                e[1] = str(round(num(e[1]) * s))
+    write(os.path.join(out, lay_rel), kv.dump(lay) + '\n')
+    copy_fonts(out, write, fonts, s, '_O')
+    print(f'  objective size: x{s} ({len(fonts)} fonts resized)')

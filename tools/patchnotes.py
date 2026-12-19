@@ -19,6 +19,8 @@ VERSIONS = [
                ('HEALTH BAR: PILLAR, a wider bar with a 75 / 50 / 25 scale', True),
                ('PANELS: GLASS, see-through cards, buildings and scoreboard', True),
                ('Crosshair OUTLINE: DARK, GREY or LIGHT', True),
+               ('OBJECTIVE SIZE: smaller or larger payload track and points', True),
+               ('Target ID: GLASS card, bigger ÜberCharge / upgrade line', False),
                ('TF2\'s crosshair stays until update.bat adds the HUD\'s', False),
                ('Bigger text on the Engineer building panels', False),
                ('REAPER PATCH NOTES on the main menu', False),

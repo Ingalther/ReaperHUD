@@ -1679,7 +1679,8 @@ def main():
           f"flatline death screen: {picks.get('flatline')}; card size: {picks.get('cardsize')}; "
           f"target ID size: {picks.get('tidsize')}; low HP glitch: {picks.get('lowhp')}; "
           f"target ID background: {picks.get('tidbg')}; health bar: {picks.get('hpbar')}; "
-          f"panels: {picks.get('panels')}; crosshair outline: {picks.get('xhoutline')}")
+          f"panels: {picks.get('panels')}; crosshair outline: {picks.get('xhoutline')}; "
+          f"objective size: {picks.get('objsize')}")
     keep = kept_files(video)
     for entry in HUD_PARTS:  # only the HUD parts: tools/, docs/, README... stay; in them, the videos (kept_files)
         clear(os.path.join(OUT, entry), keep)
@@ -1852,6 +1853,7 @@ def main():
 
     cardsize.apply(OUT, write)   # HUD Settings' CARD SIZE, over the finished files
     cardsize.apply_tid(OUT, write)   # and its TARGET ID SIZE
+    cardsize.apply_obj(OUT, write)   # and OBJECTIVE SIZE
     print('  generating artwork...')
     build_art.build(OUT, portraits=pdir)
     loadout.sounds(OUT)  # the loadout page's button sounds

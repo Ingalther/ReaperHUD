@@ -52,7 +52,7 @@ _fonts = {}
 def font(name, px):
     files = {'mich': 'Michroma-Regular.ttf', 'raj7': 'Rajdhani-Bold.ttf', 'raj6': 'Rajdhani-SemiBold.ttf',
              'mono': 'ShareTechMono-Regular.ttf', 'jp5': 'ReaperJPSubset-Medium.ttf', 'jp7': 'ReaperJPSubset-Bold.ttf',
-             'jp9': 'ReaperJPSubset-Black.ttf', 'bar6': 'BarlowSemiCondensed-SemiBold.ttf'}
+             'jp9': 'ReaperJPSubset-Black.ttf', 'bar6': 'BarlowSemiCondensed-SemiBold.ttf', 'tek6': 'Tektur-SemiBold.ttf'}
     key = (name, int(px))
     if key not in _fonts:
         _fonts[key] = ImageFont.truetype(os.path.join(FONTS, files[name]), max(1, int(px)))
@@ -1661,8 +1661,8 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
             out.thumb(f'death_{key}' + ('_h' if hover else ''), t.result())
     # TARGET ID BACKGROUND: a building's target ID over a game scene, see-through (the game's alpha 100) or solid
     game = Image.open(os.path.join(HERE, 'style', 'game_src.jpg')).convert('RGB').resize((w, h), Image.LANCZOS)
-    for key in ('see', 'solid'):
-        card = G.tex_tid('red', solid=key == 'solid')
+    for key in picks.SETTINGS['tidbg'][2]:
+        card = G.tex_tid('red', key)
         if key == 'see':
             a = np.asarray(card).copy()
             a[..., 3] = (a[..., 3].astype(np.float32) * 100 / 255).astype(np.uint8)
@@ -1675,9 +1675,44 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
             t.rect(cx + 6, cy + 5, cx + 46, cy + ch - 5, c(INK, 240))
             t.text(cx + 26, cy + ch / 2, '143', ('raj7', ch * 0.5), c(WHITE), 'mm')
             t.text(cx + 56, cy + ch * 0.36, 'Sentry Gun built by Ingalther', ('raj7', ch * 0.42), c(WHITE), 'lm')
-            t.text(cx + 56, cy + ch * 0.74, 'Upgrade Progress: 0 / 200', ('mono', ch * 0.26), c(WHITE, 230), 'lm')
+            t.text(cx + 56, cy + ch * 0.76, 'Upgrade Progress: 0 / 200', ('tek6', ch * 0.3), c(WHITE, 230), 'lm')
             _frame(t, w, h, hover)
             out.thumb(f'tidbg_{key}' + ('_h' if hover else ''), t.result())
+    objsize_previews(out, w, h)
+
+
+def objsize_previews(out, w, h):
+    """HUD Settings' OBJECTIVE SIZE: the bottom of a payload map's screen, the track with its checkpoints and the
+    cart at each size (cardsize.OBJ_SIZES), laid out as objectivestatusescort.res places them (build.patch_escort)."""
+    import cardsize
+    shot = Image.open(os.path.join(HERE, 'style', 'game_src.jpg')).convert('RGBA')
+    full_w = shot.width * 480 / shot.height
+    vw = 400
+    vh = vw * h / w
+    vx, vy = full_w / 2 - vw / 2, 480 - vh             # the view: the screen's bottom centre
+    k = w / vw
+    sk = shot.height / 480
+    view = shot.crop((round(vx * sk), round(vy * sk), round((vx + vw) * sk), round((vy + vh) * sk)))
+    strip, track = escort_strip(), cart_track()
+    home, cart = cart_home('blue'), cart_badge('blue')
+    points = [cart_point('blue'), cart_point('blue'), cart_point('neutral')]
+    for key, s in cardsize.OBJ_SIZES.items():
+        ox, oy = vw / 2 - 200 * s, vh - 150 * s           # the escort panel: its centre and bottom kept
+
+        def put(img, x, y, bw, bh):
+            t.paste(img, (ox + x * s) * k, (oy + y * s) * k, bw * s * k, bh * s * k)
+        for hover in (False, True):
+            t = Tex(w, h, 1)
+            t.paste(view, 0, 0, w, h)
+            t.rect(0, 0, w, h, c(INK, 70))
+            put(strip, 50, 106, 300, 40)
+            put(track, 73, 123, 254, 4)
+            put(home, 59, 111, 28, 28)
+            for i, pt in enumerate(points):
+                put(pt, 73 + 254 * (i + 1) / 3 - 14, 111, 28, 28)
+            put(cart, 73 + 254 * 0.55 - 40 + 20, 2 + 77, 40, 40)
+            _frame(t, w, h, hover)
+            out.thumb(f'objsize_{key}' + ('_h' if hover else ''), t.result())
 
 def menu_background():
     """The menu scene (tools/art/menu_background.png), fitted to 16:9."""

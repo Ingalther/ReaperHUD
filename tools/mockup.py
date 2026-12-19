@@ -460,13 +460,15 @@ def target_id(p):
     _, y, _, h = box_of(lay)
     body = first_body('resource/ui/targetid.res')
     name = 'Static'
-    tw = p.text_width(name, kv.get(kv.find(body, 'TargetNameLabel'), 'font'))
+    data = sys.argv[sys.argv.index('--tiddata') + 1] if '--tiddata' in sys.argv else ''   # its second line
+    tw = max(p.text_width(name, kv.get(kv.find(body, 'TargetNameLabel'), 'font')),
+             p.text_width(data, kv.get(kv.find(body, 'TargetDataLabel'), 'font')) if data else 0)
     width = (5 + 10) * 3 / S + tw  # XRES(5) + XRES(10) + the name, as the game sums it (a player's has no health tile)
     x = (UW - width) / 2
     tex, _ = material(kv.get(kv.find(body, 'TargetIDBG'), 'teambg_3'))
     p.image(tex, x, y, width, h, alpha=100)
     nx = x + 8 * 3 / S
-    for n, s in (('TargetNameLabel', name), ('TargetDataLabel', '')):
+    for n, s in (('TargetNameLabel', name), ('TargetDataLabel', data)):
         blk = kv.find(body, n)
         if s:
             p.text(s, nx, y + float(kv.get(blk, 'ypos')), 200, float(kv.get(blk, 'tall')), kv.get(blk, 'font'),

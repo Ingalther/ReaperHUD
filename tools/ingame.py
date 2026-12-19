@@ -86,7 +86,8 @@ FONTS = {
     'RK_StripLabel': font_block('Share Tech Mono', 7, 400),   # the game's meter names: 14 px mono
     # target ID: its card is mostly see-through, so the lettering carries a shadow of its own
     'RK_TidName': font_block('Tektur SemiBold', 11, 600, dropshadow=1),   # the name: 20 px
-    'RK_TidData': font_block('Share Tech Mono', 6, 400, dropshadow=1),              # its second line: 12 px mono
+    # its second line (a Medic's ÜberCharge, a building's upgrade progress...): the name's face, 18 px
+    'RK_TidData': font_block('Tektur SemiBold', 8, 600, dropshadow=1),
     'RK_TidHealth': font_block('Rajdhani', 15, 700, outline=1),        # the health chip's number: 26 px
     # kill feed names: Tektur (build.GAME_FACE), 24 px. Rajdhani and Share Tech Mono have no Cyrillic, and names in
     # them would come out as boxes; Tektur does
@@ -826,7 +827,7 @@ def tex_strip_track(n=1):
     return p.result()
 
 
-def tex_tid(team, solid=False):
+def tex_tid(team, bg='see'):
     """Target ID card, (806, 600)-(1114, 648). The game stretches it to the name and draws it at a third of its
     alpha (tf_hud_target_id_alpha 100), so it is a soft haze behind the name rather than a black bar: feathered at
     the ends and edges, lighter to the right, with the team's colour as a mark at the left and a line under the
@@ -840,8 +841,12 @@ def tex_tid(team, solid=False):
         return t * t * (3 - 2 * t)
     # a shadow, not a box: soft all round, deepest behind the start of the name
     alpha = 200 * ramp(x, 0, 0.16) * (1 - 0.75 * ramp(x, 0.35, 1)) * ramp(y, 0, 0.45) * (1 - ramp(y, 0.6, 1))
-    if solid:   # HUD Settings' TARGET ID BACKGROUND: SOLID, a dark card behind the lines (with the game's alpha at 255)
-        alpha = 240 * ramp(x, 0, 0.015) * (1 - 0.2 * ramp(x, 0.85, 1)) * ramp(y, 0, 0.05) * (1 - ramp(y, 0.95, 1))
+    if bg in ('solid', 'glass'):
+        # HUD Settings' TARGET ID BACKGROUND: SOLID, a dark card behind the lines; GLASS, the same card at the panels'
+        # glass alpha (picks.GLASS_A), the scene through it (both with the game's alpha at 255)
+        import picks
+        top = 240 if bg == 'solid' else picks.GLASS_A
+        alpha = top * ramp(x, 0, 0.015) * (1 - 0.2 * ramp(x, 0.85, 1)) * ramp(y, 0, 0.05) * (1 - ramp(y, 0.95, 1))
     col = TEAM_RED if team == 'red' else TEAM_BLU if team == 'blue' else GREY
     base = np.array(INK, np.float32) * 0.9 + np.array(col, np.float32) * 0.1
     img = np.zeros((h, w, 4), np.float32)
@@ -1061,7 +1066,7 @@ def textures(out):
         out.thumb('ig_strip_' + name, tex_strip(txt, icon), team=True)
     import picks
     for team in ('red', 'blue', 'ink'):
-        out.thumb('ig_tid_' + team, tex_tid(team, solid=picks.get('tidbg') == 'solid'))
+        out.thumb('ig_tid_' + team, tex_tid(team, picks.get('tidbg')))
     out.thumb('ig_tid_track', tex_tid_track(), mips=False)
     out.thumb('ig_tag_track', tex_tag_track(), mips=False)
     out.thumb('ig_tag_mul', mul_texture(TAG_GAUGE[2], TAG_GAUGE[3], TAG_SEGS, vertical=True, gap=TAG_GAP), mips=False,
@@ -1595,8 +1600,8 @@ def patch_targetid(root):
                        draw_corner_height=0)
     # the health tag (a building's; a player's floats over their head, patch_health_icon), centred in the card's height
     kv.setmany(kv.find(body, 'SpectatorGUIHealth'), xpos=2, ypos=(TID_H - TAG[1]) // 2, wide=TAG[0], tall=TAG[1])
-    kv.setmany(kv.find(body, 'TargetNameLabel'), ypos=2, tall=11, font='RK_TidName', textinsetx=0)
-    kv.setmany(kv.find(body, 'TargetDataLabel'), ypos=12, tall=7, font='RK_TidData', textinsetx=0)
+    kv.setmany(kv.find(body, 'TargetNameLabel'), ypos=1, tall=11, font='RK_TidName', textinsetx=0)
+    kv.setmany(kv.find(body, 'TargetDataLabel'), ypos=11, tall=9, font='RK_TidData', textinsetx=0)
     # an engineer looking at a building of theirs: the key that picks it up, in a sub panel the game puts right of
     # the card and makes as tall as the card. The game stacks its pictures up from the key's label (the arrows over
     # it, the building over the arrows); the stock label sat 22 units down, below the card's foot (TID_H), where it
