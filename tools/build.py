@@ -365,9 +365,9 @@ def build_chatscheme(src_text, client_text):
 
 
 def digits(s):
-    """True for a string of ASCII digits, the only ones int() is given here ('²' is a digit to str.isdigit, not to
-    int())."""
-    return isinstance(s, str) and s.isascii() and s.isdigit()
+    """True for a string of at most 9 ASCII digits, the only ones int() is given here ('²' is a digit to str.isdigit,
+    not to int(); a value of thousands of digits is past int()'s limit, and no size or position in a layout)."""
+    return isinstance(s, str) and s.isascii() and s.isdigit() and len(s) <= 9
 
 
 def append_custom_fonts(files):
@@ -928,7 +928,10 @@ def patch_building(root, rel):
         if (kv.get(ent[1], 'ControlName') or '').lower() == 'cbuildingstatusalerttray':
             kv.set(ent[1], 'visible', 0)
         elif ent[0] in ('WrenchIcon', 'SapperIcon'):
-            iw, ih = int(kv.get(ent[1], 'wide') or 27), int(kv.get(ent[1], 'tall') or 27)
+            try:
+                iw, ih = int(kv.get(ent[1], 'wide') or 27), int(kv.get(ent[1], 'tall') or 27)
+            except ValueError:   # a size the build does not know ('p0.05'...): the stock's 27
+                iw = ih = 27
             kv.setmany(ent[1], xpos=w - s // 2 - 4 - iw // 2, ypos=3 + s // 2 - ih // 2,
                        iconColor='236 232 232 255' if ent[0] == 'WrenchIcon' else '255 52 76 255')
     # its lines (Building..., not built, kills, teleports, charging, upgrade) larger, in the in-game face
@@ -2469,7 +2472,7 @@ def shadows_behind(root):
                 z = int(float(kv.get(main, 'zpos', 0)))
                 if int(float(kv.get(e[1], 'zpos', 0))) >= z:
                     kv.set(e[1], 'zpos', z - 1)
-            except ValueError:
+            except (ValueError, OverflowError):   # no number, or 'inf': that shadow is left as it is
                 pass
 
 

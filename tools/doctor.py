@@ -245,7 +245,10 @@ def music_volumes():
         except OSError:
             continue
         for m in re.finditer(r'^\s*snd_musicvolume\s+"?(-?[0-9.]+)"?', text, re.M | re.I):
-            found.append((os.path.relpath(f, TF), float(m.group(1))))
+            try:   # '1.2.3' or '.' in a config of the player's is no volume: left out, the check goes on
+                found.append((os.path.relpath(f, TF), float(m.group(1))))
+            except ValueError:
+                pass
     return found
 
 

@@ -50,16 +50,18 @@ def is_hud(root, rel, made=None):
 
 
 def backup_number(base, name):
-    """Which backup of base `name` is (paths, as compared): 1 for base itself, n for base and n in ASCII digits (base2,
-    base3...), None for any other name (base and '²', 'old', '2.bak'...: not one of them, left as it is). The one rule
-    for the names given out (next_name) and the list of them shown (blackwall.own_killsound_hint)."""
+    """Which backup of base `name` is (paths, as compared): 1 for base itself, n for base and n written as next_name
+    writes it (2, 3... in ASCII digits, no leading zero), None for any other name: exactly the names given out. Base
+    and 0, 1, 02, '²', 'old', '2.bak'... is not one of them, and is left as it is. The one rule for the names given
+    out (next_name) and the list of them shown (blackwall.own_killsound_hint). (A file's name has at most 255
+    characters, so int() always reads the number.)"""
     k, n = key(base), key(name)
     if not n.startswith(k):
         return None
     rest = n[len(k):]
     if not rest:
         return 1
-    return int(rest) if rest.isascii() and rest.isdigit() else None
+    return int(rest) if rest.isascii() and rest.isdigit() and rest[0] != '0' and rest != '1' else None
 
 
 def next_name(base, names):
@@ -68,7 +70,7 @@ def next_name(base, names):
     also after one in the middle was renamed back by hand (its number is not given out again), and a list of them can
     name the latest (blackwall.own_killsound_hint). Every backup of the player's that a build or an install keeps gets
     its name this way (backup_name; build.install_copy)."""
-    top = max((b for b in (backup_number(base, n) for n in names) if b), default=0)
+    top = max((b for b in (backup_number(base, n) for n in names) if b is not None), default=0)
     return base if top == 0 else f'{base}{top + 1}'
 
 

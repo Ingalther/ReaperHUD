@@ -477,7 +477,7 @@ def own_killsound_hint(root, tf):
     owner.next_name, so the higher the number, the later it was kept) are named, the latest first, to be renamed back
     by hand (the HUD does not guess which one should play). Which names are those backups, and their numbers:
     owner.backup_number, the rule the names were given out by (another file, killsound.wav.rk_yours² or .rk_yours_old,
-    is not one)."""
+    is not one); and only files are named (a folder under such a name is no sound to play)."""
     import owner
     folder = os.path.join(root, 'sound', 'ui')
     if killsound_choice(root, tf) not in ('tf2', 'off') or os.path.exists(os.path.join(folder, 'killsound.wav')):
@@ -487,7 +487,8 @@ def own_killsound_hint(root, tf):
         found = [(owner.backup_number(base, os.path.join(folder, f)), f) for f in os.listdir(folder)]
     except OSError:
         return
-    found = [f for n, f in sorted(((n, f) for n, f in found if n), reverse=True)]
+    found = [f for n, f in sorted(((n, f) for n, f in found if n is not None), reverse=True)
+             if os.path.isfile(os.path.join(folder, f))]
     if not found:
         return
     names = ', '.join(f + (' (the latest)' if k == 0 and len(found) > 1 else '') for k, f in enumerate(found))

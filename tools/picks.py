@@ -59,10 +59,17 @@ def signature(path, data=None):
     return st.st_size, st.st_mtime_ns, hashlib.sha1(data).hexdigest()
 
 
+def count(text):
+    """A whole number of a file of the HUD's that a player or a damaged disk may have changed (a size, a time in ns):
+    at most 20 ASCII digits, or None. Anything else ('²', a sign, 4,500 digits, which int() refuses) is never read as
+    one, and the line it is in is skipped."""
+    return int(text) if text.isascii() and text.isdigit() and len(text) <= 20 else None
+
+
 def _stale_of(root):
     """STALE in root: {mark's path, as compared: (size, time, content's SHA-1 or None)}, the marks an earlier build read
-    and kept the pick of, but could not delete. OSError when the file is there but cannot be read (which marks are new
-    is not guessed)."""
+    and kept the pick of, but could not delete. A damaged line is skipped (count); the others are read. OSError when
+    the file is there but cannot be read (which marks are new is not guessed)."""
     if root not in _stale:
         out = {}
         path = os.path.join(root, STALE)
@@ -70,8 +77,9 @@ def _stale_of(root):
             with open(path, encoding='utf-8', errors='surrogateescape') as f:
                 for line in f:
                     parts = line.rstrip('\r\n').split('\t')
-                    if len(parts) in (3, 4) and all(x.isascii() and x.isdigit() for x in parts[1:3]):
-                        out[os.path.normcase(os.path.abspath(parts[0]))] = (int(parts[1]), int(parts[2]),
+                    size, time = (count(parts[1]), count(parts[2])) if len(parts) in (3, 4) else (None, None)
+                    if size is not None and time is not None:
+                        out[os.path.normcase(os.path.abspath(parts[0]))] = (size, time,
                                                                             parts[3] if len(parts) == 4 else None)
         _stale[root] = out
     return _stale[root]

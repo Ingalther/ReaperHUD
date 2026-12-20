@@ -436,7 +436,7 @@ def screen_units(tf):
         root = kv.parse(open(path, encoding='utf-8', errors='replace').read())
         cfg = next((v for _, v, _ in root if isinstance(v, list)), None)
         w, h = int(float(kv.get(cfg, 'setting.defaultres'))), int(float(kv.get(cfg, 'setting.defaultresheight')))
-    except (OSError, TypeError, ValueError):
+    except (OSError, TypeError, ValueError, OverflowError):   # a width of 'inf' or '1e400' is no size either
         return None, None
     if w <= 0 or h <= 0:
         return None, None
