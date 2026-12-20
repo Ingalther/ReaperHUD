@@ -1155,7 +1155,49 @@ def kept_files(video):
     return {_abs_key(f) for f in kept_paths(video)}
 
 
-HOLD = 'rk_hold'   # in the project folder: the player's files from the HUD's parts while they are swapped (hold_theirs)
+HOLD = 'rk_hold'   # in the project folder: the player's files from the HUD's parts while they are swapped (hold_theirs),
+                   # each time in a folder of its own: build_1, build_2... in the order they are made (_next_hold)
+
+
+def _hold_number(name):
+    """n for a hold named build_<n> (_next_hold: ASCII digits, no leading zero), None for any other name."""
+    rest = name[len('build_'):] if name.startswith('build_') else ''
+    return int(rest) if rest.isascii() and rest.isdigit() and rest[0] != '0' and len(rest) <= 9 else None
+
+
+def _next_hold(top):
+    """The path for a new hold in top (HOLD): build_ and one past the highest number there, never one in use, so
+    the holds are put back in the order they were made (_holds)."""
+    names = os.listdir(top) if os.path.isdir(top) else []
+    n = max((_hold_number(x) or 0 for x in names), default=0) + 1
+    while os.path.lexists(os.path.join(top, f'build_{n}')):
+        n += 1
+    return os.path.join(top, f'build_{n}')
+
+
+def _holds(top):
+    """The holds in top (HOLD), oldest first: any an older updater left (other build_* names, in order with their
+    numbers read as numbers), then build_1, build_2... by number."""
+    names = [n for n in (os.listdir(top) if os.path.isdir(top) else [])
+             if n.startswith('build_') and os.path.isdir(os.path.join(top, n))]
+    natural = lambda n: [int(t) if t.isdigit() else t for t in re.split(r'([0-9]+)', n)]
+    return (sorted((n for n in names if _hold_number(n) is None), key=natural)
+            + sorted((n for n in names if _hold_number(n) is not None), key=_hold_number))
+
+
+def _held_elsewhere(base):
+    """The places (paths in the HUD's folders, as compared) of what waits in the holds other than base: older ones,
+    not settled yet (restore_held: a newer version of one of them waits for it)."""
+    top, out = os.path.join(OUT, HOLD), set()
+    for run in _holds(top):
+        h = os.path.join(top, run)
+        if base and _abs_key(h) == _abs_key(base):
+            continue
+        try:
+            out |= {_key(r.rstrip('/')) for r in files_in(h) + empty_folders(h)}
+        except OSError:
+            pass
+    return out
 
 
 def _abs_key(path):
@@ -1164,13 +1206,13 @@ def _abs_key(path):
 
 def put_back_held():
     """Files of the player's that a build stopped halfway (the window closed, a power cut) left in HOLD go back first,
-    as restore_held puts them back."""
+    as restore_held puts them back: the oldest hold first (_holds), and what one of them cannot settle waits for it in
+    the newer ones, so a newer version of a file never takes a lower .rk_yours number than an older one."""
     top = os.path.join(OUT, HOLD)
-    back, clashes = [], []
-    for run in sorted(os.listdir(top)) if os.path.isdir(top) else []:
-        if run.startswith('build_') and os.path.isdir(os.path.join(top, run)):
-            b, c = restore_held((os.path.join(top, run), None))
-            back, clashes = back + b, clashes + c
+    back, clashes, wait = [], [], set()
+    for run in _holds(top):
+        b, c = restore_held((os.path.join(top, run), None), wait)
+        back, clashes = back + b, clashes + c
     if back or clashes:
         print(f'  put back {len(back) + len(clashes)} file(s) of yours an earlier build had held aside')
     if clashes:
@@ -1196,7 +1238,8 @@ def hold_theirs(keep):
         return (None, []), hud
     top = os.path.join(OUT, HOLD)
     os.makedirs(top, exist_ok=True)
-    base = tempfile.mkdtemp(prefix='build_', dir=top)   # its own: a file another build could not put back stays apart
+    base = _next_hold(top)   # its own: a file another build could not put back stays apart
+    os.mkdir(base)
     held = []
     try:
         for rel in theirs:
@@ -1216,7 +1259,7 @@ _HELD_LEFT = {}   # what restore_held could not put back in this update: where i
                   # it off; the next update tries again and says it again while it is still held
 
 
-def restore_held(held):
+def restore_held(held, wait=None):
     """The player's files held aside (hold_theirs) back where they were, and their folders with nothing in them (path
     and '/'). One whose place the HUD has a file of its own in now is kept beside it as <name>.rk_yours
     (owner.backup_name: one past the highest number there), as an install keeps one; so is a folder of the player's
@@ -1225,8 +1268,13 @@ def restore_held(held):
     is in it, left by a build that was stopped). First all whose place is free, then the others, so a name given out
     sees every number there. One that cannot be moved back, or given its name (a folder that cannot be listed), stays
     safe in HOLD for the next build, with all in it, and is reported once, after the update's last try (_HELD_LEFT,
-    say_held). Returns (those put back, those kept under a new name)."""
+    say_held). wait: places (paths in the HUD's folders, as compared) an older hold could not settle; one of this hold
+    that would be kept beside one of them under a new name waits in HOLD for it (an older version first, so the newest
+    has the highest number); what this hold cannot settle is added to it. Returns (those put back, those kept under a
+    new name)."""
     base, held = held
+    wait = set() if wait is None else wait
+    older = set(wait)   # (what this hold leaves is for the newer ones)
     if base is None:
         return [], []
     if held is None:
@@ -1255,12 +1303,24 @@ def restore_held(held):
         for left in [n for n in _HELD_LEFT if n == k or n.startswith(k + os.sep)]:
             del _HELD_LEFT[left]
 
+    def unsettled(place):   # this place stays for a newer hold to wait for
+        wait.add(_key(place.rstrip('/')))
+
+    def waits(place):   # an older hold has not settled this place, or one in it or on its way
+        k = _key(place.rstrip('/'))
+        return any(k == w or k.startswith(w + '/') or w.startswith(k + '/') for w in older)
+
+    def wait_for_older(src, place):
+        unsettled(place)
+        kept(src, f'{place} of yours waits in {src}: an older one held aside for that place is put back first (the '
+                  'newest keeps the highest number), and the next update puts it back')
+
     for rel in held:   # first all whose place is free (a .rk_yours of an earlier clash goes back as it was)
         src, dst = path(base, rel), path(OUT, rel)
         if not os.path.lexists(src):
             continue
-        if rel.endswith('/') and os.path.isdir(dst) and not _link_or_unknown(dst):
-            back.append(rel)   # that folder is there already
+        if rel.endswith('/') and not blocked(rel) and os.path.isdir(dst) and not _link_or_unknown(dst):
+            back.append(rel)   # that folder is there already (and not by way of a link)
             moved(src)
             continue
         if os.path.lexists(dst) or blocked(rel):
@@ -1272,6 +1332,7 @@ def restore_held(held):
             back.append(rel)
             moved(src)
         except OSError as e:
+            unsettled(rel)
             kept(src, f'a file of yours could not be put back to {rel} ({e}); it is safe in {src}, and the next '
                       'update puts it back')
     done = set()   # folders of the player's on the way to others, moved (or kept in HOLD) whole: as compared
@@ -1286,16 +1347,23 @@ def restore_held(held):
                 continue
             done.add(_key(folder))
             src = path(base, folder)
+            if waits(folder):
+                wait_for_older(src, folder)
+                continue
             try:
                 to = owner.backup_name(path(OUT, folder) + '.rk_yours')
                 os.rename(src, to)
                 clashes.append(os.path.relpath(to, OUT).replace(os.sep, '/') + '/')
                 moved(src)
             except OSError as e:
+                unsettled(folder)
                 kept(src, f'a folder of yours could not be put back to {folder} ({e}); it is safe in {src}, and the '
                           'next update puts it back')
             continue
         src, dst = path(base, rel), path(OUT, rel)
+        if waits(rel):
+            wait_for_older(src, rel)
+            continue
         try:   # its own place is taken: beside it, one past the highest number there (owner.backup_name; a folder
             # that cannot be listed gives no name, and it stays held)
             to = owner.backup_name(dst + '.rk_yours')
@@ -1303,6 +1371,7 @@ def restore_held(held):
             clashes.append(os.path.relpath(to, OUT).replace(os.sep, '/') + ('/' if rel.endswith('/') else ''))
             moved(src)
         except OSError as e:
+            unsettled(rel)
             kept(src, f'a file of yours could not be put back to {rel} ({e}); it is safe in {src}, and the next '
                       'update puts it back')
     for folder in _folders_in(base) + [os.path.join(OUT, HOLD)]:   # the folders left empty, HOLD with them
@@ -1477,10 +1546,10 @@ def recover_parts():
                     _rename(cur, free_name(os.path.join(stage, entry)))
             _rename(aside, cur)
         for held in _theirs_held(old):   # all the old parts back: the player's go to HOLD, the earliest first, each
-            _prune_way(held, hud)        # in one rename, for put_back_held
+            _prune_way(held, hud)        # in one rename, for put_back_held (numbered in that order: _next_hold)
             if os.path.lexists(held):
                 os.makedirs(top, exist_ok=True)
-                _rename(held, free_name(os.path.join(top, 'build_swap')))
+                _rename(held, _next_hold(top))
         os.rmdir(old)
         print('  put back the HUD an earlier update had left halfway')
     if os.path.lexists(stage):
@@ -1615,7 +1684,7 @@ def replace_parts(stage, keep):
     except OSError as e:   # SWAP_DONE stays: the next update's recover_parts puts the list in place
         listed = False
         warn(f'{os.path.join(OUT, BUILT)} could not be updated ({e}); the next update puts the new one in place')
-    back, clashes = restore_held(held)
+    back, clashes = restore_held(held, _held_elsewhere(held[0]))   # (the newest: it waits for older ones, if any)
     if listed:
         for left in (os.path.join(OUT, SWAP_DONE), stage):
             shutil.rmtree(left, ignore_errors=True)
