@@ -29,7 +29,6 @@ in tools/sounds, cut by make_sounds; the build copies them to sound/ui/rk. Valve
 sounds from a HUD; a copy also sits in the one folder they load a HUD's pictures from, to try (see the README).
 """
 import os
-import re
 import random
 import shutil
 import subprocess
@@ -476,17 +475,21 @@ def own_killsound_hint(root, tf):
     """With TF2 or OFF picked: the kill sounds of the player's own that earlier picks kept aside in the HUD's folder
     at root (sound/ui/killsound.wav.rk_yours, .rk_yours2...: each kept one past the highest number there,
     owner.next_name, so the higher the number, the later it was kept) are named, the latest first, to be renamed back
-    by hand (the HUD does not guess which one should play)."""
+    by hand (the HUD does not guess which one should play). Which names are those backups, and their numbers:
+    owner.backup_number, the rule the names were given out by (another file, killsound.wav.rk_yours² or .rk_yours_old,
+    is not one)."""
+    import owner
     folder = os.path.join(root, 'sound', 'ui')
     if killsound_choice(root, tf) not in ('tf2', 'off') or os.path.exists(os.path.join(folder, 'killsound.wav')):
         return
+    base = os.path.join(folder, 'killsound.wav.rk_yours')
     try:
-        found = [f for f in os.listdir(folder) if re.fullmatch(r'killsound\.wav\.rk_yours(\d*)', f, re.I)]
+        found = [(owner.backup_number(base, os.path.join(folder, f)), f) for f in os.listdir(folder)]
     except OSError:
         return
+    found = [f for n, f in sorted(((n, f) for n, f in found if n), reverse=True)]
     if not found:
         return
-    found.sort(key=lambda f: int(re.search(r'(\d*)$', f).group(1) or 1), reverse=True)
     names = ', '.join(f + (' (the latest)' if k == 0 and len(found) > 1 else '') for k, f in enumerate(found))
     print(f'    your own kill sound{"s" if len(found) > 1 else ""} in the HUD\'s folder (sound/ui): {names}. Rename the '
           'one you want to killsound.wav to use it')

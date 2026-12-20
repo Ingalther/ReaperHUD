@@ -70,7 +70,7 @@ def _stale_of(root):
             with open(path, encoding='utf-8', errors='surrogateescape') as f:
                 for line in f:
                     parts = line.rstrip('\r\n').split('\t')
-                    if len(parts) in (3, 4) and parts[1].isdigit() and parts[2].isdigit():
+                    if len(parts) in (3, 4) and all(x.isascii() and x.isdigit() for x in parts[1:3]):
                         out[os.path.normcase(os.path.abspath(parts[0]))] = (int(parts[1]), int(parts[2]),
                                                                             parts[3] if len(parts) == 4 else None)
         _stale[root] = out

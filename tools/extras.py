@@ -380,6 +380,13 @@ def not_there(e):
     return isinstance(e, (FileNotFoundError, NotADirectoryError))
 
 
+def config_key(path):
+    """A config as compared: one file, however its path is spelled (case and separators on Windows, a link or a
+    junction on the way). The one key for the configs found (config_places), the ones asked for (set_game_cvars'
+    only) and those PENDING names (build.game_settings)."""
+    return os.path.normcase(os.path.realpath(path))
+
+
 def config_places(tf):
     """TF2's saved settings: tf/cfg/config.cfg, and the Steam Cloud copies the game reads instead when the cloud is
     on (Steam/userdata/<account>/440/remote/cfg/config.cfg). Returns (the configs that are there, {config: the error
@@ -400,7 +407,7 @@ def config_places(tf):
         paths += [os.path.join(users, a, '440', 'remote', 'cfg', 'config.cfg') for a in accounts]
     found, unsure, seen = [], {}, set()
     for p in paths:
-        k = os.path.normcase(os.path.realpath(p))
+        k = config_key(p)
         if k in seen:
             continue
         seen.add(k)
@@ -474,18 +481,27 @@ def write_config(path, data, new):
 
 
 def set_game_cvars(tf, changes, only=None):
-    """TF2's settings in changes ({name: value}) set in its saved settings (config_places), for its next start, each
-    config in one write: update.bat runs with TF2 closed, so the game reads them then. only: just these configs
-    (those of them still there). Returns {config: outcome} for every config it was for (write_config's, or why it
-    could not be read); a config that was not changed is left exactly as it was."""
-    found, unsure, _ = config_places(tf)
-    results = {p: f'it could not be read ({e})' for p, e in unsure.items()}
-    paths = found
-    if only is not None:
-        want = {os.path.normcase(os.path.abspath(p)) for p in only}
-        paths = [p for p in paths if os.path.normcase(os.path.abspath(p)) in want]
-        results = {p: r for p, r in results.items() if os.path.normcase(os.path.abspath(p)) in want}
+    """TF2's settings in changes ({name: value}) set in its saved settings, for its next start, each config in one
+    write: update.bat runs with TF2 closed, so the game reads them then. The configs: those config_places finds, or
+    only these paths, taken the way build.game_settings takes them: each config once however it is spelled
+    (config_key), its outcome under the first spelling given. Returns {config: outcome} for every config it was for
+    (write_config's, or why it could not be read; a Steam folder whose configs could not be listed is named too); a
+    config known not to be there is left out (nothing to change), and one that was not changed is left exactly as it
+    was."""
+    results = {}
+    if only is None:
+        found, unsure, unlisted = config_places(tf)
+        paths = found + list(unsure)
+        for folder, e in unlisted:
+            results[folder] = f'the configs in it could not be listed ({e})'
+    else:
+        paths = list(only)
+    seen = set()
     for path in paths:
+        k = config_key(path)
+        if k in seen:
+            continue
+        seen.add(k)
         try:
             data, _ = config_snapshot(path)
         except OSError as e:

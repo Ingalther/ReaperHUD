@@ -320,7 +320,7 @@ def scroll(motd):
         if isinstance(e[1], list) and e[0].startswith('RK_') and e[0] not in keep:
             motd.remove(e)
             y = kv.get(e[1], 'ypos')
-            if y is not None and str(y).lstrip('-').isdigit():
+            if y is not None and str(y).lstrip('-').isascii() and str(y).lstrip('-').isdigit():
                 kv.set(e[1], 'ypos', int(y) - SCROLL_Y)
             level = kv.get(e[1], 'actionsignallevel')
             if level is not None:

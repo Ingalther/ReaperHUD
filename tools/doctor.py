@@ -178,7 +178,7 @@ def tf2_running():
         found = []
         if os.path.isdir('/proc'):
             for pid in os.listdir('/proc'):
-                if not pid.isdigit():
+                if not (pid.isascii() and pid.isdigit()):
                     continue
                 try:
                     comm = open(f'/proc/{pid}/comm', encoding='utf-8', errors='replace').read().strip()

@@ -364,9 +364,15 @@ def build_chatscheme(src_text, client_text):
     return kv.dump(root) + '\n'
 
 
+def digits(s):
+    """True for a string of ASCII digits, the only ones int() is given here ('²' is a digit to str.isdigit, not to
+    int())."""
+    return isinstance(s, str) and s.isascii() and s.isdigit()
+
+
 def append_custom_fonts(files):
     """Append shipped TTFs using the block format {"font" "..." "name" "..."} required by Linux TF2."""
-    nums = [int(e[0]) for e in files if e[0].isdigit()]
+    nums = [int(e[0]) for e in files if digits(e[0])]
     next_id = max(nums + [0]) + 1
     for i, (src_fn, fam) in enumerate(SHIPPED_FONTS):
         blk = [['font', 'resource/fonts/' + src_fn.lower(), None], ['name', fam, None]]
@@ -897,7 +903,7 @@ def patch_building(root, rel):
     if top is None:
         return
     w, h = kv.get(top, 'wide'), kv.get(top, 'tall')
-    if not (w and h and w.isdigit() and h.isdigit()):
+    if not (digits(w) and digits(h)):
         return
     w, h = int(w), int(h)
     for ent in kv.walk(body):
@@ -1193,10 +1199,10 @@ def hold_theirs(keep):
 
 def restore_held(held):
     """The player's files held aside (hold_theirs) back where they were. One whose place the HUD has a file of its own
-    in now is kept beside it as <name>.rk_yours (a free name), as an install keeps one. held: (the folder in HOLD they
-    are in, those files; None: every file in it, left by a build that was stopped). One that cannot be moved back
-    stays safe in HOLD for the next build, and is reported. Returns (those put back where they were, those kept as
-    .rk_yours)."""
+    in now is kept beside it as <name>.rk_yours (owner.backup_name: one past the highest number there), as an install
+    keeps one. held: (the folder in HOLD they are in, those files; None: every file in it, left by a build that was
+    stopped). One that cannot be moved back, or given its name (a folder that cannot be listed), stays safe in HOLD for
+    the next build, and is reported. Returns (those put back where they were, those kept as .rk_yours)."""
     base, held = held
     if base is None:
         return [], []
@@ -1219,8 +1225,8 @@ def restore_held(held):
                  'puts it back')
     for rel in later:
         src, dst = os.path.join(base, *rel.split('/')), os.path.join(OUT, *rel.split('/'))
-        to = free_name(dst + '.rk_yours')
-        try:
+        try:   # its name too: a folder that cannot be listed gives none (owner.backup_name), and the file stays held
+            to = owner.backup_name(dst + '.rk_yours')
             os.rename(src, to)
             clashes.append(os.path.relpath(to, OUT).replace(os.sep, '/'))
         except OSError as e:
@@ -1792,7 +1798,7 @@ def patch_spectator(root):
     # top-left group moves (numeric ypos), not the centred "change class" line
     group = [e[1] for e in body if isinstance(e[1], list) and SPEC_KEYS.search(e[0])
              and not (kv.get(e[1], 'xpos') or 'c').lower().startswith(('c', 'r'))
-             and (kv.get(e[1], 'ypos') or '').isdigit()]
+             and digits(kv.get(e[1], 'ypos'))]
     if group:
         bottom = max(int(kv.get(b, 'ypos')) + int(kv.get(b, 'tall') or 0) for b in group)
         for b in group:
@@ -2511,7 +2517,7 @@ BUILT = 'rk_built.txt'          # in the project folder: every file the last bui
 LEGACY = owner.LEGACY           # every file the repository shipped before those lists existed
 PENDING = 'rk_pending.txt'      # in the project folder: what the picks still have to change in TF2 (game_settings)
 _key = owner.key                # a path as compared ('/' between folders; lowercase on Windows)
-free_name = owner.free_name     # a name that overwrites nothing
+free_name = owner.free_name     # a name that overwrites nothing (not for a backup of the player's: owner.backup_name)
 
 
 def is_project(path):
@@ -2664,11 +2670,6 @@ def settle(state, cvar, data, now):
     return 'redo' if now == before else 'theirs'
 
 
-def _config_key(path):
-    """A config as compared: one file, however its path was spelled (case on Windows, a link)."""
-    return os.path.normcase(os.path.realpath(path))
-
-
 def game_settings(pending):
     """What the HUD's settings change outside the HUD, once it is in place: TF2's own crosshair and the target ID's
     strength in TF2's configs (extras: tf/cfg and the Steam Cloud's copies), another mod's kill sound set aside for
@@ -2710,7 +2711,7 @@ def game_settings(pending):
                                                                  jobs[c][2] is None for c in jobs) else ''))
     configs = {}   # config, as compared: [its path, {change: its state in PENDING}] (one per file, however spelled)
     for p in found + list(unsure):
-        configs.setdefault(_config_key(p), [p, {}])
+        configs.setdefault(extras.config_key(p), [p, {}])
     known = list(configs)   # the configs there now: those a change not begun anywhere yet is for
     whole = {}     # a change not begun anywhere, kept as it is: not every config it is for is known now
     for change in sorted(jobs):
@@ -2722,7 +2723,7 @@ def game_settings(pending):
                 configs[k][1][change] = None
         else:
             for p, state in where.items():
-                mine = configs.setdefault(_config_key(p), [p, {}])[1]
+                mine = configs.setdefault(extras.config_key(p), [p, {}])[1]
                 if mine.get(change) is None:   # one file named twice: a 'sent' line is what tells how it went
                     mine[change] = state
     kept = {}      # change: {config: state} that stay exactly as they are (a config that cannot be read now)

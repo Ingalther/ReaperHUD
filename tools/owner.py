@@ -49,41 +49,61 @@ def is_hud(root, rel, made=None):
     return listed(root, rel) or bool(made and made(path))
 
 
+def backup_number(base, name):
+    """Which backup of base `name` is (paths, as compared): 1 for base itself, n for base and n in ASCII digits (base2,
+    base3...), None for any other name (base and '²', 'old', '2.bak'...: not one of them, left as it is). The one rule
+    for the names given out (next_name) and the list of them shown (blackwall.own_killsound_hint)."""
+    k, n = key(base), key(name)
+    if not n.startswith(k):
+        return None
+    rest = n[len(k):]
+    if not rest:
+        return 1
+    return int(rest) if rest.isascii() and rest.isdigit() else None
+
+
 def next_name(base, names):
-    """The name a new backup of base gets among `names` (paths, as compared): base itself when none of them is base or
-    base and a number (base2, base3...), else base and one past the highest number. The newest is so always the
-    highest number, also after one in the middle was renamed back by hand (its number is not given out again), and a
-    list of them can name the latest (blackwall.own_killsound_hint). Every backup of the player's that a build or an
-    install keeps gets its name this way (free_name; build.install_copy)."""
-    k, top = key(base), 0
-    for n in map(key, names):
-        if n.startswith(k) and (n == k or n[len(k):].isdigit()):
-            top = max(top, int(n[len(k):] or 1))
+    """The name a new backup of base gets among `names` (paths, as compared): base itself when none of them is a backup
+    of it (backup_number), else base and one past the highest number. The newest is so always the highest number,
+    also after one in the middle was renamed back by hand (its number is not given out again), and a list of them can
+    name the latest (blackwall.own_killsound_hint). Every backup of the player's that a build or an install keeps gets
+    its name this way (backup_name; build.install_copy)."""
+    top = max((b for b in (backup_number(base, n) for n in names) if b), default=0)
     return base if top == 0 else f'{base}{top + 1}'
 
 
-def free_name(path, taken=()):
-    """next_name in the folder itself: a name that overwrites nothing there (nor one in `taken`, names already given
-    out, as compared)."""
+def backup_name(path, taken=()):
+    """next_name in the folder itself, for a file of the player's kept beside the HUD's (<name>.rk_yours...): a name
+    that overwrites nothing there (nor one in `taken`, names already given out, as compared). OSError when the folder
+    cannot be listed: the highest number there is not known then, and none is guessed (the caller keeps the file where
+    it is safe and says so)."""
     folder = os.path.dirname(path)
-    try:
-        names = [os.path.join(folder, n) for n in os.listdir(folder or '.')]
-    except OSError:   # not listed: the loop below still overwrites nothing
-        names = []
+    names = [os.path.join(folder, n) for n in os.listdir(folder or '.')]
     out = next_name(path, names + list(taken))
-    n = int(out[len(path):] or 1) + 1
+    n = backup_number(path, out) + 1
     while os.path.lexists(out) or key(out) in taken:   # never over a file, whatever the listing said
         out, n = f'{path}{n}', n + 1
     return out
 
 
+def free_name(path, taken=()):
+    """path itself when nothing is there, else path2, path3...: a name that overwrites nothing (nor one in `taken`,
+    names already given out, as compared), for a file whose number means nothing (a part moved out of the way, a copy
+    about to be deleted). A backup of the player's gets backup_name."""
+    out, n = path, 2
+    while os.path.lexists(out) or key(out) in taken:
+        out, n = f'{path}{n}', n + 1
+    return out
+
+
 def make_room(root, rel, made=None):
-    """Before the HUD writes root/rel: a file of the player's there is moved beside it as <name>.rk_yours (a free name),
-    so the HUD's write overwrites nothing of theirs. Returns that new path, or None when nothing had to move."""
+    """Before the HUD writes root/rel: a file of the player's there is moved beside it as <name>.rk_yours (backup_name),
+    so the HUD's write overwrites nothing of theirs. Returns that new path, or None when nothing had to move. OSError
+    (the folder cannot be listed, the file is held open): nothing was moved, and the HUD must not write there."""
     path = os.path.join(root, *rel.replace('\\', '/').split('/'))
     if not os.path.lexists(path) or is_hud(root, rel, made):
         return None
-    to = free_name(path + '.rk_yours')
+    to = backup_name(path + '.rk_yours')
     os.rename(path, to)
     return to
 
