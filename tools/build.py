@@ -19,6 +19,7 @@ import hashlib
 import os
 import re
 import shutil
+import stat
 import sys
 import tempfile
 import time
@@ -1181,8 +1182,9 @@ def put_back_held():
 def hold_theirs(keep):
     """Before the HUD's parts in the project folder are swapped for a new build's (replace_parts): the player's own
     files in them (owned_files with the BUILT list: every file the last build did not make, at any depth, under any
-    name), and the folders in them with nothing in them (path and '/'), are moved into a folder of this build's own in
-    HOLD, so the parts hold only the HUD's files when they move; restore_held puts them back. The videos in `keep`
+    name, and every link, moved as itself), and the folders in them with nothing in them (path and '/'), are moved into
+    a folder of this build's own in HOLD, so the parts hold only the HUD's files when they move; restore_held puts them
+    back. The videos in `keep`
     stay where they are. All or nothing: when one cannot be moved (a program holds it open), those moved go back and
     OSError is raised; so is one when the list or a folder cannot be read. Returns ((that folder, the paths held),
     the HUD's files)."""
@@ -1218,12 +1220,12 @@ def restore_held(held):
     """The player's files held aside (hold_theirs) back where they were, and their folders with nothing in them (path
     and '/'). One whose place the HUD has a file of its own in now is kept beside it as <name>.rk_yours
     (owner.backup_name: one past the highest number there), as an install keeps one; so is a folder of the player's
-    on the way to one, where the HUD has a file now: whole, in one rename (one new name for all that is in it, never
-    two). held: (the folder in HOLD they are in, those paths; None: all that is in it, left by a build that was
-    stopped). First all whose place is free, then the others, so a name given out sees every number there. One that
-    cannot be moved back, or given its name (a folder that cannot be listed), stays safe in HOLD for the next build,
-    with all in it, and is reported once, after the update's last try (_HELD_LEFT, say_held). Returns (those put back,
-    those kept under a new name)."""
+    on the way to one, where the HUD has a file (or a link) now: whole, in one rename (one new name for all that is in
+    it, never two); nothing is ever put into a link. held: (the folder in HOLD they are in, those paths; None: all that
+    is in it, left by a build that was stopped). First all whose place is free, then the others, so a name given out
+    sees every number there. One that cannot be moved back, or given its name (a folder that cannot be listed), stays
+    safe in HOLD for the next build, with all in it, and is reported once, after the update's last try (_HELD_LEFT,
+    say_held). Returns (those put back, those kept under a new name)."""
     base, held = held
     if base is None:
         return [], []
@@ -1234,10 +1236,12 @@ def restore_held(held):
     def path(root, rel):
         return os.path.join(root, *rel.rstrip('/').split('/'))
 
-    def blocked(rel):   # a folder on its way is a file of the HUD's now
+    def in_way(p):   # a file of the HUD's where a folder of the player's was, or a link: never written into
+        return os.path.lexists(p) and (_link_or_unknown(p) or not os.path.isdir(p))
+
+    def blocked(rel):   # a folder on its way is in the way now
         parts = rel.rstrip('/').split('/')
-        return any(os.path.lexists(path(OUT, '/'.join(parts[:i]))) and not os.path.isdir(path(OUT, '/'.join(parts[:i])))
-                   for i in range(1, len(parts)))
+        return any(in_way(path(OUT, '/'.join(parts[:i]))) for i in range(1, len(parts)))
 
     stay = set()   # what could not be put back: kept in HOLD as it is, empty folders too (not taken for leftovers)
 
@@ -1255,7 +1259,7 @@ def restore_held(held):
         src, dst = path(base, rel), path(OUT, rel)
         if not os.path.lexists(src):
             continue
-        if rel.endswith('/') and os.path.isdir(dst):
+        if rel.endswith('/') and os.path.isdir(dst) and not _link_or_unknown(dst):
             back.append(rel)   # that folder is there already
             moved(src)
             continue
@@ -1273,8 +1277,7 @@ def restore_held(held):
     done = set()   # folders of the player's on the way to others, moved (or kept in HOLD) whole: as compared
     for rel in later:
         parts = rel.rstrip('/').split('/')
-        way = next((i for i in range(1, len(parts)) if os.path.lexists(path(OUT, '/'.join(parts[:i])))
-                    and not os.path.isdir(path(OUT, '/'.join(parts[:i])))), None)
+        way = next((i for i in range(1, len(parts)) if in_way(path(OUT, '/'.join(parts[:i])))), None)
         if way is not None:   # a folder on its way that a file of the HUD's takes now: that folder is kept beside the
             # file, whole, in one rename (all that is in it under one name, or none of it: a file in it held open, or a
             # name that cannot be given, keeps all of it in HOLD for the next update, never split over two names)
@@ -1302,8 +1305,8 @@ def restore_held(held):
         except OSError as e:
             kept(src, f'a file of yours could not be put back to {rel} ({e}); it is safe in {src}, and the next '
                       'update puts it back')
-    for folder in [d for d, _, _ in os.walk(base, topdown=False)] + [os.path.join(OUT, HOLD)]:   # the folders left
-        f = os.path.normcase(os.path.normpath(folder))                                          # empty, HOLD with them
+    for folder in _folders_in(base) + [os.path.join(OUT, HOLD)]:   # the folders left empty, HOLD with them
+        f = os.path.normcase(os.path.normpath(folder))
         if any(f == k or f.startswith(k + os.sep) for k in stay):   # but not what is kept in HOLD, nor what is in it
             continue
         try:
@@ -1336,6 +1339,7 @@ def _rename(src, dst, tries=6):
 
 THEIRS = 'rk_theirs'   # in SWAP_OLD: what of the player's recover_parts takes out of the new parts, kept with the swap
                        # it belongs to until all the old parts are back (a try that stops carries on with it next time)
+EARLIER = 'rk_theirs_earlier'   # in SWAP_OLD too: what an earlier try held, when a later one finds a path of it again
 
 
 def _theirs_in(root, entry, made, hud):
@@ -1343,11 +1347,16 @@ def _theirs_in(root, entry, made, hud):
     '/', a folder's ending in '/'. A file is the HUD's when the new build's list names it (made, as compared); a
     folder is the HUD's when the list names a file in it, at any depth (hud: those folders, as compared), and is
     looked into. Any other folder is the player's with all that is in it, empty or not (also at a path the list names
-    as a file: a list of files makes no folder the HUD's), and is one entry, to be moved in one rename: never split.
-    A link is an entry of its own, never followed. OSError when a folder cannot be read."""
+    as a file, and a part's own folder: a list of files makes no folder the HUD's), and is one entry, to be moved in
+    one rename: never split. A link (is_link: a symbolic link, a junction) is one entry, never looked into or
+    followed: what it points to is somewhere else. OSError when a folder cannot be read."""
     full = os.path.join(root, entry)
-    if os.path.islink(full) or not os.path.isdir(full):   # a part that is one file (info.vdf)
+    if is_link(full):
+        return [entry]
+    if not os.path.isdir(full):   # a part that is one file (info.vdf)
         return [] if _key(entry) in made else [entry]
+    if _key(entry) not in hud:   # no file of the new build's in it: the player's, whole
+        return [entry + '/']
     out = []
 
     def look(rel):
@@ -1355,7 +1364,9 @@ def _theirs_in(root, entry, made, hud):
             found = sorted(it, key=lambda e: e.name)
         for e in found:
             r = rel + '/' + e.name
-            if e.is_dir(follow_symlinks=False) and not e.is_symlink():
+            if is_link(e.path):
+                out.append(r)
+            elif e.is_dir(follow_symlinks=False):
                 if _key(r) in hud:
                     look(r)
                 else:
@@ -1366,20 +1377,28 @@ def _theirs_in(root, entry, made, hud):
     return out
 
 
-def _hold_one(src, hold, rel):
-    """src into hold at rel (the folders on the way made as needed), in one rename. False when its place there is
-    taken (something there already, or a file on the way): nothing is moved then. When the rename fails (OSError), the
-    folders it made on the way go again, so none of them is left to be taken for an empty folder of the player's."""
+def _free_in(hold, rel):
+    """rel's place in hold is free: nothing there, and every folder on the way a folder (not a file, not a link) or
+    not there yet."""
     parts = rel.rstrip('/').split('/')
     way = [hold] + [os.path.join(hold, *parts[:i]) for i in range(1, len(parts))]
-    to = os.path.join(hold, *parts)
-    if os.path.lexists(to) or any(os.path.lexists(p) and (os.path.islink(p) or not os.path.isdir(p)) for p in way):
+    return not os.path.lexists(os.path.join(hold, *parts)) and not any(
+        os.path.lexists(p) and (_link_or_unknown(p) or not os.path.isdir(p)) for p in way)
+
+
+def _hold_one(src, hold, rel):
+    """src into hold at rel (the folders on the way made as needed), in one rename. False when its place there is
+    taken (_free_in): nothing is moved then. When the rename fails (OSError), the folders it made on the way go again,
+    so none of them is left to be taken for an empty folder of the player's."""
+    if not _free_in(hold, rel):
         return False
+    parts = rel.rstrip('/').split('/')
+    way = [hold] + [os.path.join(hold, *parts[:i]) for i in range(1, len(parts))]
     new = [p for p in way if not os.path.lexists(p)]
     try:
         for p in new:
             os.mkdir(p)
-        os.rename(src, to)
+        os.rename(src, os.path.join(hold, *parts))
     except OSError:
         for p in reversed(new):
             try:
@@ -1391,17 +1410,29 @@ def _hold_one(src, hold, rel):
 
 
 def _prune_way(hold, hud):
-    """The folders in hold that were made only on the way to what is in it (the parts, and the HUD's folders: hud, as
-    compared) and have nothing in them: a try that stopped between making one and the rename left it. Taken away,
-    hold too when nothing is left in it; never a folder of the player's (none of them is one of the HUD's)."""
-    for d, _, _ in os.walk(hold, topdown=False):
+    """The folders in hold that were made only on the way to what is in it (the HUD's folders: hud, as compared) and
+    have nothing in them: a try that stopped between making one and the rename left it. Taken away, hold too when
+    nothing is left in it; never a folder of the player's (none of them is one of the HUD's), never a link."""
+    for d in _folders_in(hold):
         rel = os.path.relpath(d, hold).replace(os.sep, '/')
-        if os.path.islink(d) or (rel != '.' and '/' in rel and _key(rel) not in hud):
+        if rel != '.' and _key(rel) not in hud:
             continue
         try:
             os.rmdir(d)   # only when empty
         except OSError:
             pass
+
+
+def _theirs_held(old):
+    """The folders in SWAP_OLD that hold what of the player's recover_parts took out: the earlier ones (EARLIER,
+    EARLIER2...), oldest first, then THEIRS."""
+    base = os.path.join(old, EARLIER)
+    earlier = []
+    for n in os.listdir(old) if os.path.isdir(old) else []:
+        number = owner.backup_number(base, os.path.join(old, n))
+        if number is not None:
+            earlier.append((number, os.path.join(old, n)))
+    return [p for _, p in sorted(earlier)] + [p for p in [os.path.join(old, THEIRS)] if os.path.lexists(p)]
 
 
 def recover_parts():
@@ -1418,37 +1449,38 @@ def recover_parts():
         print('  finished an earlier update that stopped once the new HUD was in place')
     elif os.path.isdir(old):
         # the new build's own files (its list, kept in STAGE): anything else in a new part (a file of the player's an
-        # older updater put back there, or one put there since, a folder of theirs whole) is held first and goes back
-        # into the old part. It waits in SWAP_OLD/THEIRS, with this swap: a try that stops (a file held open) carries
-        # on with the same folder next time, so a folder of the player's is never split over two holds, and only once
-        # all the old parts are back does it go to HOLD, in one rename
+        # older updater put back there, or one put there since, a folder of theirs whole, a link) is held first and
+        # goes back into the old part. It waits in SWAP_OLD/THEIRS, with this swap: a try that stops (a file held
+        # open) carries on with the same folder next time, so a folder of the player's is never split over two holds,
+        # and only once all the old parts are back does it go to HOLD, in one rename
         made = _listed(os.path.join(stage, BUILT), whole=True) or set()
         hud = {'/'.join(m.split('/')[:i]) for m in made for i in range(1, m.count('/') + 1)}
         theirs, top = os.path.join(old, THEIRS), os.path.join(OUT, HOLD)
-        apart = []   # holds of their own, for one whose place in THEIRS is taken (put there since: never merged)
+        todo = {entry: _theirs_in(OUT, entry, made, hud) for entry in HUD_PARTS
+                if os.path.lexists(os.path.join(old, entry)) and os.path.lexists(os.path.join(OUT, entry))}
+        if any(not _free_in(theirs, rel) for rels in todo.values() for rel in rels):
+            # a path an earlier try held is in a new part again (put there since): what that try held stays together
+            # as it is (EARLIER), and all this one holds goes together into a THEIRS of its own; neither is moved over
+            # the other, nor split between the two
+            _rename(theirs, free_name(os.path.join(old, EARLIER)))
         for entry in HUD_PARTS:
             aside, cur = os.path.join(old, entry), os.path.join(OUT, entry)
             if not os.path.lexists(aside):
                 continue
             if os.path.lexists(cur):   # the new part, swapped in already: out of the way, with the rest of the stage
-                for rel in _theirs_in(OUT, entry, made, hud):
+                for rel in todo.get(entry, []):
                     src = os.path.join(OUT, *rel.rstrip('/').split('/'))
-                    if not any(_hold_one(src, h, rel) for h in [theirs] + apart[-1:]):
-                        os.makedirs(top, exist_ok=True)
-                        apart.append(tempfile.mkdtemp(prefix='build_', dir=top))
-                        if not _hold_one(src, apart[-1], rel):   # (an empty folder of its own: never)
-                            raise OSError(f'{src} could not be held aside')
+                    if not _hold_one(src, theirs, rel):   # (put there since this try began: the next one sees it)
+                        raise OSError(f'{src} could not be held aside: its place in {theirs} was taken')
                 if os.path.lexists(cur):
                     os.makedirs(stage, exist_ok=True)
                     _rename(cur, free_name(os.path.join(stage, entry)))
             _rename(aside, cur)
-        for h in apart:
-            _prune_way(h, hud)
-        if os.path.lexists(theirs):
-            _prune_way(theirs, hud)
-        if os.path.lexists(theirs):   # all the old parts back: the player's go to HOLD, for put_back_held
-            os.makedirs(top, exist_ok=True)
-            _rename(theirs, free_name(os.path.join(top, 'build_swap')))
+        for held in _theirs_held(old):   # all the old parts back: the player's go to HOLD, the earliest first, each
+            _prune_way(held, hud)        # in one rename, for put_back_held
+            if os.path.lexists(held):
+                os.makedirs(top, exist_ok=True)
+                _rename(held, free_name(os.path.join(top, 'build_swap')))
         os.rmdir(old)
         print('  put back the HUD an earlier update had left halfway')
     if os.path.lexists(stage):
@@ -2215,8 +2247,12 @@ def main():
         print('       Nothing else was changed: your HUD Settings picks were not read, and wait in TF2\'s cfg folder for')
         print('       the next update. Close what may have the HUD\'s folder open (TF2, an Explorer window, an antivirus')
         print('       scan) and run update.bat again.')
-        if os.path.lexists(os.path.join(OUT, SWAP_OLD, THEIRS)):
-            print(f'       Your own files from the HUD\'s folders are safe in {os.path.join(OUT, SWAP_OLD, THEIRS)};')
+        try:
+            held = _theirs_held(os.path.join(OUT, SWAP_OLD))
+        except OSError:
+            held = []
+        if held:
+            print(f'       Your own files from the HUD\'s folders are safe in {", ".join(held)};')
             print('       the next update puts them back.')
         keep_warnings()
         sys.exit(1)
@@ -2300,6 +2336,7 @@ def main():
         except OSError as e:
             stop_unchanged(f'the HUD\'s folders could not be read or made ready for the build ({e}).')
         refs = [os.path.join(OUT, *rel.split('/')) for rel in theirs if rel.lower().endswith(('.res', '.txt', '.vmt'))]
+        refs = [path for path in refs if os.path.isfile(path)]
         with outputs_in(stage):
             build_parts(work, pdir, own, refs)
         check_stage(stage)
@@ -2666,7 +2703,8 @@ def clear_sound_cache(dst):
     named after the HUD beside it in tf/custom) and TF2 writes fresh ones."""
     found = []
     for base in {os.path.normcase(os.path.abspath(p)) for p in (dst, OUT)}:
-        for d, _, files in os.walk(base):
+        for d, subs, files in os.walk(base):
+            subs[:] = _not_links(d, subs)   # what a link points to is not the HUD's
             found += [os.path.join(d, f) for f in files if f.lower().endswith('.sound.cache')]
     custom = os.path.dirname(os.path.abspath(dst))
     if os.path.isdir(custom):
@@ -2702,25 +2740,91 @@ def _raise(e):
     raise e
 
 
+_NAME_SURROGATE = 0x20000000   # a Windows reparse point that names another place (IsReparseTagNameSurrogate): a
+                               # symbolic link, a junction; not one a program keeps a file in (a OneDrive file, say)
+
+
+def _linked(st):
+    """st (an lstat) is of a link: a symbolic link, or on Windows a junction or another reparse point naming another
+    place (os.path.islink and os.walk take a junction for a folder of its own)."""
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    if not getattr(st, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        return False
+    tag = getattr(st, 'st_reparse_tag', None)   # (none before Python 3.8: any reparse point is taken for a link)
+    return tag is None or bool(tag & _NAME_SURROGATE)
+
+
+def is_link(path):
+    """path is a link (_linked). In the HUD's folders a link is an entry of its own, like a file: never looked into
+    or followed (what it points to is somewhere else, not the HUD's), the player's (a build makes none), and moved
+    as itself. OSError when it cannot be looked at."""
+    return _linked(os.lstat(path))
+
+
+def _link_or_unknown(path):
+    """is_link, and True when path cannot be looked at: never written into or gone into on a guess."""
+    try:
+        return is_link(path)
+    except OSError:
+        return True
+
+
+def _not_links(d, subs):
+    """The folders in subs (names in d) that are no link, for os.walk to go into: one that cannot be looked at is left
+    out too (never gone into on a guess)."""
+    keep = []
+    for s in subs:
+        try:
+            if not is_link(os.path.join(d, s)):
+                keep.append(s)
+        except OSError:
+            pass
+    return keep
+
+
+def _folders_in(root):
+    """root and every folder under it, deepest first, for taking away the empty ones: a link is no folder here (never
+    looked into)."""
+    found = []
+    for d, subs, _ in os.walk(root):
+        subs[:] = _not_links(d, subs)
+        found.append(d)
+    return found[::-1]
+
+
+def links_in(root):
+    """The links in root (is_link), as paths relative to it with '/'; ['.'] when root itself is one. OSError when a
+    folder in it cannot be read."""
+    if is_link(root):
+        return ['.']
+    return [rel for rel in files_in(root) if is_link(os.path.join(root, *rel.split('/')))]
+
+
 def files_in(root):
-    """Every file under root, as paths relative to it with '/'. A folder in it that cannot be read raises OSError: a
-    list with a gap would let what is in that folder be taken for nothing (and the player's files there be lost)."""
+    """Every file under root, as paths relative to it with '/', and every link (is_link: an entry of its own, never
+    looked into). A folder in it that cannot be read raises OSError: a list with a gap would let what is in that
+    folder be taken for nothing (and the player's files there be lost)."""
     out = []
-    for d, _, fs in os.walk(root, onerror=_raise):
-        out += [os.path.relpath(os.path.join(d, f), root).replace(os.sep, '/') for f in fs]
+    for d, subs, fs in os.walk(root, onerror=_raise):
+        links = [s for s in subs if is_link(os.path.join(d, s))]
+        subs[:] = [s for s in subs if s not in links]
+        out += [os.path.relpath(os.path.join(d, f), root).replace(os.sep, '/') for f in fs + links]
     return out
 
 
 def empty_folders(root, parts=None):
     """The folders with nothing in them under root (or under its `parts`), as paths relative to root with '/'. A
-    folder of the player's is theirs like a file, empty or not: carried over too (hold_theirs, install_copy). OSError
-    when a folder cannot be read, as files_in."""
-    tops = [root] if parts is None else [os.path.join(root, e) for e in parts if os.path.isdir(os.path.join(root, e))]
+    folder of the player's is theirs like a file, empty or not: carried over too (hold_theirs, install_copy). A link
+    is not looked into (files_in names it). OSError when a folder cannot be read, as files_in."""
+    tops = [root] if parts is None else [os.path.join(root, e) for e in parts if os.path.isdir(os.path.join(root, e))
+                                         and not is_link(os.path.join(root, e))]
     out = []
     for top in tops:
         for d, subs, fs in os.walk(top, onerror=_raise):
             if not subs and not fs and os.path.normpath(d) != os.path.normpath(root):
                 out.append(os.path.relpath(d, root).replace(os.sep, '/'))
+            subs[:] = [s for s in subs if not is_link(os.path.join(d, s))]
     return out
 
 
@@ -2734,12 +2838,16 @@ def with_folders(rels):
 
 
 def install_files():
-    """What an install of this build puts in tf/custom: [(source, path in the install)]."""
+    """What an install of this build puts in tf/custom: [(source, path in the install)]. A link of the player's in the
+    project folder (is_link) is not among them: it stays there, and a copy of it would not be the link."""
     out = []
     for entry in HUD_PARTS + ('README.txt', 'LICENSE.txt'):
         src = os.path.join(OUT, entry)
+        if os.path.lexists(src) and is_link(src):
+            continue
         if os.path.isdir(src):
-            out += [(os.path.join(src, *rel.split('/')), entry + '/' + rel) for rel in files_in(src)]
+            out += [(os.path.join(src, *rel.split('/')), entry + '/' + rel) for rel in files_in(src)
+                    if not is_link(os.path.join(src, *rel.split('/')))]
         elif os.path.isfile(src):
             out.append((src, entry))
     return out
@@ -2774,7 +2882,8 @@ def owned_files(path, listing, parts=None):
     player's), as paths relative to it. The HUD's: the ones the list its last install or build kept names (`listing`:
     rk_installed.txt / rk_built.txt; with none yet, every file the repository has shipped: LEGACY), the music and kill
     sound a build made (by content, _made_by_hud), the lists themselves, the sound caches TF2 writes and the system's
-    files. Every other file, at any depth and under any name, is the player's. parts: only files under these entries.
+    files. Every other file, at any depth and under any name, is the player's, and so is every link (is_link: a
+    build makes none, whatever path it is at). parts: only files under these entries.
     OSError when the list is there but cannot be read, or a folder cannot be read: whose a file is is not guessed."""
     owned = _listed(os.path.join(path, listing), whole=True)   # raises when there but unreadable or damaged
     if owned is None:   # no list yet (an install or a build before the lists existed): the repository's
@@ -2784,8 +2893,11 @@ def owned_files(path, listing, parts=None):
     hud, theirs = [], []
     for rel in rels:
         name = rel.lower().rsplit('/', 1)[-1]
-        if (_key(rel) in owned or _key(rel) in own or name.endswith('.sound.cache') or name in OS_FILES
-                or _made_by_hud(os.path.join(path, *rel.split('/')), rel)):
+        full = os.path.join(path, *rel.split('/'))
+        if is_link(full):
+            theirs.append(rel)
+        elif (_key(rel) in owned or _key(rel) in own or name.endswith('.sound.cache') or name in OS_FILES
+                or _made_by_hud(full, rel)):
             hud.append(rel)
         else:
             theirs.append(rel)
@@ -2793,11 +2905,14 @@ def owned_files(path, listing, parts=None):
 
 
 def part_files(root, parts):
-    """The files under root's `parts` (folders or single files), as paths relative to root with '/'."""
+    """The files under root's `parts` (folders or single files), as paths relative to root with '/'; a part that is a
+    link is one entry (is_link), as a file is."""
     rels = []
     for entry in parts:
         full = os.path.join(root, entry)
-        if os.path.isdir(full):
+        if os.path.lexists(full) and is_link(full):
+            rels.append(entry)
+        elif os.path.isdir(full):
             rels += [entry + '/' + r for r in files_in(full)]
         elif os.path.isfile(full):
             rels.append(entry)
@@ -3002,7 +3117,8 @@ def game_settings(pending):
 def preflight_install():
     """Before anything changes (the settings' marks, TF2's config, kill sounds, other copies): an update stopped halfway
     is put back first, then an install that would have to stop, over a project folder or another mod at
-    tf/custom/reaper-hud, stops here and leaves all as it was."""
+    tf/custom/reaper-hud, or over a copy that is or holds a link of the player's (stop_for_links), stops here and
+    leaves all as it was."""
     if IN_CUSTOM or not vpk.TF:
         return
     dst = os.path.join(vpk.TF, 'custom', HUD_NAME)
@@ -3020,6 +3136,29 @@ def preflight_install():
         print('       were not read and wait for the next update). Run update.bat from that folder instead, or move it')
         print('       out of tf/custom, then run update.bat here again.')
         sys.exit(1)
+    try:
+        links = links_in(dst) if is_our_install(dst) else []
+    except OSError as e:   # a folder of it that cannot be read could hide a link: nothing is guessed
+        print(f'ERROR: {dst} could not be read in full ({e}),')
+        print('       so the update stopped before changing anything (your HUD Settings picks were not read and wait')
+        print('       for the next update). Close what may have it open (an Explorer window, an antivirus scan) and run')
+        print('       update.bat again.')
+        sys.exit(1)
+    if links:
+        stop_for_links(dst, links)
+
+
+def stop_for_links(dst, links):
+    """An install over a copy that is, or holds, a link of the player's (is_link) stops before changing anything:
+    the install copies the HUD into place, and a copy of a link would not be the link."""
+    what = 'is a link to a folder somewhere else' if links == ['.'] else (
+        'holds a link of yours (to a folder or file somewhere else): ' + ', '.join(links[:5])
+        + (' ...' if len(links) > 5 else ''))
+    print(f'ERROR: {dst} {what}.')
+    print('       An install copies the HUD into place, and a copy of a link would not be the link, so the update')
+    print('       stopped before changing anything (your HUD Settings picks were not read and wait for the next')
+    print('       update). Move the link out of that place, run update.bat again, then put the link back.')
+    sys.exit(1)
 
 
 def install_copy(dst):
@@ -3039,12 +3178,18 @@ def install_copy(dst):
             os.rename(old, dst)
             if is_project(dst) or (os.path.isfile(os.path.join(dst, 'info.vdf')) and not is_our_install(dst)):
                 raise OSError(f'{dst} is a project folder or another mod, put back where it was; not replaced')
+        elif links_in(old):   # left by an older updater with a link of the player's in it: never deleted, kept whole
+            print(f'  moved what an earlier update left in {old} (a link of yours is in it) -> {move_aside(old)}')
         else:   # left after a swap that went through: its player files are in dst already
             shutil.rmtree(old)
     if os.path.isdir(stage):   # a stage left by an install that stopped: only the HUD's new files
         shutil.rmtree(stage)
     new = install_files()
     ours = os.path.isdir(dst) and is_our_install(dst)
+    links = links_in(dst) if ours else []   # (preflight_install stops on these before anything changes)
+    if links:
+        raise OSError(f'{dst} is or holds a link of yours ({", ".join(links[:5])}); a copy of it would not be the '
+                      'link: move it out of there, run update.bat again, then put it back')
     theirs = owned_files(dst, MANIFEST)[1] + [d + '/' for d in empty_folders(dst)] if ours else []
     new_keys = {_key(rel) for _, rel in new}
     new_dirs = with_folders([rel for _, rel in new]) - new_keys
@@ -3145,10 +3290,10 @@ def remove_other_copies(keep):
                  'update.bat in), then restart TF2.')
             continue
         try:
-            if owned_files(p, MANIFEST)[1] or empty_folders(p):   # a folder with nothing in it is the player's too
-                to = move_aside(p)
-                print(f'moved another copy of the HUD out of tf/custom (it holds files or folders of yours, nothing '
-                      f'was deleted) -> {to}')
+            if is_link(p) or owned_files(p, MANIFEST)[1] or empty_folders(p):   # an empty folder is the player's too,
+                to = move_aside(p)                                                # and a link (the link itself moves)
+                print(f'moved another copy of the HUD out of tf/custom (it holds files or folders of yours, or is a '
+                      f'link of yours; nothing was deleted) -> {to}')
             else:   # out of tf/custom first, in one step: a copy with a file held open is not left half deleted
                 trash = free_name(os.path.join(vpk.TF, 'rk_remove_' + entry))
                 os.rename(p, trash)
