@@ -370,6 +370,14 @@ def digits(s):
     return isinstance(s, str) and s.isascii() and s.isdigit() and len(s) <= 9
 
 
+def whole(value, default):
+    """A layout's whole number (a size), or default when it holds none int() reads ('p0.05', thousands of digits)."""
+    try:
+        return int(value or default)
+    except (TypeError, ValueError):
+        return default
+
+
 def append_custom_fonts(files):
     """Append shipped TTFs using the block format {"font" "..." "name" "..."} required by Linux TF2."""
     nums = [int(e[0]) for e in files if digits(e[0])]
@@ -928,10 +936,7 @@ def patch_building(root, rel):
         if (kv.get(ent[1], 'ControlName') or '').lower() == 'cbuildingstatusalerttray':
             kv.set(ent[1], 'visible', 0)
         elif ent[0] in ('WrenchIcon', 'SapperIcon'):
-            try:
-                iw, ih = int(kv.get(ent[1], 'wide') or 27), int(kv.get(ent[1], 'tall') or 27)
-            except ValueError:   # a size the build does not know ('p0.05'...): the stock's 27
-                iw = ih = 27
+            iw, ih = whole(kv.get(ent[1], 'wide'), 27), whole(kv.get(ent[1], 'tall'), 27)   # each on its own
             kv.setmany(ent[1], xpos=w - s // 2 - 4 - iw // 2, ypos=3 + s // 2 - ih // 2,
                        iconColor='236 232 232 255' if ent[0] == 'WrenchIcon' else '255 52 76 255')
     # its lines (Building..., not built, kills, teleports, charging, upgrade) larger, in the in-game face
@@ -1175,13 +1180,15 @@ def put_back_held():
 def hold_theirs(keep):
     """Before the HUD's parts in the project folder are swapped for a new build's (replace_parts): the player's own
     files in them (owned_files with the BUILT list: every file the last build did not make, at any depth, under any
-    name) are moved into a folder of this build's own in HOLD, so the parts hold only the HUD's files when they move;
-    restore_held puts them back. The videos in `keep` stay where they are. All or nothing: when one cannot be moved (a
-    program holds it open), those moved go back and OSError is raised; so is one when the list or a folder cannot be
-    read. Returns ((that folder, the files held), the HUD's files)."""
+    name), and the folders in them with nothing in them (path and '/'), are moved into a folder of this build's own in
+    HOLD, so the parts hold only the HUD's files when they move; restore_held puts them back. The videos in `keep`
+    stay where they are. All or nothing: when one cannot be moved (a program holds it open), those moved go back and
+    OSError is raised; so is one when the list or a folder cannot be read. Returns ((that folder, the paths held),
+    the HUD's files)."""
     put_back_held()
     hud, theirs = owned_files(OUT, BUILT, parts=HUD_PARTS)
     theirs = [rel for rel in theirs if _abs_key(os.path.join(OUT, *rel.split('/'))) not in keep]
+    theirs += [d + '/' for d in empty_folders(OUT, HUD_PARTS)]   # a folder with nothing in it goes along too
     if not theirs:
         return (None, []), hud
     top = os.path.join(OUT, HOLD)
@@ -1190,9 +1197,9 @@ def hold_theirs(keep):
     held = []
     try:
         for rel in theirs:
-            to = os.path.join(base, *rel.split('/'))
+            to = os.path.join(base, *rel.rstrip('/').split('/'))
             os.makedirs(os.path.dirname(to), exist_ok=True)
-            os.rename(os.path.join(OUT, *rel.split('/')), to)
+            os.rename(os.path.join(OUT, *rel.rstrip('/').split('/')), to)
             held.append(rel)
     except OSError:
         restore_held((base, held))
@@ -1201,22 +1208,37 @@ def hold_theirs(keep):
 
 
 def restore_held(held):
-    """The player's files held aside (hold_theirs) back where they were. One whose place the HUD has a file of its own
-    in now is kept beside it as <name>.rk_yours (owner.backup_name: one past the highest number there), as an install
-    keeps one. held: (the folder in HOLD they are in, those files; None: every file in it, left by a build that was
-    stopped). One that cannot be moved back, or given its name (a folder that cannot be listed), stays safe in HOLD for
-    the next build, and is reported. Returns (those put back where they were, those kept as .rk_yours)."""
+    """The player's files held aside (hold_theirs) back where they were, and their folders with nothing in them (path
+    and '/'). One whose place the HUD has a file of its own in now is kept beside it as <name>.rk_yours
+    (owner.backup_name: one past the highest number there), as an install keeps one; so is a folder of the player's
+    on the way to one, where the HUD has a file now (one new name for all that is in it). held: (the folder in HOLD
+    they are in, those paths; None: all that is in it, left by a build that was stopped). First all whose place is
+    free, then the others, so a name given out sees every number there. One that cannot be moved back, or given its
+    name (a folder that cannot be listed), stays safe in HOLD for the next build, and is reported. Returns (those put
+    back, those kept under a new name)."""
     base, held = held
     if base is None:
         return [], []
     if held is None:
-        held = files_in(base) if os.path.isdir(base) else []
-    back, clashes, later = [], [], []
-    for rel in held:   # first every file whose place is free (a .rk_yours of an earlier clash goes back as it was)
-        src, dst = os.path.join(base, *rel.split('/')), os.path.join(OUT, *rel.split('/'))
+        held = files_in(base) + [d + '/' for d in empty_folders(base)] if os.path.isdir(base) else []
+    back, clashes, later, renamed = [], [], [], {}
+
+    def path(root, rel):
+        return os.path.join(root, *rel.rstrip('/').split('/'))
+
+    def blocked(rel):   # a folder on its way is a file of the HUD's now
+        parts = rel.rstrip('/').split('/')
+        return any(os.path.lexists(path(OUT, '/'.join(parts[:i]))) and not os.path.isdir(path(OUT, '/'.join(parts[:i])))
+                   for i in range(1, len(parts)))
+
+    for rel in held:   # first all whose place is free (a .rk_yours of an earlier clash goes back as it was)
+        src, dst = path(base, rel), path(OUT, rel)
         if not os.path.lexists(src):
             continue
-        if os.path.lexists(dst):
+        if rel.endswith('/') and os.path.isdir(dst):
+            back.append(rel)   # that folder is there already
+            continue
+        if os.path.lexists(dst) or blocked(rel):
             later.append(rel)
             continue
         try:
@@ -1227,11 +1249,34 @@ def restore_held(held):
             warn(f'a file of yours could not be put back to {rel} ({e}); it is safe in {src}, and the next update '
                  'puts it back')
     for rel in later:
-        src, dst = os.path.join(base, *rel.split('/')), os.path.join(OUT, *rel.split('/'))
-        try:   # its name too: a folder that cannot be listed gives none (owner.backup_name), and the file stays held
-            to = owner.backup_name(dst + '.rk_yours')
-            os.rename(src, to)
-            clashes.append(os.path.relpath(to, OUT).replace(os.sep, '/'))
+        src = path(base, rel)
+        try:   # the names too: a folder that cannot be listed gives none (owner.backup_name), and the file stays held
+            parts = rel.rstrip('/').split('/')
+            for i in range(1, len(parts)):   # a folder on the way that a file of the HUD's takes now: kept beside it
+                k = _key('/'.join(parts[:i]))
+                if k not in renamed:   # known only once it is made: a name that could not be given is tried again
+                    full = path(OUT, '/'.join(parts[:i]))
+                    if os.path.lexists(full) and not os.path.isdir(full):
+                        aside = os.path.relpath(owner.backup_name(full + '.rk_yours'), OUT).replace(os.sep, '/')
+                        os.makedirs(path(OUT, aside))
+                        clashes.append(aside + '/')
+                        renamed[k] = aside
+                    else:
+                        renamed[k] = None
+                if renamed[k]:
+                    parts[:i] = renamed[k].split('/')
+            to = '/'.join(parts) + ('/' if rel.endswith('/') else '')
+            dst = path(OUT, to)
+            if rel.endswith('/') and os.path.isdir(dst):
+                back.append(to)
+                continue
+            clash = os.path.lexists(dst)
+            if clash:
+                to = os.path.relpath(owner.backup_name(dst + '.rk_yours'), OUT).replace(os.sep, '/') + (
+                    '/' if rel.endswith('/') else '')
+            os.makedirs(os.path.dirname(path(OUT, to)), exist_ok=True)
+            os.rename(src, path(OUT, to))
+            (clashes if clash else back).append(to)   # named once it is there
         except OSError as e:
             warn(f'a file of yours could not be put back to {rel} ({e}); it is safe in {src}, and the next update '
                  'puts it back')
@@ -2541,6 +2586,28 @@ def files_in(root):
     return out
 
 
+def empty_folders(root, parts=None):
+    """The folders with nothing in them under root (or under its `parts`), as paths relative to root with '/'. A
+    folder of the player's is theirs like a file, empty or not: carried over too (hold_theirs, install_copy). OSError
+    when a folder cannot be read, as files_in."""
+    tops = [root] if parts is None else [os.path.join(root, e) for e in parts if os.path.isdir(os.path.join(root, e))]
+    out = []
+    for top in tops:
+        for d, subs, fs in os.walk(top, onerror=_raise):
+            if not subs and not fs and os.path.normpath(d) != os.path.normpath(root):
+                out.append(os.path.relpath(d, root).replace(os.sep, '/'))
+    return out
+
+
+def with_folders(rels):
+    """Every path in rels and every folder on its way, as compared (_key): all the names they take in a folder."""
+    out = set()
+    for rel in rels:
+        parts = rel.rstrip('/').split('/')
+        out.update(_key('/'.join(parts[:i])) for i in range(1, len(parts) + 1))
+    return out
+
+
 def install_files():
     """What an install of this build puts in tf/custom: [(source, path in the install)]."""
     out = []
@@ -2832,7 +2899,9 @@ def preflight_install():
 
 def install_copy(dst):
     """This build into tf/custom/reaper-hud. The HUD's files are replaced and the player's files in it (owned_files)
-    stay where they are; one where the HUD now has a file of its own is kept beside it as <name>.rk_yours. Without an
+    and their folders with nothing in them stay where they are; one where the HUD now has a file (or a folder) of its
+    own is kept beside it as <name>.rk_yours, past every name there, a folder's too; so is a folder of the player's on
+    the way to one, where the HUD has a file now (one new name for all that is in it). Without an
     info.vdf of the HUD's, the folder is moved whole to tf/custom_disabled instead. A list of what was put there
     (MANIFEST) is for the next update. All is put together in tf/rk_install_new first and swapped in at the end: a
     failure on the way leaves the copy that was there (preflight_install puts back one stopped between the two
@@ -2851,24 +2920,40 @@ def install_copy(dst):
         shutil.rmtree(stage)
     new = install_files()
     ours = os.path.isdir(dst) and is_our_install(dst)
-    theirs = owned_files(dst, MANIFEST)[1] if ours else []
+    theirs = owned_files(dst, MANIFEST)[1] + [d + '/' for d in empty_folders(dst)] if ours else []
     new_keys = {_key(rel) for _, rel in new}
-    taken = set(new_keys) | {_key(rel) for rel in theirs}
-    copies, clashes = [], []
-    for rel in theirs:
-        to = rel
-        if _key(rel) in new_keys:   # the HUD has a file of its own here now: the player's is kept beside it, one
-            # past the highest .rk_yours number there (owner.next_name: the newest is the highest)
-            to = owner.next_name(rel + '.rk_yours', taken)
+    new_dirs = with_folders([rel for _, rel in new]) - new_keys
+    taken = with_folders([rel for _, rel in new] + theirs)   # every name there, a folder's too (an empty one as well)
+    copies, folders, clashes, renamed = [], [], [], {}
+    for rel in theirs:   # where each file and folder of the player's goes in the new copy
+        parts = rel.rstrip('/').split('/')
+        for i in range(1, len(parts)):   # a folder on the way whose name a file of the HUD's takes now: kept beside it
+            k = _key('/'.join(parts[:i]))
+            if k in new_keys:
+                if k not in renamed:
+                    renamed[k] = owner.next_name('/'.join(parts[:i]) + '.rk_yours', taken)
+                    taken.add(_key(renamed[k]))
+                    clashes.append(renamed[k] + '/')
+                parts[:i] = renamed[k].split('/')
+        to = '/'.join(parts)
+        if _key(to) in new_keys or (not rel.endswith('/') and _key(to) in new_dirs):
+            # the HUD has a file (or a folder) of its own here now: the player's is kept beside it, one past the
+            # highest .rk_yours number there (owner.next_name: the newest is the highest)
+            to = owner.next_name(to + '.rk_yours', taken)
             taken.add(_key(to))
-            clashes.append(to)
-        copies.append((os.path.join(dst, *rel.split('/')), to))
+            clashes.append(to + ('/' if rel.endswith('/') else ''))
+        if rel.endswith('/'):
+            folders.append(to)
+        else:
+            copies.append((os.path.join(dst, *rel.split('/')), to))
     aside = None
     try:
         for src, rel in new + copies:
             to = os.path.join(stage, *rel.split('/'))
             os.makedirs(os.path.dirname(to), exist_ok=True)
             shutil.copy2(src, to)
+        for rel in folders:
+            os.makedirs(os.path.join(stage, *rel.split('/')), exist_ok=True)
         with open(os.path.join(stage, MANIFEST), 'w', encoding='utf-8') as f:
             f.write('\n'.join(sorted(rel for _, rel in new)) + '\n')
         os.makedirs(os.path.dirname(dst), exist_ok=True)   # a first install: tf/custom may not be there yet

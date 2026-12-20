@@ -435,11 +435,12 @@ def screen_units(tf):
     try:
         root = kv.parse(open(path, encoding='utf-8', errors='replace').read())
         cfg = next((v for _, v, _ in root if isinstance(v, list)), None)
-        w, h = int(float(kv.get(cfg, 'setting.defaultres'))), int(float(kv.get(cfg, 'setting.defaultresheight')))
-    except (OSError, TypeError, ValueError, OverflowError):   # a width of 'inf' or '1e400' is no size either
+        w, h = float(kv.get(cfg, 'setting.defaultres')), float(kv.get(cfg, 'setting.defaultresheight'))
+    except (OSError, TypeError, ValueError):
         return None, None
-    if w <= 0 or h <= 0:
-        return None, None
+    if not (1 <= w <= 100000 and 1 <= h <= 100000):   # no screen: 0, below, nan, inf, 1e308 (all of it checked
+        return None, None                             # before any arithmetic)
+    w, h = int(w), int(h)
     return 480 * w / h, (w, h)
 
 

@@ -16,6 +16,7 @@ What it looks at:
 import datetime
 import glob
 import hashlib
+import math
 import os
 import re
 import struct
@@ -234,8 +235,14 @@ def launch_options():
     return out
 
 
-def music_volumes():
-    """Every snd_musicvolume the game's configs set: config.cfg first, then autoexec.cfg and configs in tf/custom."""
+VOLUME = re.compile(r'^[ \t]*snd_musicvolume[ \t]+(?:"([^"\r\n]*)"|([^\s";/]+))', re.M | re.I)
+NUMBER = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?')
+
+
+def music_volumes(skipped=None):
+    """Every snd_musicvolume the game's configs set: config.cfg first, then autoexec.cfg and configs in tf/custom.
+    Only a whole value that is a finite number counts ("0.65", "1e-3"); one that is not ("0garbage", "1.2.3", "0.5x",
+    5,000 digits, which float() makes inf) is left out, and named in `skipped` (a list) when one is given."""
     found = []
     files = [os.path.join(TF, 'cfg', 'config.cfg'), os.path.join(TF, 'cfg', 'autoexec.cfg')]
     files += sorted(glob.glob(os.path.join(CUSTOM, '*', 'cfg', '*.cfg')))
@@ -244,11 +251,13 @@ def music_volumes():
             text = open(f, encoding='utf-8', errors='replace').read()
         except OSError:
             continue
-        for m in re.finditer(r'^\s*snd_musicvolume\s+"?(-?[0-9.]+)"?', text, re.M | re.I):
-            try:   # '1.2.3' or '.' in a config of the player's is no volume: left out, the check goes on
-                found.append((os.path.relpath(f, TF), float(m.group(1))))
-            except ValueError:
-                pass
+        for m in VOLUME.finditer(text):
+            token = (m.group(1) if m.group(1) is not None else m.group(2)).strip()
+            value = float(token) if NUMBER.fullmatch(token) else None   # float() of such a token never raises
+            if value is not None and math.isfinite(value):
+                found.append((os.path.relpath(f, TF), value))
+            elif skipped is not None:
+                skipped.append((os.path.relpath(f, TF), token))
     return found
 
 
@@ -312,9 +321,12 @@ def check_music():
             say('  !! TF2\'s launch options in Steam have -nostartupsound: the game plays no menu music at all.')
             say('     Remove it there (TF2 > Properties > General > Launch options) to hear it.')
             break
-    vols = music_volumes()
+    skipped = []
+    vols = music_volumes(skipped)
     for f, v in vols:
         note(f'     snd_musicvolume {v:g} in tf\\{f}')
+    for f, token in skipped:
+        note(f'     snd_musicvolume "{token[:40]}" in tf\\{f} is not a number, so it was left out')
     if vols and vols[-1][1] <= 0:
         problems += 1
         f = vols[-1][0]
