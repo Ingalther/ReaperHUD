@@ -1208,6 +1208,12 @@ def hold_theirs(keep):
     return (base, held), hud
 
 
+_HELD_LEFT = {}   # what restore_held could not put back in this update: where it waits in HOLD (as compared) -> what
+                  # to say. Said once, after the last try (say_held): put_back_held tries twice in an update (at the
+                  # start, and again before the player's files are held aside), and a later try that puts it back takes
+                  # it off; the next update tries again and says it again while it is still held
+
+
 def restore_held(held):
     """The player's files held aside (hold_theirs) back where they were, and their folders with nothing in them (path
     and '/'). One whose place the HUD has a file of its own in now is kept beside it as <name>.rk_yours
@@ -1216,7 +1222,8 @@ def restore_held(held):
     two). held: (the folder in HOLD they are in, those paths; None: all that is in it, left by a build that was
     stopped). First all whose place is free, then the others, so a name given out sees every number there. One that
     cannot be moved back, or given its name (a folder that cannot be listed), stays safe in HOLD for the next build,
-    with all in it, and is reported. Returns (those put back, those kept under a new name)."""
+    with all in it, and is reported once, after the update's last try (_HELD_LEFT, say_held). Returns (those put back,
+    those kept under a new name)."""
     base, held = held
     if base is None:
         return [], []
@@ -1233,12 +1240,24 @@ def restore_held(held):
                    for i in range(1, len(parts)))
 
     stay = set()   # what could not be put back: kept in HOLD as it is, empty folders too (not taken for leftovers)
+
+    def kept(src, text):   # stays in HOLD; said as the update ends, once however many times it was tried
+        k = os.path.normcase(os.path.normpath(src))
+        stay.add(k)
+        _HELD_LEFT[k] = text
+
+    def moved(src):   # out of HOLD: what an earlier try in this update could not put back of it is not said
+        k = os.path.normcase(os.path.normpath(src))
+        for left in [n for n in _HELD_LEFT if n == k or n.startswith(k + os.sep)]:
+            del _HELD_LEFT[left]
+
     for rel in held:   # first all whose place is free (a .rk_yours of an earlier clash goes back as it was)
         src, dst = path(base, rel), path(OUT, rel)
         if not os.path.lexists(src):
             continue
         if rel.endswith('/') and os.path.isdir(dst):
             back.append(rel)   # that folder is there already
+            moved(src)
             continue
         if os.path.lexists(dst) or blocked(rel):
             later.append(rel)
@@ -1247,10 +1266,10 @@ def restore_held(held):
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             os.rename(src, dst)
             back.append(rel)
+            moved(src)
         except OSError as e:
-            stay.add(os.path.normcase(os.path.normpath(src)))
-            warn(f'a file of yours could not be put back to {rel} ({e}); it is safe in {src}, and the next update '
-                 'puts it back')
+            kept(src, f'a file of yours could not be put back to {rel} ({e}); it is safe in {src}, and the next '
+                      'update puts it back')
     done = set()   # folders of the player's on the way to others, moved (or kept in HOLD) whole: as compared
     for rel in later:
         parts = rel.rstrip('/').split('/')
@@ -1268,10 +1287,10 @@ def restore_held(held):
                 to = owner.backup_name(path(OUT, folder) + '.rk_yours')
                 os.rename(src, to)
                 clashes.append(os.path.relpath(to, OUT).replace(os.sep, '/') + '/')
+                moved(src)
             except OSError as e:
-                stay.add(os.path.normcase(os.path.normpath(src)))
-                warn(f'a folder of yours could not be put back to {folder} ({e}); it is safe in {src}, and the next '
-                     'update puts it back')
+                kept(src, f'a folder of yours could not be put back to {folder} ({e}); it is safe in {src}, and the '
+                          'next update puts it back')
             continue
         src, dst = path(base, rel), path(OUT, rel)
         try:   # its own place is taken: beside it, one past the highest number there (owner.backup_name; a folder
@@ -1279,10 +1298,10 @@ def restore_held(held):
             to = owner.backup_name(dst + '.rk_yours')
             os.rename(src, to)
             clashes.append(os.path.relpath(to, OUT).replace(os.sep, '/') + ('/' if rel.endswith('/') else ''))
+            moved(src)
         except OSError as e:
-            stay.add(os.path.normcase(os.path.normpath(src)))
-            warn(f'a file of yours could not be put back to {rel} ({e}); it is safe in {src}, and the next update '
-                 'puts it back')
+            kept(src, f'a file of yours could not be put back to {rel} ({e}); it is safe in {src}, and the next '
+                      'update puts it back')
     for folder in [d for d, _, _ in os.walk(base, topdown=False)] + [os.path.join(OUT, HOLD)]:   # the folders left
         f = os.path.normcase(os.path.normpath(folder))                                          # empty, HOLD with them
         if any(f == k or f.startswith(k + os.sep) for k in stay):   # but not what is kept in HOLD, nor what is in it
@@ -1315,11 +1334,80 @@ def _rename(src, dst, tries=6):
             time.sleep(0.25 * (n + 1))
 
 
+THEIRS = 'rk_theirs'   # in SWAP_OLD: what of the player's recover_parts takes out of the new parts, kept with the swap
+                       # it belongs to until all the old parts are back (a try that stops carries on with it next time)
+
+
+def _theirs_in(root, entry, made, hud):
+    """What of the player's is in a new part that recover_parts takes out (root/entry), as paths relative to root with
+    '/', a folder's ending in '/'. A file is the HUD's when the new build's list names it (made, as compared); a
+    folder is the HUD's when the list names a file in it, at any depth (hud: those folders, as compared), and is
+    looked into. Any other folder is the player's with all that is in it, empty or not (also at a path the list names
+    as a file: a list of files makes no folder the HUD's), and is one entry, to be moved in one rename: never split.
+    A link is an entry of its own, never followed. OSError when a folder cannot be read."""
+    full = os.path.join(root, entry)
+    if os.path.islink(full) or not os.path.isdir(full):   # a part that is one file (info.vdf)
+        return [] if _key(entry) in made else [entry]
+    out = []
+
+    def look(rel):
+        with os.scandir(os.path.join(root, *rel.split('/'))) as it:
+            found = sorted(it, key=lambda e: e.name)
+        for e in found:
+            r = rel + '/' + e.name
+            if e.is_dir(follow_symlinks=False) and not e.is_symlink():
+                if _key(r) in hud:
+                    look(r)
+                else:
+                    out.append(r + '/')
+            elif _key(r) not in made:
+                out.append(r)
+    look(entry)
+    return out
+
+
+def _hold_one(src, hold, rel):
+    """src into hold at rel (the folders on the way made as needed), in one rename. False when its place there is
+    taken (something there already, or a file on the way): nothing is moved then. When the rename fails (OSError), the
+    folders it made on the way go again, so none of them is left to be taken for an empty folder of the player's."""
+    parts = rel.rstrip('/').split('/')
+    way = [hold] + [os.path.join(hold, *parts[:i]) for i in range(1, len(parts))]
+    to = os.path.join(hold, *parts)
+    if os.path.lexists(to) or any(os.path.lexists(p) and (os.path.islink(p) or not os.path.isdir(p)) for p in way):
+        return False
+    new = [p for p in way if not os.path.lexists(p)]
+    try:
+        for p in new:
+            os.mkdir(p)
+        os.rename(src, to)
+    except OSError:
+        for p in reversed(new):
+            try:
+                os.rmdir(p)
+            except OSError:
+                pass
+        raise
+    return True
+
+
+def _prune_way(hold, hud):
+    """The folders in hold that were made only on the way to what is in it (the parts, and the HUD's folders: hud, as
+    compared) and have nothing in them: a try that stopped between making one and the rename left it. Taken away,
+    hold too when nothing is left in it; never a folder of the player's (none of them is one of the HUD's)."""
+    for d, _, _ in os.walk(hold, topdown=False):
+        rel = os.path.relpath(d, hold).replace(os.sep, '/')
+        if os.path.islink(d) or (rel != '.' and '/' in rel and _key(rel) not in hud):
+            continue
+        try:
+            os.rmdir(d)   # only when empty
+        except OSError:
+            pass
+
+
 def recover_parts():
     """Puts right what a build stopped halfway (the window closed, a power cut) left of the HUD's parts, before anything
     else: a new build not swapped in yet (STAGE) is deleted; parts swapped in part of the way (SWAP_OLD) go back to the
-    old ones (a file in a new part that the new build did not make, the player's, is held for put_back_held first,
-    and so is a folder in it with nothing in it);
+    old ones (what of the player's is in a new part goes into HOLD for put_back_held first: _theirs_in);
     parts swapped in whole (SWAP_DONE) stay, their list (BUILT, kept in STAGE until then) goes in place, and the old
     ones are deleted. Raises OSError when a part cannot be moved back (all stays as it is, for the next try)."""
     stage, old, done = (os.path.join(OUT, n) for n in (STAGE, SWAP_OLD, SWAP_DONE))
@@ -1330,26 +1418,37 @@ def recover_parts():
         print('  finished an earlier update that stopped once the new HUD was in place')
     elif os.path.isdir(old):
         # the new build's own files (its list, kept in STAGE): anything else in a new part (a file of the player's an
-        # older updater put back there, or one put there since) is held first and goes back into the old part
+        # older updater put back there, or one put there since, a folder of theirs whole) is held first and goes back
+        # into the old part. It waits in SWAP_OLD/THEIRS, with this swap: a try that stops (a file held open) carries
+        # on with the same folder next time, so a folder of the player's is never split over two holds, and only once
+        # all the old parts are back does it go to HOLD, in one rename
         made = _listed(os.path.join(stage, BUILT), whole=True) or set()
-        base = None
+        hud = {'/'.join(m.split('/')[:i]) for m in made for i in range(1, m.count('/') + 1)}
+        theirs, top = os.path.join(old, THEIRS), os.path.join(OUT, HOLD)
+        apart = []   # holds of their own, for one whose place in THEIRS is taken (put there since: never merged)
         for entry in HUD_PARTS:
             aside, cur = os.path.join(old, entry), os.path.join(OUT, entry)
             if not os.path.lexists(aside):
                 continue
             if os.path.lexists(cur):   # the new part, swapped in already: out of the way, with the rest of the stage
-                rels = [entry] if os.path.isfile(cur) else [entry + '/' + r for r in files_in(cur)] + [
-                    entry + '/' + d + '/' for d in empty_folders(cur)]   # a folder with nothing in it, too
-                for rel in [r for r in rels if _key(r.rstrip('/')) not in made]:
-                    if base is None:
-                        os.makedirs(os.path.join(OUT, HOLD), exist_ok=True)
-                        base = tempfile.mkdtemp(prefix='build_', dir=os.path.join(OUT, HOLD))
-                    to = os.path.join(base, *rel.rstrip('/').split('/'))
-                    os.makedirs(os.path.dirname(to), exist_ok=True)
-                    os.rename(os.path.join(OUT, *rel.rstrip('/').split('/')), to)
-                os.makedirs(stage, exist_ok=True)
-                _rename(cur, free_name(os.path.join(stage, entry)))
+                for rel in _theirs_in(OUT, entry, made, hud):
+                    src = os.path.join(OUT, *rel.rstrip('/').split('/'))
+                    if not any(_hold_one(src, h, rel) for h in [theirs] + apart[-1:]):
+                        os.makedirs(top, exist_ok=True)
+                        apart.append(tempfile.mkdtemp(prefix='build_', dir=top))
+                        if not _hold_one(src, apart[-1], rel):   # (an empty folder of its own: never)
+                            raise OSError(f'{src} could not be held aside')
+                if os.path.lexists(cur):
+                    os.makedirs(stage, exist_ok=True)
+                    _rename(cur, free_name(os.path.join(stage, entry)))
             _rename(aside, cur)
+        for h in apart:
+            _prune_way(h, hud)
+        if os.path.lexists(theirs):
+            _prune_way(theirs, hud)
+        if os.path.lexists(theirs):   # all the old parts back: the player's go to HOLD, for put_back_held
+            os.makedirs(top, exist_ok=True)
+            _rename(theirs, free_name(os.path.join(top, 'build_swap')))
         os.rmdir(old)
         print('  put back the HUD an earlier update had left halfway')
     if os.path.lexists(stage):
@@ -1686,9 +1785,22 @@ def warn(text):
     WARNINGS.append(text)
 
 
+def say_held():
+    """What of the player's restore_held could not put back in this update (_HELD_LEFT), said once each, after the
+    last try (main, once the parts are swapped; keep_warnings, when the update ends before): only what is still in
+    HOLD, and a folder for all that is in it."""
+    left = [k for k in _HELD_LEFT if os.path.lexists(k)]
+    for k in left:
+        if not any(k.startswith(o + os.sep) for o in left):
+            warn(_HELD_LEFT[k])
+    _HELD_LEFT.clear()
+
+
 def keep_warnings():
-    """The build's warnings beside the HUD for the install check (rk_report.txt), or none left from an older build."""
+    """The build's warnings beside the HUD for the install check (rk_report.txt), or none left from an older build.
+    What of the player's is still held aside and not said yet (say_held) is said first: an update that ends here."""
     import picks
+    say_held()
     path = os.path.join(OUT, WARNINGS_FILE)
     try:   # never in the way of the message it follows (an update that stops says why on its own)
         if WARNINGS:
@@ -2103,6 +2215,9 @@ def main():
         print('       Nothing else was changed: your HUD Settings picks were not read, and wait in TF2\'s cfg folder for')
         print('       the next update. Close what may have the HUD\'s folder open (TF2, an Explorer window, an antivirus')
         print('       scan) and run update.bat again.')
+        if os.path.lexists(os.path.join(OUT, SWAP_OLD, THEIRS)):
+            print(f'       Your own files from the HUD\'s folders are safe in {os.path.join(OUT, SWAP_OLD, THEIRS)};')
+            print('       the next update puts them back.')
         keep_warnings()
         sys.exit(1)
     video = video_info()
@@ -2217,6 +2332,7 @@ def main():
         print('       TF2\'s settings were not changed; your HUD Settings picks are kept for the next update.')
         keep_warnings()
         sys.exit(1)
+    say_held()   # the last try of this update to put back what an earlier one held aside was before the swap
     if back:
         print(f'  kept {len(back)} file(s) of yours in the HUD\'s folders: ' + ', '.join(back[:5])
               + (' ...' if len(back) > 5 else ''))
