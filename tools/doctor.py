@@ -18,7 +18,6 @@ import glob
 import hashlib
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -145,19 +144,30 @@ def companions(path):
 
 
 def move_out(path):
-    """Moves a folder or VPK (with its companions) into tf/custom_disabled, under a free name."""
+    """Moves a folder or VPK (with its companions) into tf/custom_disabled, under a free name. Each by one rename on
+    the same drive, so a folder moves whole or not at all (a copy and delete stopped by a file held open would leave
+    it split between the two places); when one cannot be moved, those moved go back and OSError is raised: all as
+    it was."""
     os.makedirs(DISABLED, exist_ok=True)
     moved = []
-    for src in [path] + companions(path):
-        name = os.path.basename(src)
-        dst, n = os.path.join(DISABLED, name), 2
-        while os.path.exists(dst):
-            stem, ext = os.path.splitext(name) if os.path.isfile(src) else (name, '')
-            dst = os.path.join(DISABLED, f'{stem} ({n}){ext}')
-            n += 1
-        shutil.move(src, dst)
-        moved.append(dst)
-    return moved
+    try:
+        for src in [path] + companions(path):
+            name = os.path.basename(src)
+            dst, n = os.path.join(DISABLED, name), 2
+            while os.path.lexists(dst):
+                stem, ext = os.path.splitext(name) if os.path.isfile(src) else (name, '')
+                dst = os.path.join(DISABLED, f'{stem} ({n}){ext}')
+                n += 1
+            os.rename(src, dst)
+            moved.append((src, dst))
+    except OSError:
+        for src, dst in reversed(moved):
+            try:
+                os.rename(dst, src)
+            except OSError:
+                pass
+        raise
+    return [dst for _, dst in moved]
 
 
 def tf2_running():

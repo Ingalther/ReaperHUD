@@ -39,4 +39,8 @@ rk_objsize.txt
 rk_warnings.txt
 rk_built.txt
 rk_pending.txt
-rk_*.txt.tmp
+rk_marks_read.txt
+# the player's files in the HUD's folders while a build runs (tools/build.py hold_theirs), and the
+# temporary files the small state files are written through (tools/picks.py write_store)
+rk_hold/
+rk_*.tmp

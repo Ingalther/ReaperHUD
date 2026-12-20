@@ -76,6 +76,8 @@ With TF2 closed, run update.bat. It pulls the latest version, rebuilds the HUD f
 files and checks the install: another HUD or a mod in tf\custom that mixes its files in with this
 one's is named and can be moved into tf\custom_disabled (nothing is deleted). It writes
 rk_report.txt next to itself: send that along with a screenshot when you report a problem.
+Files of your own in the HUD's folders stay; one where the HUD now needs that name is kept beside
+it as <name>.rk_yours.
 update.bat needs Git, Python 3, Pillow and numpy (all free) and offers to install the missing ones.
 
 UNINSTALL

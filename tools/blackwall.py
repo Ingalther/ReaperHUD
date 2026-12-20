@@ -448,18 +448,38 @@ def sounds(root, tf=None):
         src = os.path.join(SND, name + '.wav')
         if os.path.isfile(src):
             shutil.copy(src, os.path.join(root, 'sound', 'ui', 'rk', name + '.wav'))
+    import owner
     pick = killsound_choice(root, tf)
     labels = {n: lbl for n, lbl, *_ in KILLSOUNDS}
     ours = os.path.join(root, 'sound', 'ui', 'killsound.wav')
     if pick in labels and os.path.isfile(os.path.join(SND, pick + '.wav')):
+        # a kill sound of the player's own in this folder (not one of the HUD's) is kept beside it first
+        yours = owner.make_room(root, 'sound/ui/killsound.wav', is_killsound)
+        if yours:
+            print(f'  WARNING: a kill sound of yours was where the HUD puts the picked one; it is kept beside it: '
+                  f'{os.path.basename(yours)}')
+        os.makedirs(os.path.dirname(ours), exist_ok=True)
         shutil.copy(os.path.join(SND, pick + '.wav'), ours)
         print(f'  kill sound: {labels[pick]} (picked in HUD Settings)')
     elif pick:
-        if os.path.isfile(ours):
+        # only the HUD's own goes: a kill sound of the player's in this folder stays
+        if os.path.isfile(ours) and owner.is_hud(root, 'sound/ui/killsound.wav', is_killsound):
             os.remove(ours)
         print(f'  kill sound: not the HUD\'s ({pick})')
     else:
         print('  kill sound: none picked in HUD Settings yet')
+
+
+def is_killsound(path):
+    """True when the file at path is one of the HUD's kill sounds (its content: tools/sounds/ks_*.wav)."""
+    import doctor
+    if not _KS_DIGESTS:
+        _KS_DIGESTS.update(doctor.digest(os.path.join(SND, n + '.wav')) for n, *_ in KILLSOUNDS)
+        _KS_DIGESTS.discard(None)
+    return doctor.digest(path) in _KS_DIGESTS
+
+
+_KS_DIGESTS = set()
 
 
 def other_sounds(root, tf):

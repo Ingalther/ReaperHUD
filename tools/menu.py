@@ -610,28 +610,37 @@ def patch_notes_draw(cv):
     cv.text(rx, y0 + 28, 'LATEST  v' + P.VERSION, F('mono', 12), rgba(GREY), 'rm')
     y = y0 + 48
 
-    def box(y, entry, colour, bar, title_font, fill_a, title_dy, body_dy):
-        """A boxed message: its title, then its text wrapped under it; returns the box's foot."""
-        title, text = entry
-        f_body = F('bar5', 14)
-        lines = _wrap(cv, text, f_body, rx - lx - 28)
+    f_body = F('bar5', 14)
+    bottom = y1 - 46
+    # the boxed messages: the note to every player first, larger than anything else on the page, in white; then the
+    # alert in red. Each: [title, its text's lines, colour, bar, title font, fill alpha, title dy, text dy, gap under]
+    boxes = []
+    notice = getattr(P, 'NOTICE', None)
+    if notice:
+        boxes.append([notice[0], _wrap(cv, notice[1], f_body, rx - lx - 28), WHITE, WHITE, F('raj7', 24), 22, 18, 41,
+                      10])
+    boxes.append([P.ALERT[0], _wrap(cv, P.ALERT[1], f_body, rx - lx - 28), RED, RED, F('raj7', 20), 50, 15, 35, 20])
+    # room is kept for the newest version first (its heading, a line and an ellipsis, at the smallest size): where the
+    # messages would take it (another Pillow wraps them wider), their text is cut, the alert's first, with an ellipsis
+    ver_min = 18 + 12 * 2 + 4
+
+    def boxes_h():
+        return sum(b[7] + 17 * len(b[1]) - 1 + b[8] for b in boxes)
+    for b in reversed(boxes):
+        while y + boxes_h() + ver_min > bottom and len(b[1]) > 2:
+            b[1] = b[1][:-2] + ['…']
+    for title, lines, colour, bar, title_font, fill_a, title_dy, body_dy, gap in boxes:
         h = body_dy + 17 * len(lines) - 1
         cv.chamfer(lx, y, rx, y + h, fill=rgba(colour, fill_a), br=10)
         cv.rect(lx, y, lx + 4, y + h, rgba(bar))
         cv.text(lx + 14, y + title_dy, title, title_font, rgba(colour if colour != RED else HOT), 'lm', spacing=1)
         for k, ln in enumerate(lines):
             cv.text(lx + 14, y + body_dy + 17 * k, ln, f_body, rgba(WHITE), 'lm')
-        return y + h
-
-    notice = getattr(P, 'NOTICE', None)
-    if notice:   # the note to every player first, larger than anything else on the page, in white
-        y = box(y, notice, WHITE, WHITE, F('raj7', 24), 22, 18, 41) + 10
-    y = box(y, P.ALERT, RED, RED, F('raj7', 20), 50, 15, 35)
-    top = y + 20
-    bottom = y1 - 46
+        y += h + gap
+    top = y
     f_ver = F('raj7', 15)
 
-    def layout(ncol, size=13, gap=20, upto=None, clip=False):
+    def layout(ncol, size=13, gap=20, upto=None, clip=False, coming=True):
         nonlocal f_item, lh
         f_item, lh = F('bar5', size), size + 2
         cw = (rx - lx - gap * (ncol - 1)) / ncol
@@ -642,7 +651,7 @@ def patch_notes_draw(cv):
                 rows += [(ln, hot, k == 0) for k, ln in enumerate(_wrap(cv, text, f_item, cw - 14))]
             blocks.append(('ver', ver, rows, 18 + lh * len(rows) + 4))
         rows = []
-        for text in P.NEXT:
+        for text in (P.NEXT if coming else []):
             rows += [(ln, None, k == 0) for k, ln in enumerate(_wrap(cv, text, f_item, cw - 14))]
         if rows:   # nothing listed: no COMING NEXT heading either
             blocks.append(('next', 'COMING NEXT', rows, 20 + lh * len(rows)))
@@ -671,7 +680,7 @@ def patch_notes_draw(cv):
         upto -= 1
         placed = layout(3, 11, upto=upto)
     if placed is None:   # even the newest version alone is taller than a column: its first lines only
-        placed = layout(3, 10, upto=1, clip=True) if bottom - top >= 18 + 2 * 12 + 4 else []
+        placed = layout(3, 10, upto=1, clip=True, coming=False) if bottom - top >= ver_min else []
     placed = placed or []
     for cx, y, cw, (kind, head, rows, _) in placed:
         if kind == 'ver':

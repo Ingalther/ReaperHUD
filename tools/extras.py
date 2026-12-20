@@ -195,13 +195,28 @@ def crosshairs(root, out):
     for n, lbl in (('mine', 'MINE'), ('save', 'SAVE')):
         out.thumb(f'xh_{n}', crosshair_card(None, label=lbl), mips=False)
         out.thumb(f'xh_{n}_h', crosshair_card(None, hover=True, label=lbl), mips=False)
+    hud_cfg(root, 'rk_crosshair_default.cfg',
+            '// The Reaper HUD: HUD Settings > CROSSHAIR > DEFAULT. Each weapon\'s own crosshair, in the stock grey.\n'
+            'crosshair 1\ncl_crosshair_file ""\ncl_crosshair_red 200\ncl_crosshair_green 200\ncl_crosshair_blue 200\n')
+    hud_cfg(root, 'rk_crosshair_hud.cfg',
+            '// The Reaper HUD: HUD Settings > CROSSHAIR > one of the HUD\'s. The HUD draws it itself, so the game\'s '
+            'own is turned off.\ncrosshair 0\ncl_crosshair_file ""\n')
+
+
+CFG_HEADER = b'// The Reaper HUD'   # the first line of every config the HUD writes (owner.made_with_header)
+
+
+def hud_cfg(root, name, text):
+    """One of the HUD's configs in its cfg folder (the crosshair cards run them). A file of the player's under that
+    name (not the HUD's: owner) is kept beside it as <name>.rk_yours first."""
+    import owner
     os.makedirs(os.path.join(root, 'cfg'), exist_ok=True)
-    with open(os.path.join(root, 'cfg', 'rk_crosshair_default.cfg'), 'w', encoding='utf-8') as f:
-        f.write('// The Reaper HUD: HUD Settings > CROSSHAIR > DEFAULT. Each weapon\'s own crosshair, in the stock grey.\n'
-                'crosshair 1\ncl_crosshair_file ""\ncl_crosshair_red 200\ncl_crosshair_green 200\ncl_crosshair_blue 200\n')
-    with open(os.path.join(root, 'cfg', 'rk_crosshair_hud.cfg'), 'w', encoding='utf-8') as f:
-        f.write('// The Reaper HUD: HUD Settings > CROSSHAIR > one of the HUD\'s. The HUD draws it itself, so the game\'s '
-                'own is turned off.\ncrosshair 0\ncl_crosshair_file ""\n')
+    yours = owner.make_room(root, 'cfg/' + name, owner.made_with_header(CFG_HEADER))
+    if yours:
+        print(f'  WARNING: a file of yours was where the HUD keeps cfg/{name}; it is kept beside it: '
+              f'{os.path.basename(yours)}')
+    with open(os.path.join(root, 'cfg', name), 'w', encoding='utf-8') as f:
+        f.write(text)
 
 
 # The player's own crosshair, to go back to. A menu cannot read a setting, so the build keeps it: from the note the
@@ -213,49 +228,82 @@ XH_MARK = 'rk_crosshair_save.cfg'
 XH_VARS = ('cl_crosshair_file', 'cl_crosshair_scale', 'cl_crosshair_red', 'cl_crosshair_green', 'cl_crosshair_blue')
 
 
-def _crosshair_in(path):
-    """The crosshair settings in a config file the game wrote: {name: value}, or None without cl_crosshair_file."""
+def _crosshair_read(path):
+    """The crosshair settings in a config file the game wrote: ({name: value}, None), or (None, why) when it cannot be
+    read or has no cl_crosshair_file (the one setting every such file has)."""
     found = {}
     try:
-        for line in open(path, encoding='utf-8', errors='replace'):
-            m = re.match(r'\s*(cl_crosshair_\w+)\s+"([^"]*)"', line)
-            if m and m.group(1).lower() in XH_VARS:
-                found[m.group(1).lower()] = m.group(2)
-    except OSError:
-        return None
-    return found if 'cl_crosshair_file' in found else None
+        with open(path, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                m = re.match(r'\s*(cl_crosshair_\w+)\s+"([^"]*)"', line)
+                if m and m.group(1).lower() in XH_VARS:
+                    found[m.group(1).lower()] = m.group(2)
+    except OSError as e:
+        return None, f'it could not be read ({e})'
+    if 'cl_crosshair_file' not in found:
+        return None, 'it has no cl_crosshair_file line (cut short?)'
+    return found, None
+
+
+def _crosshair_in(path):
+    """The crosshair settings in a config file the game wrote: {name: value}, or None (unreadable, or without
+    cl_crosshair_file)."""
+    return _crosshair_read(path)[0]
+
+
+def crosshair_keep(root, tf):
+    """The player's own crosshair, for MINE, read at the start of a build: from the SAVE card's note (XH_MARK), else the
+    one kept from before (XH_OWN), else, while none is kept yet, TF2's own config when its crosshair is not one of the
+    HUD's. A new one is kept by picks.commit, which deletes the note only after that; a note that cannot be read or is
+    incomplete stays for the next update and is reported. Returns (what is kept or None, the problem or None)."""
+    import picks
+    store = os.path.join(root, XH_OWN)
+    cfg = os.path.join(tf, 'cfg') if tf else None
+    mark = os.path.join(cfg, XH_MARK) if cfg else None
+    own = problem = None
+    here = os.path.dirname(os.path.abspath(store))
+    if mark and os.path.isfile(mark):
+        if picks.noted(mark, here):
+            picks.used(mark, here)   # read by an earlier build, which could not delete it: it only goes now
+        else:
+            own, why = _crosshair_read(mark)
+            if own is None:
+                problem = (f'the crosshair you saved with SAVE ({mark}) was not kept: {why}. It stays for the next '
+                           'update; if this stays, click SAVE in HUD Settings again')
+    if own is None and os.path.isfile(store):
+        return _crosshair_in(store), problem
+    if own is None and cfg and os.path.isdir(cfg):
+        own = _crosshair_in(os.path.join(cfg, 'config.cfg'))
+        if own and 'thumbnails/rk/xhair_' in own['cl_crosshair_file'].replace('\\', '/'):
+            own = None
+    if own:
+        picks.keep(store, ''.join(f'{k} "{own[k]}"\n' for k in XH_VARS if k in own))
+        if problem is None and mark and os.path.isfile(mark):
+            picks.used(mark, here)
+    return own, problem
+
+
+def crosshair_mine_cfg(root, own):
+    """MINE's config (cfg/rk_crosshair_mine.cfg, which the MINE card runs): the player's own crosshair as kept
+    (crosshair_keep), or a note that none is kept yet."""
+    text = ('// The Reaper HUD: HUD Settings > CROSSHAIR > MINE. Your own crosshair, as update.bat kept it.\n'
+            'crosshair 1\n')
+    if own:
+        text += ''.join(f'{k} "{own[k]}"\n' for k in XH_VARS if k in own)
+    else:
+        text += 'echo "Reaper HUD: no crosshair of yours is kept yet. Set yours, click SAVE, run update.bat."\n'
+    hud_cfg(root, 'rk_crosshair_mine.cfg', text)
 
 
 def crosshair_own(root, tf):
-    """Keep the player's own crosshair and write MINE's config; returns what is kept (None: nothing yet)."""
-    store = os.path.join(root, XH_OWN)
-    cfg = os.path.join(tf, 'cfg') if tf else None
-    own = None
-    mark = os.path.join(cfg, XH_MARK) if cfg else None
-    if cfg and os.path.isdir(cfg):
-        own = _crosshair_in(mark)
-        if own is None and not os.path.isfile(store):
-            own = _crosshair_in(os.path.join(cfg, 'config.cfg'))
-            if own and 'thumbnails/rk/xhair_' in own['cl_crosshair_file'].replace('\\', '/'):
-                own = None
-    if own:   # kept first; the SAVE mark goes only once it is (picks.write_store)
-        import picks
-        picks.write_store(store, ''.join(f'{k} "{own[k]}"\n' for k in XH_VARS if k in own))
-    elif os.path.isfile(store):
-        own = _crosshair_in(store)
-    if mark and os.path.isfile(mark):
-        try:
-            os.remove(mark)
-        except OSError:
-            pass
-    os.makedirs(os.path.join(root, 'cfg'), exist_ok=True)
-    with open(os.path.join(root, 'cfg', 'rk_crosshair_mine.cfg'), 'w', encoding='utf-8') as f:
-        f.write('// The Reaper HUD: HUD Settings > CROSSHAIR > MINE. Your own crosshair, as update.bat kept it.\n')
-        f.write('crosshair 1\n')
-        if own:
-            f.writelines(f'{k} "{own[k]}"\n' for k in XH_VARS if k in own)
-        else:
-            f.write('echo "Reaper HUD: no crosshair of yours is kept yet. Set yours, click SAVE, run update.bat."\n')
+    """Both steps at once (crosshair_keep, then picks.commit and MINE's config), for a caller outside a build; returns
+    what is kept (None: nothing yet)."""
+    import picks
+    own, problem = crosshair_keep(root, tf)
+    if problem:
+        print('  WARNING: ' + problem)
+    picks.commit(root)
+    crosshair_mine_cfg(root, own)
     return own
 
 
@@ -345,31 +393,46 @@ def screen_units(tf):
     return 480 * w / h, (w, h)
 
 
-def set_game_cvar(tf, name, value):
+CHANGED, SAME = 'changed', 'same'   # set_game_cvar's outcomes for a config; anything else: why it was not changed
+
+
+def set_game_cvar(tf, name, value, only=None):
     """A setting of TF2's set to value in its saved settings (game_configs), for its next start: update.bat runs with
-    TF2 closed, so the game reads it then. Returns how many configs were changed."""
-    n = 0
+    TF2 closed, so the game reads it then. only: just these configs (those of them still there). Returns {config:
+    outcome} for every config it was for: CHANGED, SAME (it had the value already) or why it could not be changed
+    (unreadable, read-only, held open by a program); a config that was not changed is left exactly as it was."""
+    import picks
+    results = {}
     # bytes, not text: TF2 writes the file in whatever encoding the player's binds and names came in (a Turkish ç as
     # cp1254's E7...), and decoding it as UTF-8 would turn those into replacement characters when it is written back
     line = re.compile(rb'(?mi)^([ \t]*' + re.escape(name.encode('ascii')) + rb'[ \t]+)"[^"\r\n]*"')
-    for path in game_configs(tf):
+    paths = game_configs(tf)
+    if only is not None:
+        want = {os.path.normcase(os.path.abspath(p)) for p in only}
+        paths = [p for p in paths if os.path.normcase(os.path.abspath(p)) in want]
+    for path in paths:
         try:
             with open(path, 'rb') as f:
                 data = f.read()
-        except OSError:
+        except OSError as e:
+            results[path] = f'it could not be read ({e})'
             continue
         nl = b'\r\n' if b'\r\n' in data else b'\n'
         new, k = line.subn(lambda m: m.group(1) + b'"' + str(value).encode('ascii') + b'"', data)
         if not k:
             new = data.rstrip(b'\r\n') + nl + f'{name} "{value}"'.encode('ascii') + nl
-        if new != data:
-            try:
-                with open(path, 'wb') as f:
-                    f.write(new)
-                n += 1
-            except OSError:
-                pass
-    return n
+        if new == data:
+            results[path] = SAME
+            continue
+        if not os.access(path, os.W_OK):   # read-only: a player's way of keeping TF2 from changing it
+            results[path] = 'it is read-only'
+            continue
+        try:   # whole or not at all (picks.write_store): a write cut short never leaves half a config
+            picks.write_store(path, new)
+            results[path] = CHANGED
+        except OSError as e:
+            results[path] = f'it could not be written ({e})'
+    return results
 
 
 def crosshair_fresh():
@@ -377,34 +440,38 @@ def crosshair_fresh():
     return _xh_fresh[0] if _xh_fresh else None
 
 
-def game_crosshair_on(tf):
+def game_crosshair_on(tf, only=None):
     """TF2's own crosshair on (crosshair "1") in its saved settings, for DEFAULT or MINE picked (build.game_settings
-    asks for it once per pick, kept in its PENDING list until done). The card turns it on at once, but TF2 keeps that
-    only if it closes normally (a crash, or the game killed from the task manager, would leave the 0 a HUD crosshair
-    had set, and no crosshair at all); a player who later turns it off on purpose keeps that."""
-    return set_game_cvar(tf, 'crosshair', 1)
+    asks for it once per pick, kept in its PENDING list, config by config, until done). The card turns it on at once,
+    but TF2 keeps that only if it closes normally (a crash, or the game killed from the task manager, would leave the
+    0 a HUD crosshair had set, and no crosshair at all); a player who later turns it off on purpose keeps that.
+    Returns set_game_cvar's outcomes."""
+    return set_game_cvar(tf, 'crosshair', 1, only)
 
 
 def game_crosshair_off(tf, pick):
     """One of the HUD's crosshairs picked: TF2's own off (crosshair "0") in its saved settings, for its next start;
-    until then the player kept TF2's and the HUD's crosshair takes over then. Returns how many configs were
-    changed."""
+    until then the player kept TF2's and the HUD's crosshair takes over then. Every build while one is picked.
+    Returns set_game_cvar's outcomes ({} for no HUD crosshair)."""
     if pick not in [n for n, _, _ in CROSSHAIRS]:
-        return 0
+        return {}
     return set_game_cvar(tf, 'crosshair', 0)
 
 
 TID_ALPHA = {'see': 100, 'glass': 255, 'solid': 255}
 
 
-def game_tid_alpha(tf, pick, fresh):
+def game_tid_alpha(tf, pick, fresh, only=None):
     """TARGET ID BACKGROUND: the game draws the target ID's card at tf_hud_target_id_alpha (of 255). The card in the
     HUD Settings sets it at once, but a value left lower (an older pick, a config, the Steam Cloud's copy) would draw
-    GLASS and SOLID as a faint haze: their 255 is written to TF2's saved settings too. SEE-THROUGH's 100 only when it
-    was just picked: a player who never touched the setting keeps their own value."""
-    if pick not in ('glass', 'solid') and not fresh:
-        return 0
-    return set_game_cvar(tf, 'tf_hud_target_id_alpha', TID_ALPHA.get(pick, 100))
+    GLASS and SOLID as a faint haze: their 255 is written to TF2's saved settings too, every build. SEE-THROUGH's 100
+    only when it was just picked (fresh; only: the configs it is still to be made in): a player who never touched the
+    setting keeps their own value. Returns set_game_cvar's outcomes ({} for nothing to do)."""
+    if pick in ('glass', 'solid'):
+        return set_game_cvar(tf, 'tf_hud_target_id_alpha', TID_ALPHA[pick])
+    if not fresh:
+        return {}
+    return set_game_cvar(tf, 'tf_hud_target_id_alpha', TID_ALPHA['see'], only)
 
 
 def crosshair_panel(root, pick):
