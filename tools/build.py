@@ -15,6 +15,7 @@ import colorsys
 import contextlib
 import json
 import copy
+import hashlib
 import os
 import re
 import shutil
@@ -1257,8 +1258,9 @@ def _rename(src, dst, tries=6):
 def recover_parts():
     """Puts right what a build stopped halfway (the window closed, a power cut) left of the HUD's parts, before anything
     else: a new build not swapped in yet (STAGE) is deleted; parts swapped in part of the way (SWAP_OLD) go back to the
-    old ones; parts swapped in whole (SWAP_DONE) stay, their list (BUILT, kept in STAGE until then) goes in place, and
-    the old ones are deleted. Raises OSError when a part cannot be moved back (all stays as it is, for the next try)."""
+    old ones (a file in a new part that the new build did not make, the player's, is held for put_back_held first);
+    parts swapped in whole (SWAP_DONE) stay, their list (BUILT, kept in STAGE until then) goes in place, and the old
+    ones are deleted. Raises OSError when a part cannot be moved back (all stays as it is, for the next try)."""
     stage, old, done = (os.path.join(OUT, n) for n in (STAGE, SWAP_OLD, SWAP_DONE))
     if os.path.isdir(done):
         if os.path.isfile(os.path.join(stage, BUILT)):
@@ -1266,11 +1268,23 @@ def recover_parts():
         shutil.rmtree(done, ignore_errors=True)
         print('  finished an earlier update that stopped once the new HUD was in place')
     elif os.path.isdir(old):
+        # the new build's own files (its list, kept in STAGE): anything else in a new part (a file of the player's an
+        # older updater put back there, or one put there since) is held first and goes back into the old part
+        made = _listed(os.path.join(stage, BUILT), whole=True) or set()
+        base = None
         for entry in HUD_PARTS:
             aside, cur = os.path.join(old, entry), os.path.join(OUT, entry)
             if not os.path.lexists(aside):
                 continue
             if os.path.lexists(cur):   # the new part, swapped in already: out of the way, with the rest of the stage
+                rels = [entry] if os.path.isfile(cur) else [entry + '/' + r for r in files_in(cur)]
+                for rel in [r for r in rels if _key(r) not in made]:
+                    if base is None:
+                        os.makedirs(os.path.join(OUT, HOLD), exist_ok=True)
+                        base = tempfile.mkdtemp(prefix='build_', dir=os.path.join(OUT, HOLD))
+                    to = os.path.join(base, *rel.split('/'))
+                    os.makedirs(os.path.dirname(to), exist_ok=True)
+                    os.rename(os.path.join(OUT, *rel.split('/')), to)
                 os.makedirs(stage, exist_ok=True)
                 _rename(cur, free_name(os.path.join(stage, entry)))
             _rename(aside, cur)
@@ -1396,8 +1410,11 @@ def replace_parts(stage, keep):
             if left:
                 e.left_at = left
             raise
-    except OSError:
-        restore_held(held)   # into the old parts, in place again
+    except OSError as e:
+        if getattr(e, 'left_at', None):   # not all of the old HUD is back: the player's files wait in HOLD (out of
+            e.held_at = held               # the new parts, which recover_parts takes out) for put_back_held
+        else:
+            restore_held(held)   # into the old parts, in place again
         raise
     listed = True
     try:
@@ -2021,8 +2038,9 @@ def main():
         put_back_held()
     except OSError as e:
         print(f'ERROR: what an earlier update left halfway could not be put right ({e}).')
-        print('       Nothing else was changed. Close what may have the HUD\'s folder open (TF2, an Explorer window, an')
-        print('       antivirus scan) and run update.bat again.')
+        print('       Nothing else was changed: your HUD Settings picks were not read, and wait in TF2\'s cfg folder for')
+        print('       the next update. Close what may have the HUD\'s folder open (TF2, an Explorer window, an antivirus')
+        print('       scan) and run update.bat again.')
         keep_warnings()
         sys.exit(1)
     video = video_info()
@@ -2130,7 +2148,10 @@ def main():
         print(f'ERROR: the HUD in place could not be replaced with the new build ({e}), nor all of it put back:')
         for where, belongs in left:
             print(f'       {belongs} is in {where} now.')
-        print('       Close what may have the HUD\'s folder open and run update.bat again: it puts them back first.')
+        base, held = getattr(e, 'held_at', (None, []))
+        if base and held:
+            print(f'       Your own {len(held)} file(s) from the HUD\'s folders are safe in {base}.')
+        print('       Close what may have the HUD\'s folder open and run update.bat again: it puts all of it back first.')
         print('       TF2\'s settings were not changed; your HUD Settings picks are kept for the next update.')
         keep_warnings()
         sys.exit(1)
@@ -2140,7 +2161,6 @@ def main():
     if clashes:
         warn(f'{len(clashes)} file(s) of yours were where the HUD now has a file of its own; they are kept beside '
              'it: ' + ', '.join(clashes[:5]) + (' ...' if len(clashes) > 5 else ''))
-    blackwall.own_killsound_hint(OUT, vpk.TF)
     print('built ->', OUT)
 
     # the HUD in place first; only then the rest of the game (other copies, TF2's config, other mods' kill sounds): an
@@ -2178,6 +2198,7 @@ def main():
     if install:
         clear_sound_cache(dst)
         set_desktop_icon(os.path.join(dst, 'resource', 'game.ico'))
+    blackwall.own_killsound_hint(dst if install else OUT, vpk.TF)   # where the HUD is in the end
     keep_warnings()
 
 
@@ -2584,9 +2605,9 @@ def part_files(root, parts):
 
 def load_pending():
     """PENDING: {change: None (every config, not begun) or {config's path: None (not begun) or (the value, the config's
-    size:time before) when it was being written and its record could not be kept after}}. A line is a change alone;
-    a change and a config's path after a tab; or that, 'sent', the value and the size:time. OSError when the file is
-    there but cannot be read."""
+    size:time before, the fingerprint of what was written) when it was being written and its record could not be kept
+    after}}. A line is a change alone; a change and a config's path after a tab; or that, 'sent', the value, the
+    size:time and the fingerprint (an older line has none). OSError when the file is there but cannot be read."""
     out = {}
     path = os.path.join(OUT, PENDING)
     if not os.path.lexists(path):
@@ -2601,7 +2622,9 @@ def load_pending():
         if len(parts) < 2 or not parts[1].strip():
             out[change] = None
         elif out.get(change, ()) is not None:
-            state = (parts[3], parts[4]) if len(parts) >= 5 and parts[2] == 'sent' else None
+            state = None
+            if len(parts) >= 5 and parts[2] == 'sent':
+                state = (parts[3], parts[4], parts[5] if len(parts) >= 6 and parts[5] else None)
             out.setdefault(change, {})[parts[1]] = state
     return out
 
@@ -2618,11 +2641,32 @@ def save_pending(items):
             continue
         for p in sorted(where):
             state = where[p] if isinstance(where, dict) else None
-            lines.append(f'{change}\t{p}' if state is None else f'{change}\t{p}\tsent\t{state[0]}\t{state[1]}')
+            if state is None:
+                lines.append(f'{change}\t{p}')
+            else:
+                lines.append('\t'.join([change, p, 'sent'] + [x for x in state if x]))
     if lines:
         picks.write_store(path, '\n'.join(lines) + '\n')
     elif os.path.lexists(path):
         os.remove(path)
+
+
+def settle_sent(path, cvar, state):
+    """A one-time change that was being written to a config when its record could not be kept after, settled from the
+    config itself: 'done' (it is what was written), 'redo' (exactly as it was before: the write never landed),
+    'theirs' (written since, by the player or TF2: kept as it is) or 'unreadable' (decided another time)."""
+    value, before, written = state
+    try:
+        with open(path, 'rb') as f:
+            data = f.read()
+        now = extras.config_ident(path)
+    except OSError:
+        return 'unreadable'
+    if written and hashlib.sha1(data).hexdigest() == written:
+        return 'done'
+    if not written and extras.cvar_value(path, cvar) == value:   # an older record, without the fingerprint
+        return 'done'
+    return 'redo' if now == before else 'theirs'
 
 
 def game_settings(pending):
@@ -2630,76 +2674,99 @@ def game_settings(pending):
     strength in TF2's configs (extras: tf/cfg and the Steam Cloud's copies), another mod's kill sound set aside for
     the picked one or put back (blackwall).
 
-    The one-time changes in `pending` (PENDING) are made config by config. Before any config is written, PENDING says
-    which are being written and how each config was before ('sent'); after, it keeps only those that could not be
-    changed (read-only, held open), each for that config alone, reported. A record that cannot be kept before means
-    no change now (they wait for the next update); one that cannot be kept after is settled by the next update from
-    the configs themselves: a config with the value has it, one written since by the player (or TF2) is theirs and is
-    not changed again, and one as it was before gets the change."""
+    Each config is written once, with all of its changes: those made with every build while their pick holds
+    (crosshair 0 for a HUD crosshair, 255 for GLASS / SOLID; the next build makes them again) and the one-time
+    changes in `pending` (PENDING). Before any config is written, PENDING says which one-time changes are being
+    written to it, how it was before and the fingerprint of what is written ('sent'); after, it keeps only those that
+    could not be made (read-only, held open), each for that config alone, reported. A record that cannot be kept
+    before means no one-time change now (they wait for the next update); one that cannot be kept after is settled by
+    the next update from the configs themselves (settle_sent): what was written is done, a config written since is the
+    player's and is not changed again, one exactly as it was before gets the change. A config that cannot be read
+    keeps its changes for the next update."""
     import picks
     if not vpk.TF:
         return
-
-    def made(results, what):
-        """The configs not changed, each reported, and how many were."""
-        failed = {p: r for p, r in results.items() if r not in (extras.CHANGED, extras.SAME)}
-        for p, why in failed.items():
-            warn(f'TF2\'s settings could not be changed for {what}: {p}: {why}. Close TF2 and Steam, then run '
-                 'update.bat again')
-        return failed, sum(r == extras.CHANGED for r in results.values())
-
-    # with every build while their pick holds (not kept in PENDING: the next build makes them again)
-    _, n = made(extras.game_crosshair_off(vpk.TF, extras.crosshair_pick(OUT, vpk.TF)), 'the HUD\'s crosshair')
-    if n:
-        print('  TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)')
     tid = picks.get('tidbg')
+    every, jobs = {}, {}
+    if extras.crosshair_pick(OUT, vpk.TF) in [n for n, _, _ in extras.CROSSHAIRS]:
+        every['crosshair'] = '0'
     if tid in ('glass', 'solid'):
-        _, n = made(extras.game_tid_alpha(vpk.TF, tid, False), 'TARGET ID BACKGROUND')
-        if n:
-            print(f"  target ID background strength set to {extras.TID_ALPHA[tid]} in TF2's settings")
-    # the one-time changes
-    jobs = []
+        every['tf_hud_target_id_alpha'] = str(extras.TID_ALPHA[tid])
     if 'crosshair_on' in pending and extras.crosshair_choice() in ('default', 'mine'):
-        jobs.append(('crosshair_on', 'crosshair', '1', pending['crosshair_on'], 'CROSSHAIR DEFAULT / MINE',
-                     '  TF2\'s own crosshair turned back on in its settings (DEFAULT / MINE picked)'))
+        jobs['crosshair_on'] = ('crosshair', '1', pending['crosshair_on'])
     if 'tid_see' in pending and tid == 'see':
-        jobs.append(('tid_see', 'tf_hud_target_id_alpha', str(extras.TID_ALPHA['see']), pending['tid_see'],
-                     'TARGET ID BACKGROUND', f"  target ID background strength set to {extras.TID_ALPHA['see']} in "
-                     "TF2's settings"))
-    plan, sent = [], {}
-    for change, cvar, value, where, what, said in jobs:
-        configs = extras.game_configs(vpk.TF) if where is None else [p for p in where if os.path.isfile(p)]
-        for p in configs:
+        jobs['tid_see'] = ('tf_hud_target_id_alpha', str(extras.TID_ALPHA['see']), pending['tid_see'])
+    kept = {}    # change: {config: state} that stay as they are this time (a config that cannot be read now)
+    plan = {}    # config, as compared: {change: (setting, value)}
+    paths = {}   # config, as compared: its path (one write per file, however its path was spelled)
+    for change, (cvar, value, where) in jobs.items():
+        for p in (extras.game_configs(vpk.TF) if where is None else list(where)):
             state = where.get(p) if isinstance(where, dict) else None
-            if state is not None:   # being written when its record could not be kept: settled from the config
-                if extras.cvar_value(p, cvar) == state[0]:
-                    continue   # it has the value
-                try:
-                    if extras.config_ident(p) != state[1]:
-                        continue   # written since (the player, TF2): theirs, not changed again
-                except OSError:
+            if not os.path.lexists(p):
+                continue   # no such config any more: nothing to change (TF2's defaults are these values)
+            if state is not None:
+                verdict = settle_sent(p, cvar, state)
+                if verdict == 'unreadable':
+                    kept.setdefault(change, {})[p] = state
+                    warn(f'TF2\'s settings at {p} could not be read; the change waits for the next update')
                     continue
-            try:
-                before = extras.config_ident(p)
-            except OSError:
-                continue
-            plan.append((change, cvar, value, p, what, said))
-            sent.setdefault(change, {})[p] = (value, before)
+                if verdict != 'redo':
+                    continue
+            paths.setdefault(_abs_key(p), p)
+            plan.setdefault(_abs_key(p), {})[change] = (cvar, value)
+    for p in extras.game_configs(vpk.TF):
+        paths.setdefault(_abs_key(p), p)
+    writes, record = {}, {c: dict(v) for c, v in kept.items()}
+    for k, p in paths.items():
+        mine = plan.get(k, {})
+        changes = dict(every)
+        changes.update({cvar: value for cvar, value in mine.values()})
+        if not changes:
+            continue
+        try:
+            with open(p, 'rb') as f:
+                data = f.read()
+            before = extras.config_ident(p)
+        except OSError as e:
+            for change in mine:   # kept, never taken for a change of the player's
+                kept.setdefault(change, {})[p] = None
+                record.setdefault(change, {})[p] = None
+            warn(f'TF2\'s settings at {p} could not be read ({e}); they are changed by the next update')
+            continue
+        new = extras.cvars_applied(data, changes)
+        if new == data:
+            continue
+        writes[p] = [data, new, mine, changes]
+        for change, (cvar, value) in mine.items():
+            record.setdefault(change, {})[p] = (value, before, hashlib.sha1(new).hexdigest())
     try:
-        save_pending(sent)   # what is being written, before any config is
+        save_pending(record)   # what is being written, before any config is
     except OSError as e:
         warn(f'{os.path.join(OUT, PENDING)} could not be updated ({e}), so the one-time changes to TF2\'s settings '
              'wait for the next update')
-        plan = None
-    if plan is not None:
-        left, said_now = {}, set()
-        for change, cvar, value, p, what, said in plan:
-            failed, n = made(extras.set_game_cvar(vpk.TF, cvar, value, only=[p]), what)
-            if n and said not in said_now:
-                print(said)
-                said_now.add(said)
-            if failed:
+        record = None
+        for w in writes.values():   # those made with every build still are
+            w[1], w[2], w[3] = extras.cvars_applied(w[0], every), {}, dict(every)
+    left = {c: dict(v) for c, v in kept.items()}
+    said = set()
+    for p, (data, new, mine, changes) in writes.items():
+        r = extras.write_config(p, data, new)
+        if r == extras.CHANGED:   # what this config had changed, for the lines below
+            for cvar in changes:
+                if extras.cvar_in(data, cvar) != extras.cvar_in(new, cvar):
+                    said.add({'crosshair': 'crosshair_on' if 'crosshair_on' in mine else 'off'}.get(
+                        cvar, 'tid_see' if 'tid_see' in mine else 'alpha'))
+        elif r != extras.SAME:
+            warn(f'TF2\'s settings could not be changed: {p}: {r}. Close TF2 and Steam, then run update.bat again')
+            for change in mine:
                 left.setdefault(change, {})[p] = None
+    for key, text in (('off', 'TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)'),
+                      ('crosshair_on', 'TF2\'s own crosshair turned back on in its settings (DEFAULT / MINE picked)'),
+                      ('alpha', f"target ID background strength set to {extras.TID_ALPHA.get(tid, 100)} in TF2's settings"),
+                      ('tid_see', f"target ID background strength set to {extras.TID_ALPHA['see']} in TF2's settings")):
+        if key in said:
+            print('  ' + text)
+    if record is not None:
         try:
             save_pending(left)
         except OSError as e:
@@ -2729,8 +2796,9 @@ def preflight_install():
     vdf = os.path.join(dst, 'info.vdf')
     if is_project(dst) or (os.path.isfile(vdf) and not is_our_install(dst)):
         what = 'a project folder of the HUD (.git / tools)' if is_project(dst) else 'another mod'
-        print(f'ERROR: {dst} is {what}, so the update stopped before changing anything. Run update.bat from that')
-        print('       folder instead, or move it out of tf/custom, then run update.bat here again.')
+        print(f'ERROR: {dst} is {what}, so the update stopped before changing anything (your HUD Settings picks')
+        print('       were not read and wait for the next update). Run update.bat from that folder instead, or move it')
+        print('       out of tf/custom, then run update.bat here again.')
         sys.exit(1)
 
 

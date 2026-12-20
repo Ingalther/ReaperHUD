@@ -29,6 +29,7 @@ in tools/sounds, cut by make_sounds; the build copies them to sound/ui/rk. Valve
 sounds from a HUD; a copy also sits in the one folder they load a HUD's pictures from, to try (see the README).
 """
 import os
+import re
 import random
 import shutil
 import subprocess
@@ -472,12 +473,22 @@ def sounds(root, tf=None):
 
 
 def own_killsound_hint(root, tf):
-    """With TF2 or OFF picked: a kill sound of the player's own that an earlier pick kept aside in the HUD's folder
-    (sound/ui/killsound.wav.rk_yours) is named, to be renamed back by hand (the HUD does not guess whether it should)."""
-    ours = os.path.join(root, 'sound', 'ui', 'killsound.wav')
-    if killsound_choice(root, tf) in ('tf2', 'off') and not os.path.exists(ours) and os.path.isfile(ours + '.rk_yours'):
-        print('    your own kill sound in the HUD\'s folder is kept as sound/ui/killsound.wav.rk_yours: rename it to')
-        print('    killsound.wav to use it')
+    """With TF2 or OFF picked: the kill sounds of the player's own that earlier picks kept aside in the HUD's folder
+    at root (sound/ui/killsound.wav.rk_yours, .rk_yours2...: the higher the number, the later it was kept) are named,
+    the latest first, to be renamed back by hand (the HUD does not guess which one should play)."""
+    folder = os.path.join(root, 'sound', 'ui')
+    if killsound_choice(root, tf) not in ('tf2', 'off') or os.path.exists(os.path.join(folder, 'killsound.wav')):
+        return
+    try:
+        found = [f for f in os.listdir(folder) if re.fullmatch(r'killsound\.wav\.rk_yours(\d*)', f, re.I)]
+    except OSError:
+        return
+    if not found:
+        return
+    found.sort(key=lambda f: int(re.search(r'(\d*)$', f).group(1) or 1), reverse=True)
+    names = ', '.join(f + (' (the latest)' if k == 0 and len(found) > 1 else '') for k, f in enumerate(found))
+    print(f'    your own kill sound{"s" if len(found) > 1 else ""} in the HUD\'s folder (sound/ui): {names}. Rename the '
+          'one you want to killsound.wav to use it')
 
 
 def is_killsound(path):

@@ -60,8 +60,9 @@ def signature(path, data=None):
 
 
 def _stale_of(root):
-    """STALE in root: {mark's path, as compared: (size, time)}, the marks an earlier build read but could not delete.
-    OSError when the file is there but cannot be read (which marks are new is not guessed)."""
+    """STALE in root: {mark's path, as compared: (size, time, content's SHA-1 or None)}, the marks an earlier build read
+    and kept the pick of, but could not delete. OSError when the file is there but cannot be read (which marks are new
+    is not guessed)."""
     if root not in _stale:
         out = {}
         path = os.path.join(root, STALE)
@@ -69,23 +70,25 @@ def _stale_of(root):
             with open(path, encoding='utf-8', errors='surrogateescape') as f:
                 for line in f:
                     parts = line.rstrip('\r\n').split('\t')
-                    if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
-                        out[os.path.normcase(os.path.abspath(parts[0]))] = (int(parts[1]), int(parts[2]))
+                    if len(parts) in (3, 4) and parts[1].isdigit() and parts[2].isdigit():
+                        out[os.path.normcase(os.path.abspath(parts[0]))] = (int(parts[1]), int(parts[2]),
+                                                                            parts[3] if len(parts) == 4 else None)
         _stale[root] = out
     return _stale[root]
 
 
-def noted(path, root):
-    """True when the mark at path was read by an earlier build already (its pick is kept) and only stayed, as it was,
-    because it could not be deleted then (STALE in root): not a new pick."""
+def noted(path, root, sig=None):
+    """True when the mark at path is one an earlier build read already (its pick is kept) and only stayed because it
+    could not be deleted then (STALE in root): the same size, time and content, so no new pick. sig: its signature,
+    when worked out already; one that cannot be worked out (the file cannot be read) is no proof: False."""
     want = _stale_of(os.path.abspath(root)).get(os.path.normcase(os.path.abspath(path)))
     if want is None:
         return False
     try:
-        st = os.stat(path)
+        sig = sig or signature(path)
     except OSError:
         return False
-    return (st.st_size, st.st_mtime_ns) == want
+    return sig[:2] == want[:2] and (want[2] is None or sig[2] == want[2])
 
 
 def keep(store, text):
@@ -125,7 +128,7 @@ def take(tf, mark, values, store):
     marks.sort()
     for _, value, path, sig in marks:
         used(path, root, sig)
-    newest = next((value for _, value, path, _ in reversed(marks) if not noted(path, root)), None)
+    newest = next((value for _, value, path, sig in reversed(marks) if not noted(path, root, sig)), None)
     if newest is not None:
         keep(store, newest + '\n')
         return newest, True
@@ -141,24 +144,36 @@ def commit(root):
     """Keeps every pick read for the stores in root (this build's), and only then deletes the marks they came from: a
     stop on the way leaves the marks, so the next update reads the same picks. A mark written anew since it was read
     stays (a new pick, for the next update). Raises OSError when a store cannot be written (no mark is deleted then).
-    A mark that cannot be deleted (a program holds it open) is noted in STALE, with those noted before that are still
-    there as they were, so the next update does not take it for a new pick; returns those, [(path, error)]."""
+
+    A mark still as it was read but that cannot be deleted (a program holds it open) is noted in STALE with what it was
+    (its size, time and content), so the next update does not take it for a new pick. One that cannot even be read
+    now is noted only if its size and time are still those read (with the content that was read: a file written anew
+    in the same size and second is then told apart by its content next time); otherwise it is a new one, left for the
+    next update. Notes from before stay while their mark is there as it was. Returns the marks left, [(path, error)]."""
     root = os.path.abspath(root)
     for store in [s for s in _stores if os.path.dirname(s) == root]:
         write_store(store, _stores[store])
         del _stores[store]
-    stuck, gone = [], set()
+    stuck, gone, new_notes = [], set(), {}
     for path, (_, sig) in [(p, v) for p, v in _used.items() if v[0] == root]:
         del _used[path]
+        key = os.path.normcase(os.path.abspath(path))
         if not os.path.lexists(path):
-            gone.add(os.path.normcase(os.path.abspath(path)))
+            gone.add(key)
             continue
         try:
-            if sig is not None and signature(path) != sig:
-                continue
-        except OSError as e:
+            now = signature(path)
+        except OSError as e:   # cannot be read now: still the one read (its size and time), or a new one?
+            try:
+                st = os.stat(path)
+                if sig is not None and (st.st_size, st.st_mtime_ns) == sig[:2]:
+                    new_notes[key] = sig
+            except OSError:
+                pass
             stuck.append((path, e))
             continue
+        if sig is not None and now != sig:
+            continue   # written anew since it was read: a new pick, for the next update
         try:
             os.remove(path)
         except OSError:
@@ -166,31 +181,28 @@ def commit(root):
                 os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
                 os.remove(path)
             except OSError as e:
+                new_notes[key] = now
                 stuck.append((path, e))
                 continue
-        gone.add(os.path.normcase(os.path.abspath(path)))
+        gone.add(key)
     try:
         notes = dict(_stale_of(root))
     except OSError as e:
         return [(p, f'{err}; and {STALE} could not be read ({e}), so the next update may read it again')
                 for p, err in stuck]
-    for p in list(notes):   # noted before: kept while the mark is there as it was
+    for p in list(notes):   # noted before: kept while the mark is there in the same size and time
         try:
             st = os.stat(p)
-            if p in gone or (st.st_size, st.st_mtime_ns) != notes[p]:
+            if p in gone or (st.st_size, st.st_mtime_ns) != notes[p][:2]:
                 del notes[p]
         except OSError:
             del notes[p]
-    for path, _ in stuck:
-        try:
-            st = os.stat(path)
-            notes[os.path.normcase(os.path.abspath(path))] = (st.st_size, st.st_mtime_ns)
-        except OSError:
-            pass
+    notes.update(new_notes)
     note = os.path.join(root, STALE)
     try:
         if notes:
-            write_store(note, ''.join(f'{p}\t{size}\t{mt}\n' for p, (size, mt) in sorted(notes.items())))
+            write_store(note, ''.join('\t'.join([p, str(n[0]), str(n[1])] + ([n[2]] if n[2] else [])) + '\n'
+                                      for p, n in sorted(notes.items())))
         elif os.path.lexists(note):
             os.remove(note)
     except OSError as e:

@@ -403,23 +403,48 @@ def screen_units(tf):
     return 480 * w / h, (w, h)
 
 
-CHANGED, SAME = 'changed', 'same'   # set_game_cvar's outcomes for a config; anything else: why it was not changed
+CHANGED, SAME = 'changed', 'same'   # a config's outcome; anything else: why it was not changed
 
 
-def set_game_cvar(tf, name, value, only=None):
-    """A setting of TF2's set to value in its saved settings (game_configs), for its next start: update.bat runs with
-    TF2 closed, so the game reads it then. only: just these configs (those of them still there). Returns {config:
-    outcome} for every config it was for: CHANGED, SAME (it had the value already) or why it could not be changed
-    (unreadable, read-only, held open by a program); a config that was not changed is left exactly as it was."""
+def cvars_applied(data, changes):
+    """A TF2 config's bytes with each setting in changes ({name: value}) set: its lines changed, or one added at the
+    end. Bytes, not text: TF2 writes the file in whatever encoding the player's binds and names came in (a Turkish ç
+    as cp1254's E7...), and decoding it as UTF-8 would turn those into replacement characters when written back."""
+    nl = b'\r\n' if b'\r\n' in data else b'\n'
+    for name, value in changes.items():
+        line = re.compile(rb'(?mi)^([ \t]*' + re.escape(name.encode('ascii')) + rb'[ \t]+)"[^"\r\n]*"')
+        new, k = line.subn(lambda m: m.group(1) + b'"' + str(value).encode('ascii') + b'"', data)
+        if not k:
+            new = data.rstrip(b'\r\n') + nl + f'{name} "{value}"'.encode('ascii') + nl
+        data = new
+    return data
+
+
+def write_config(path, data, new):
+    """A config that was data, written as new (whole or not at all: picks.write_store). Returns CHANGED, SAME, or why
+    it was not changed (read-only: a player's way of keeping TF2 from changing it; held open)."""
     import picks
-    results = {}
-    # bytes, not text: TF2 writes the file in whatever encoding the player's binds and names came in (a Turkish ç as
-    # cp1254's E7...), and decoding it as UTF-8 would turn those into replacement characters when it is written back
-    line = re.compile(rb'(?mi)^([ \t]*' + re.escape(name.encode('ascii')) + rb'[ \t]+)"[^"\r\n]*"')
+    if new == data:
+        return SAME
+    if not os.access(path, os.W_OK):
+        return 'it is read-only'
+    try:
+        picks.write_store(path, new)
+        return CHANGED
+    except OSError as e:
+        return f'it could not be written ({e})'
+
+
+def set_game_cvars(tf, changes, only=None):
+    """TF2's settings in changes ({name: value}) set in its saved settings (game_configs), for its next start, each
+    config in one write: update.bat runs with TF2 closed, so the game reads them then. only: just these configs
+    (those of them still there). Returns {config: outcome} for every config it was for (write_config's, or why it
+    could not be read); a config that was not changed is left exactly as it was."""
     paths = game_configs(tf)
     if only is not None:
         want = {os.path.normcase(os.path.abspath(p)) for p in only}
         paths = [p for p in paths if os.path.normcase(os.path.abspath(p)) in want]
+    results = {}
     for path in paths:
         try:
             with open(path, 'rb') as f:
@@ -427,39 +452,13 @@ def set_game_cvar(tf, name, value, only=None):
         except OSError as e:
             results[path] = f'it could not be read ({e})'
             continue
-        nl = b'\r\n' if b'\r\n' in data else b'\n'
-        new, k = line.subn(lambda m: m.group(1) + b'"' + str(value).encode('ascii') + b'"', data)
-        if not k:
-            new = data.rstrip(b'\r\n') + nl + f'{name} "{value}"'.encode('ascii') + nl
-        if new == data:
-            results[path] = SAME
-            continue
-        if not os.access(path, os.W_OK):   # read-only: a player's way of keeping TF2 from changing it
-            results[path] = 'it is read-only'
-            continue
-        try:   # whole or not at all (picks.write_store): a write cut short never leaves half a config
-            picks.write_store(path, new)
-            results[path] = CHANGED
-        except OSError as e:
-            results[path] = f'it could not be written ({e})'
+        results[path] = write_config(path, data, cvars_applied(data, changes))
     return results
 
 
-def cvar_value(path, name):
-    """The value a TF2 config gives a setting (its first line for it), or None (no such line, or unreadable)."""
-    try:
-        with open(path, 'rb') as f:
-            data = f.read()
-    except OSError:
-        return None
-    m = re.search(rb'(?mi)^[ \t]*' + re.escape(name.encode('ascii')) + rb'[ \t]+"([^"\r\n]*)"', data)
-    return m.group(1).decode('ascii', 'replace') if m else None
-
-
-def config_ident(path):
-    """A config as it is now, to tell later whether anything wrote it since: its size and time."""
-    st = os.stat(path)
-    return f'{st.st_size}:{st.st_mtime_ns}'
+def set_game_cvar(tf, name, value, only=None):
+    """One setting of TF2's set in its saved settings (set_game_cvars)."""
+    return set_game_cvars(tf, {name: value}, only)
 
 
 def crosshair_fresh():
@@ -469,7 +468,7 @@ def crosshair_fresh():
 
 def game_crosshair_on(tf, only=None):
     """TF2's own crosshair on (crosshair "1") in its saved settings, for DEFAULT or MINE picked (build.game_settings
-    asks for it once per pick, kept in its PENDING list, config by config, until done). The card turns it on at once,
+    makes it once per pick, kept in its PENDING list, config by config, until done). The card turns it on at once,
     but TF2 keeps that only if it closes normally (a crash, or the game killed from the task manager, would leave the
     0 a HUD crosshair had set, and no crosshair at all); a player who later turns it off on purpose keeps that.
     Returns set_game_cvar's outcomes."""
@@ -499,6 +498,27 @@ def game_tid_alpha(tf, pick, fresh, only=None):
     if not fresh:
         return {}
     return set_game_cvar(tf, 'tf_hud_target_id_alpha', TID_ALPHA['see'], only)
+
+
+def cvar_in(data, name):
+    """The value a TF2 config's bytes give a setting (its first line for it), or None."""
+    m = re.search(rb'(?mi)^[ \t]*' + re.escape(name.encode('ascii')) + rb'[ \t]+"([^"\r\n]*)"', data)
+    return m.group(1).decode('ascii', 'replace') if m else None
+
+
+def cvar_value(path, name):
+    """The value a TF2 config gives a setting (its first line for it), or None (no such line, or unreadable)."""
+    try:
+        with open(path, 'rb') as f:
+            return cvar_in(f.read(), name)
+    except OSError:
+        return None
+
+
+def config_ident(path):
+    """A config as it is now, to tell later whether anything wrote it since: its size and time."""
+    st = os.stat(path)
+    return f'{st.st_size}:{st.st_mtime_ns}'
 
 
 def crosshair_panel(root, pick):
