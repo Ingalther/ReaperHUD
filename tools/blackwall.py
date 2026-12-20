@@ -474,8 +474,9 @@ def sounds(root, tf=None):
 
 def own_killsound_hint(root, tf):
     """With TF2 or OFF picked: the kill sounds of the player's own that earlier picks kept aside in the HUD's folder
-    at root (sound/ui/killsound.wav.rk_yours, .rk_yours2...: the higher the number, the later it was kept) are named,
-    the latest first, to be renamed back by hand (the HUD does not guess which one should play)."""
+    at root (sound/ui/killsound.wav.rk_yours, .rk_yours2...: each kept one past the highest number there,
+    owner.next_name, so the higher the number, the later it was kept) are named, the latest first, to be renamed back
+    by hand (the HUD does not guess which one should play)."""
     folder = os.path.join(root, 'sound', 'ui')
     if killsound_choice(root, tf) not in ('tf2', 'off') or os.path.exists(os.path.join(folder, 'killsound.wav')):
         return

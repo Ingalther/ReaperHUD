@@ -2651,22 +2651,22 @@ def save_pending(items):
         os.remove(path)
 
 
-def settle_sent(path, cvar, state):
-    """A one-time change that was being written to a config when its record could not be kept after, settled from the
-    config itself: 'done' (it is what was written), 'redo' (exactly as it was before: the write never landed),
-    'theirs' (written since, by the player or TF2: kept as it is) or 'unreadable' (decided another time)."""
+def settle(state, cvar, data, now):
+    """A one-time change that was being written to a config when its record could not be kept after ('sent': the
+    value, the config's size:time before, the fingerprint of what was written), settled from the config as it was read
+    now (extras.config_snapshot: its bytes, its size:time): 'done' (it is what was written), 'redo' (exactly as it was
+    before: the write never landed) or 'theirs' (written since, by the player or TF2: kept as it is)."""
     value, before, written = state
-    try:
-        with open(path, 'rb') as f:
-            data = f.read()
-        now = extras.config_ident(path)
-    except OSError:
-        return 'unreadable'
     if written and hashlib.sha1(data).hexdigest() == written:
         return 'done'
-    if not written and extras.cvar_value(path, cvar) == value:   # an older record, without the fingerprint
+    if not written and extras.cvar_in(data, cvar) == value:   # an older record, without the fingerprint
         return 'done'
     return 'redo' if now == before else 'theirs'
+
+
+def _config_key(path):
+    """A config as compared: one file, however its path was spelled (case on Windows, a link)."""
+    return os.path.normcase(os.path.realpath(path))
 
 
 def game_settings(pending):
@@ -2674,15 +2674,21 @@ def game_settings(pending):
     strength in TF2's configs (extras: tf/cfg and the Steam Cloud's copies), another mod's kill sound set aside for
     the picked one or put back (blackwall).
 
-    Each config is written once, with all of its changes: those made with every build while their pick holds
-    (crosshair 0 for a HUD crosshair, 255 for GLASS / SOLID; the next build makes them again) and the one-time
-    changes in `pending` (PENDING). Before any config is written, PENDING says which one-time changes are being
-    written to it, how it was before and the fingerprint of what is written ('sent'); after, it keeps only those that
-    could not be made (read-only, held open), each for that config alone, reported. A record that cannot be kept
-    before means no one-time change now (they wait for the next update); one that cannot be kept after is settled by
-    the next update from the configs themselves (settle_sent): what was written is done, a config written since is the
-    player's and is not changed again, one exactly as it was before gets the change. A config that cannot be read
-    keeps its changes for the next update."""
+    Each config is read once (extras.config_snapshot), and all that is decided about it comes from that one read: the
+    changes made with every build while their pick holds (crosshair 0 for a HUD crosshair, 255 for GLASS / SOLID; the
+    next build makes them again) and the one-time changes in `pending` (PENDING), each settled for that config. A
+    config that cannot be read now (or looked at: access denied, held open) is not written at all this time, not even
+    for the every-build changes, so everything it has waiting stays exactly as it was; only a config known not to be
+    there is left out (extras.config_places), and a change not begun anywhere yet waits whole while a Steam Cloud
+    folder cannot be listed. Each config is then written once, with all of its changes, and only while it is still as
+    it was read (extras.write_config): a change another program made to it meanwhile stays, and its changes wait.
+
+    Before any config is written, PENDING says which one-time changes are being written to it, how it was before and
+    the fingerprint of what is written ('sent'); after, it keeps only those that could not be made, each for that
+    config alone, reported. A record that cannot be kept before means no one-time change now (they wait for the next
+    update), and no write at all to a config with a 'sent' line still to be made; one that cannot be kept after is
+    settled by the next update from the configs themselves (settle): what was written is done, a config written since
+    is the player's and is not changed again, one exactly as it was before gets the change."""
     import picks
     if not vpk.TF:
         return
@@ -2696,60 +2702,77 @@ def game_settings(pending):
         jobs['crosshair_on'] = ('crosshair', '1', pending['crosshair_on'])
     if 'tid_see' in pending and tid == 'see':
         jobs['tid_see'] = ('tf_hud_target_id_alpha', str(extras.TID_ALPHA['see']), pending['tid_see'])
-    kept = {}    # change: {config: state} that stay as they are this time (a config that cannot be read now)
-    plan = {}    # config, as compared: {change: (setting, value)}
-    paths = {}   # config, as compared: its path (one write per file, however its path was spelled)
-    for change, (cvar, value, where) in jobs.items():
-        for p in (extras.game_configs(vpk.TF) if where is None else list(where)):
-            state = where.get(p) if isinstance(where, dict) else None
-            if not os.path.lexists(p):
-                continue   # no such config any more: nothing to change (TF2's defaults are these values)
-            if state is not None:
-                verdict = settle_sent(p, cvar, state)
-                if verdict == 'unreadable':
-                    kept.setdefault(change, {})[p] = state
-                    warn(f'TF2\'s settings at {p} could not be read; the change waits for the next update')
-                    continue
-                if verdict != 'redo':
-                    continue
-            paths.setdefault(_abs_key(p), p)
-            plan.setdefault(_abs_key(p), {})[change] = (cvar, value)
-    for p in extras.game_configs(vpk.TF):
-        paths.setdefault(_abs_key(p), p)
-    writes, record = {}, {c: dict(v) for c, v in kept.items()}
-    for k, p in paths.items():
-        mine = plan.get(k, {})
-        changes = dict(every)
-        changes.update({cvar: value for cvar, value in mine.values()})
-        if not changes:
-            continue
+    found, unsure, unlisted = extras.config_places(vpk.TF)
+    for folder, e in unlisted:
+        warn(f'the Steam Cloud\'s folder {folder} could not be read ({e}), so TF2\'s settings in it are not known this '
+             'time: they are changed by the next update' + (', and so are the one-time changes your new HUD Settings '
+                                                             'picks make in every config' if any(
+                                                                 jobs[c][2] is None for c in jobs) else ''))
+    configs = {}   # config, as compared: [its path, {change: its state in PENDING}] (one per file, however spelled)
+    for p in found + list(unsure):
+        configs.setdefault(_config_key(p), [p, {}])
+    known = list(configs)   # the configs there now: those a change not begun anywhere yet is for
+    whole = {}     # a change not begun anywhere, kept as it is: not every config it is for is known now
+    for change in sorted(jobs):
+        where = jobs[change][2]
+        if where is None and unlisted:
+            whole[change] = None
+        elif where is None:
+            for k in known:
+                configs[k][1][change] = None
+        else:
+            for p, state in where.items():
+                mine = configs.setdefault(_config_key(p), [p, {}])[1]
+                if mine.get(change) is None:   # one file named twice: a 'sent' line is what tells how it went
+                    mine[change] = state
+    kept = {}      # change: {config: state} that stay exactly as they are (a config that cannot be read now)
+    sent = {}      # change: {config: 'sent' state} for the configs about to be written
+    writes = []    # [path, as read, as written, {one-time change: (setting, value)}, its changes, a 'sent' line redone]
+    for p, mine in configs.values():
         try:
-            with open(p, 'rb') as f:
-                data = f.read()
-            before = extras.config_ident(p)
+            data, now = extras.config_snapshot(p)
         except OSError as e:
-            for change in mine:   # kept, never taken for a change of the player's
-                kept.setdefault(change, {})[p] = None
-                record.setdefault(change, {})[p] = None
-            warn(f'TF2\'s settings at {p} could not be read ({e}); they are changed by the next update')
+            if extras.not_there(e):
+                continue   # no such config (any more): nothing to change (TF2's defaults are these values)
+            for change, state in mine.items():
+                kept.setdefault(change, {})[p] = state
+            warn(f'TF2\'s settings at {p} could not be read ({e}); nothing in it was changed, and its changes are made '
+                 'by the next update')
             continue
+        plan, redo = {}, False
+        for change, state in sorted(mine.items()):
+            cvar, value, _ = jobs[change]
+            if state is None or settle(state, cvar, data, now) == 'redo':
+                plan[change] = (cvar, value)
+                redo = redo or state is not None
+        changes = dict(every)
+        changes.update(plan.values())
         new = extras.cvars_applied(data, changes)
         if new == data:
-            continue
-        writes[p] = [data, new, mine, changes]
-        for change, (cvar, value) in mine.items():
-            record.setdefault(change, {})[p] = (value, before, hashlib.sha1(new).hexdigest())
+            continue   # all of it is so already
+        writes.append([p, data, new, plan, changes, redo])
+        for change, (cvar, value) in plan.items():
+            sent.setdefault(change, {})[p] = (value, now, hashlib.sha1(new).hexdigest())
+    record = dict(whole)
+    for part in (kept, sent):
+        for change, where in part.items():
+            record.setdefault(change, {}).update(where)
     try:
         save_pending(record)   # what is being written, before any config is
     except OSError as e:
         warn(f'{os.path.join(OUT, PENDING)} could not be updated ({e}), so the one-time changes to TF2\'s settings '
              'wait for the next update')
         record = None
-        for w in writes.values():   # those made with every build still are
-            w[1], w[2], w[3] = extras.cvars_applied(w[0], every), {}, dict(every)
-    left = {c: dict(v) for c, v in kept.items()}
+        for w in writes:   # those made with every build still are, but not in a config whose 'sent' line still has to
+            # be made: written now, it would be taken for the player's change next time
+            w[2], w[3], w[4] = (w[1] if w[5] else extras.cvars_applied(w[1], every)), {}, dict(every)
+    left = dict(whole)
+    for change, where in kept.items():
+        left.setdefault(change, {}).update(where)
     said = set()
-    for p, (data, new, mine, changes) in writes.items():
+    for p, data, new, mine, changes, _ in writes:
+        if new == data:
+            continue
         r = extras.write_config(p, data, new)
         if r == extras.CHANGED:   # what this config had changed, for the lines below
             for cvar in changes:
@@ -2757,7 +2780,8 @@ def game_settings(pending):
                     said.add({'crosshair': 'crosshair_on' if 'crosshair_on' in mine else 'off'}.get(
                         cvar, 'tid_see' if 'tid_see' in mine else 'alpha'))
         elif r != extras.SAME:
-            warn(f'TF2\'s settings could not be changed: {p}: {r}. Close TF2 and Steam, then run update.bat again')
+            warn(f'TF2\'s settings at {p} were not changed: {r}. Its changes are made by the next update (close TF2 '
+                 'and Steam, then run update.bat again)')
             for change in mine:
                 left.setdefault(change, {})[p] = None
     for key, text in (('off', 'TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)'),
@@ -2829,10 +2853,9 @@ def install_copy(dst):
     copies, clashes = [], []
     for rel in theirs:
         to = rel
-        if _key(rel) in new_keys:   # the HUD has a file of its own here now: the player's is kept beside it
-            n, to = 2, rel + '.rk_yours'
-            while _key(to) in taken:
-                to, n = f'{rel}.rk_yours{n}', n + 1
+        if _key(rel) in new_keys:   # the HUD has a file of its own here now: the player's is kept beside it, one
+            # past the highest .rk_yours number there (owner.next_name: the newest is the highest)
+            to = owner.next_name(rel + '.rk_yours', taken)
             taken.add(_key(to))
             clashes.append(to)
         copies.append((os.path.join(dst, *rel.split('/')), to))

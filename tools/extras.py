@@ -14,9 +14,11 @@ screen's centre, turned toward where the damage came from, its top edge outward;
 the damage taken (hudlayout's HudDamageIndicator), its vertex alpha fading it out. The game names that material
 itself, so it stays at its stock path: sv_pure servers keep the stock texture (at our sizes), the others draw ours.
 """
+import errno
 import math
 import os
 import re
+import stat
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw
@@ -373,16 +375,47 @@ def _steam_roots():
     return roots
 
 
-def game_configs(tf):
+def not_there(e):
+    """True when an OSError says for certain that nothing is there (not: it could not be looked at)."""
+    return isinstance(e, (FileNotFoundError, NotADirectoryError))
+
+
+def config_places(tf):
     """TF2's saved settings: tf/cfg/config.cfg, and the Steam Cloud copies the game reads instead when the cloud is
-    on (Steam/userdata/<account>/440/remote/cfg/config.cfg)."""
-    import glob
-    found = []
+    on (Steam/userdata/<account>/440/remote/cfg/config.cfg). Returns (the configs that are there, {config: the error
+    that kept from telling whether it is}, [(a Steam folder that could not be listed, the error)]: a config there may
+    be one that is not known now). Only a config known not to be there is left out; one that cannot be looked at now
+    (access denied, held) is never taken for one that is gone."""
+    paths, unlisted = [], []
     if tf:
-        found.append(os.path.join(tf, 'cfg', 'config.cfg'))
+        paths.append(os.path.join(tf, 'cfg', 'config.cfg'))
     for root in _steam_roots():
-        found += glob.glob(os.path.join(root, 'userdata', '*', '440', 'remote', 'cfg', 'config.cfg'))
-    return [p for p in dict.fromkeys(found) if os.path.isfile(p)]
+        users = os.path.join(root, 'userdata')
+        try:
+            accounts = sorted(os.listdir(users))
+        except OSError as e:
+            if not not_there(e):
+                unlisted.append((users, e))
+            continue
+        paths += [os.path.join(users, a, '440', 'remote', 'cfg', 'config.cfg') for a in accounts]
+    found, unsure, seen = [], {}, set()
+    for p in paths:
+        k = os.path.normcase(os.path.realpath(p))
+        if k in seen:
+            continue
+        seen.add(k)
+        try:
+            if stat.S_ISREG(os.stat(p).st_mode):
+                found.append(p)
+        except OSError as e:
+            if not not_there(e):
+                unsure[p] = e
+    return found, unsure, unlisted
+
+
+def game_configs(tf):
+    """The configs config_places finds there."""
+    return config_places(tf)[0]
 
 
 def screen_units(tf):
@@ -404,6 +437,7 @@ def screen_units(tf):
 
 
 CHANGED, SAME = 'changed', 'same'   # a config's outcome; anything else: why it was not changed
+MOVED = 'it was changed by another program (TF2, Steam, an editor) while the update ran, and stays as that left it'
 
 
 def cvars_applied(data, changes):
@@ -421,36 +455,42 @@ def cvars_applied(data, changes):
 
 
 def write_config(path, data, new):
-    """A config that was data, written as new (whole or not at all: picks.write_store). Returns CHANGED, SAME, or why
-    it was not changed (read-only: a player's way of keeping TF2 from changing it; held open)."""
+    """A config that was data (config_snapshot), written as new: whole or not at all, and only while it still is data
+    (picks.write_store's expect, read again just before the swap: a change another program made to it meanwhile, a
+    bind, a setting, stays, and the new content made from the older one is not written over it). Returns CHANGED,
+    SAME, or why it was not changed (read-only: a player's way of keeping TF2 from changing it; held open; MOVED)."""
     import picks
     if new == data:
         return SAME
     if not os.access(path, os.W_OK):
-        return 'it is read-only'
+        return 'it is read-only' if os.path.lexists(path) else MOVED   # gone since it was read: not made again
     try:
-        picks.write_store(path, new)
+        picks.write_store(path, new, expect=data)
         return CHANGED
+    except picks.Changed:
+        return MOVED
     except OSError as e:
         return f'it could not be written ({e})'
 
 
 def set_game_cvars(tf, changes, only=None):
-    """TF2's settings in changes ({name: value}) set in its saved settings (game_configs), for its next start, each
+    """TF2's settings in changes ({name: value}) set in its saved settings (config_places), for its next start, each
     config in one write: update.bat runs with TF2 closed, so the game reads them then. only: just these configs
     (those of them still there). Returns {config: outcome} for every config it was for (write_config's, or why it
     could not be read); a config that was not changed is left exactly as it was."""
-    paths = game_configs(tf)
+    found, unsure, _ = config_places(tf)
+    results = {p: f'it could not be read ({e})' for p, e in unsure.items()}
+    paths = found
     if only is not None:
         want = {os.path.normcase(os.path.abspath(p)) for p in only}
         paths = [p for p in paths if os.path.normcase(os.path.abspath(p)) in want]
-    results = {}
+        results = {p: r for p, r in results.items() if os.path.normcase(os.path.abspath(p)) in want}
     for path in paths:
         try:
-            with open(path, 'rb') as f:
-                data = f.read()
+            data, _ = config_snapshot(path)
         except OSError as e:
-            results[path] = f'it could not be read ({e})'
+            if not not_there(e):
+                results[path] = f'it could not be read ({e})'
             continue
         results[path] = write_config(path, data, cvars_applied(data, changes))
     return results
@@ -519,6 +559,22 @@ def config_ident(path):
     """A config as it is now, to tell later whether anything wrote it since: its size and time."""
     st = os.stat(path)
     return f'{st.st_size}:{st.st_mtime_ns}'
+
+
+def config_snapshot(path):
+    """A config read once, for all that is decided about it in an update: (its bytes, its size:time as config_ident
+    gives them). FileNotFoundError / NotADirectoryError (not_there) when there is no config there; any other OSError
+    when what it is cannot be told now (access denied, held open, or written while it was read): then nothing about it
+    is decided, and it is not changed."""
+    before = config_ident(path)
+    if os.path.isdir(path):
+        raise FileNotFoundError(errno.ENOENT, 'a folder, not a config', path)
+    with open(path, 'rb') as f:
+        data = f.read()
+    now = config_ident(path)
+    if now != before or now.split(':')[0] != str(len(data)):
+        raise OSError(errno.EBUSY, 'it was being written while it was read', path)
+    return data, now
 
 
 def crosshair_panel(root, pick):

@@ -227,11 +227,19 @@ def _read(name, root, tf):
     return pick
 
 
-def write_store(path, text):
+class Changed(OSError):
+    """write_store's `expect` did not hold: another program wrote the file while it was being written over."""
+
+
+def write_store(path, text, expect=None):
     """A small file of the HUD's (a kept pick, the pending list, a build's list of its files) written whole: into a
     temporary file of its own beside it (a fresh name, so no other file is overwritten and two runs never share one),
     closed, then swapped in. The file is the old one or the new one, never half of one. Raises when it cannot be
-    written: the old file stays and the temporary one goes."""
+    written: the old file stays and the temporary one goes.
+
+    expect: the bytes the file has to hold still when it is swapped (a file another program writes too, TF2's config:
+    the new content was made from those). They are read again just before the swap; anything else there by then (or
+    no file at all) raises Changed, and the newer file stays as it is."""
     path = os.path.realpath(path)   # a link (a player's own setup) stays one: the file it points at is replaced
     folder, name = os.path.split(path)
     fd, tmp = tempfile.mkstemp(prefix=name + '.', suffix='.tmp', dir=folder)
@@ -242,6 +250,14 @@ def write_store(path, text):
         else:   # surrogateescape: a path in it that is not valid UTF-8 (Linux) goes back as it came
             with os.fdopen(fd, 'w', encoding='utf-8', errors='surrogateescape') as f:
                 f.write(text)
+        if expect is not None:
+            try:
+                with open(path, 'rb') as f:
+                    now = f.read()
+            except FileNotFoundError:
+                now = None
+            if now != expect:
+                raise Changed(f'{path} was changed by another program while it was being written')
         os.replace(tmp, path)
     except BaseException:
         try:

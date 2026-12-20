@@ -49,13 +49,31 @@ def is_hud(root, rel, made=None):
     return listed(root, rel) or bool(made and made(path))
 
 
+def next_name(base, names):
+    """The name a new backup of base gets among `names` (paths, as compared): base itself when none of them is base or
+    base and a number (base2, base3...), else base and one past the highest number. The newest is so always the
+    highest number, also after one in the middle was renamed back by hand (its number is not given out again), and a
+    list of them can name the latest (blackwall.own_killsound_hint). Every backup of the player's that a build or an
+    install keeps gets its name this way (free_name; build.install_copy)."""
+    k, top = key(base), 0
+    for n in map(key, names):
+        if n.startswith(k) and (n == k or n[len(k):].isdigit()):
+            top = max(top, int(n[len(k):] or 1))
+    return base if top == 0 else f'{base}{top + 1}'
+
+
 def free_name(path, taken=()):
-    """path itself when nothing is there, else path2, path3...: a name that overwrites nothing (nor one in `taken`,
-    names already given out, as compared)."""
-    out, n = path, 2
-    while os.path.lexists(out) or key(out) in taken:
-        out = f'{path}{n}'
-        n += 1
+    """next_name in the folder itself: a name that overwrites nothing there (nor one in `taken`, names already given
+    out, as compared)."""
+    folder = os.path.dirname(path)
+    try:
+        names = [os.path.join(folder, n) for n in os.listdir(folder or '.')]
+    except OSError:   # not listed: the loop below still overwrites nothing
+        names = []
+    out = next_name(path, names + list(taken))
+    n = int(out[len(path):] or 1) + 1
+    while os.path.lexists(out) or key(out) in taken:   # never over a file, whatever the listing said
+        out, n = f'{path}{n}', n + 1
     return out
 
 
