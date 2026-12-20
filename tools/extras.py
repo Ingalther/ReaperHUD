@@ -229,20 +229,21 @@ XH_VARS = ('cl_crosshair_file', 'cl_crosshair_scale', 'cl_crosshair_red', 'cl_cr
 
 
 def _crosshair_read(path):
-    """The crosshair settings in a config file the game wrote: ({name: value}, None), or (None, why) when it cannot be
-    read or has no cl_crosshair_file (the one setting every such file has)."""
-    found = {}
+    """The crosshair settings in a config file the game wrote: ({name: value}, None, the bytes read), or (None, why,
+    the bytes or None) when it cannot be read or has no cl_crosshair_file (the one setting every such file has)."""
     try:
-        with open(path, encoding='utf-8', errors='replace') as f:
-            for line in f:
-                m = re.match(r'\s*(cl_crosshair_\w+)\s+"([^"]*)"', line)
-                if m and m.group(1).lower() in XH_VARS:
-                    found[m.group(1).lower()] = m.group(2)
+        with open(path, 'rb') as f:
+            data = f.read()
     except OSError as e:
-        return None, f'it could not be read ({e})'
+        return None, f'it could not be read ({e})', None
+    found = {}
+    for line in data.decode('utf-8', 'replace').splitlines():
+        m = re.match(r'\s*(cl_crosshair_\w+)\s+"([^"]*)"', line)
+        if m and m.group(1).lower() in XH_VARS:
+            found[m.group(1).lower()] = m.group(2)
     if 'cl_crosshair_file' not in found:
-        return None, 'it has no cl_crosshair_file line (cut short?)'
-    return found, None
+        return None, 'it has no cl_crosshair_file line (cut short?)', data
+    return found, None, data
 
 
 def _crosshair_in(path):
@@ -262,14 +263,23 @@ def crosshair_keep(root, tf):
     mark = os.path.join(cfg, XH_MARK) if cfg else None
     own = problem = None
     here = os.path.dirname(os.path.abspath(store))
+    sig = None
     if mark and os.path.isfile(mark):
-        if picks.noted(mark, here):
-            picks.used(mark, here)   # read by an earlier build, which could not delete it: it only goes now
+        if picks.noted(mark, here):   # an earlier build read it but could not delete it: it only goes now
+            try:
+                picks.used(mark, here, picks.signature(mark))
+            except OSError:
+                pass
         else:
-            own, why = _crosshair_read(mark)
+            own, why, data = _crosshair_read(mark)
             if own is None:
                 problem = (f'the crosshair you saved with SAVE ({mark}) was not kept: {why}. It stays for the next '
                            'update; if this stays, click SAVE in HUD Settings again')
+            else:
+                try:   # what was read: a SAVE clicked again before the commit is another, kept for the next update
+                    sig = picks.signature(mark, data)
+                except OSError:
+                    own = None
     if own is None and os.path.isfile(store):
         return _crosshair_in(store), problem
     if own is None and cfg and os.path.isdir(cfg):
@@ -278,8 +288,8 @@ def crosshair_keep(root, tf):
             own = None
     if own:
         picks.keep(store, ''.join(f'{k} "{own[k]}"\n' for k in XH_VARS if k in own))
-        if problem is None and mark and os.path.isfile(mark):
-            picks.used(mark, here)
+        if sig is not None:
+            picks.used(mark, here, sig)
     return own, problem
 
 
@@ -433,6 +443,23 @@ def set_game_cvar(tf, name, value, only=None):
         except OSError as e:
             results[path] = f'it could not be written ({e})'
     return results
+
+
+def cvar_value(path, name):
+    """The value a TF2 config gives a setting (its first line for it), or None (no such line, or unreadable)."""
+    try:
+        with open(path, 'rb') as f:
+            data = f.read()
+    except OSError:
+        return None
+    m = re.search(rb'(?mi)^[ \t]*' + re.escape(name.encode('ascii')) + rb'[ \t]+"([^"\r\n]*)"', data)
+    return m.group(1).decode('ascii', 'replace') if m else None
+
+
+def config_ident(path):
+    """A config as it is now, to tell later whether anything wrote it since: its size and time."""
+    st = os.stat(path)
+    return f'{st.st_size}:{st.st_mtime_ns}'
 
 
 def crosshair_fresh():

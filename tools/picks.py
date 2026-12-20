@@ -9,6 +9,7 @@ kill sound, the crosshair SAVE), and commit() writes every store and only then d
 saved what the picks still have to change in TF2 (its PENDING list). A stop anywhere before leaves every mark in
 place, so the next update reads the same picks again.
 """
+import hashlib
 import os
 import re
 import stat
@@ -33,7 +34,7 @@ STALE = 'rk_marks_read.txt'   # beside the stores: marks an earlier build read b
 _cache = {}
 _fresh = set()  # the settings picked since the last build (their value came from a mark)
 _stores = {}    # store: text, the picks read this build, written by commit() (of the folder the store is in)
-_used = {}      # mark: the folder of the stores its pick goes to; deleted by commit() once those stores are written
+_used = {}      # mark: (the folder of the stores its pick goes to, its signature when read), for commit()
 _stale = {}     # folder of the stores: the marks noted in its STALE file
 
 
@@ -48,26 +49,43 @@ def load(root, tf):
         _read(name, root, tf)
 
 
-def _ident(path):
-    """What a mark is: its name, size and time. A card clicked again writes the file anew (another time)."""
+def signature(path, data=None):
+    """What a mark is as it was read: its size, time and content (data: the bytes, when read already). A card clicked
+    again writes it anew; commit() deletes a mark only while it is still the one read."""
     st = os.stat(path)
-    return f'{os.path.basename(path).lower()}\t{st.st_size}\t{st.st_mtime_ns}'
+    if data is None:
+        with open(path, 'rb') as f:
+            data = f.read()
+    return st.st_size, st.st_mtime_ns, hashlib.sha1(data).hexdigest()
+
+
+def _stale_of(root):
+    """STALE in root: {mark's path, as compared: (size, time)}, the marks an earlier build read but could not delete.
+    OSError when the file is there but cannot be read (which marks are new is not guessed)."""
+    if root not in _stale:
+        out = {}
+        path = os.path.join(root, STALE)
+        if os.path.lexists(path):
+            with open(path, encoding='utf-8', errors='surrogateescape') as f:
+                for line in f:
+                    parts = line.rstrip('\r\n').split('\t')
+                    if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
+                        out[os.path.normcase(os.path.abspath(parts[0]))] = (int(parts[1]), int(parts[2]))
+        _stale[root] = out
+    return _stale[root]
 
 
 def noted(path, root):
-    """True when the mark at path was read by an earlier build already (its pick is kept) and only stayed because it
-    could not be deleted then (STALE in root): not a new pick."""
-    root = os.path.abspath(root)
-    if root not in _stale:
-        try:
-            _stale[root] = {l.rstrip('\r\n') for l in open(os.path.join(root, STALE), encoding='utf-8',
-                                                          errors='replace') if l.strip()}
-        except OSError:
-            _stale[root] = set()
+    """True when the mark at path was read by an earlier build already (its pick is kept) and only stayed, as it was,
+    because it could not be deleted then (STALE in root): not a new pick."""
+    want = _stale_of(os.path.abspath(root)).get(os.path.normcase(os.path.abspath(path)))
+    if want is None:
+        return False
     try:
-        return _ident(path) in _stale[root]
+        st = os.stat(path)
     except OSError:
         return False
+    return (st.st_size, st.st_mtime_ns) == want
 
 
 def keep(store, text):
@@ -75,20 +93,21 @@ def keep(store, text):
     _stores[os.path.abspath(store)] = text
 
 
-def used(path, root):
-    """A mark (or the crosshair SAVE) whose pick is read for the stores in root: commit(root) deletes it once every
-    pick there is kept."""
-    _used[path] = os.path.abspath(root)
+def used(path, root, sig=None):
+    """A mark (or the crosshair SAVE) whose pick is read for the stores in root: commit(root) deletes it once every pick
+    there is kept, if it is still as it was read (sig: its signature then)."""
+    _used[path] = (os.path.abspath(root), sig)
 
 
 def take(tf, mark, values, store):
     """The pick HUD Settings left for one setting since the last build, for every reader of marks (these settings, the
     HUD crosshair, the kill sound): the newest tf/cfg/<mark><value>.cfg whose value is one of `values` is returned,
-    to be kept in `store` by commit(), which then deletes the marks of known values. A file that only starts like a
-    mark (a player's own rk_spread_notes.bak), or has a value this version does not know (rk_spread_personal.cfg, a
-    newer version's mark), is not one of its marks: it stays, and the pick kept from before stays too. A mark an
-    earlier build read but could not delete (noted) is no new pick: it only goes again. Returns (value, fresh): fresh
-    when it came from a mark."""
+    to be kept in `store` by commit(), which then deletes the marks of known values read (each only if it is still as
+    it was read). A file that only starts like a mark (a player's own rk_spread_notes.bak), or has a value this version
+    does not know (rk_spread_personal.cfg, a newer version's mark), is not one of its marks: it stays, and the pick kept
+    from before stays too. A mark an earlier build read but could not delete (noted) is no new pick: it only goes
+    again; one that cannot be read now waits for the next update. Returns (value, fresh): fresh when it came from a
+    mark. OSError when the store or STALE is there but cannot be read."""
     cfg = os.path.join(tf, 'cfg') if tf else None
     root = os.path.dirname(os.path.abspath(store))
     marks = []
@@ -97,24 +116,22 @@ def take(tf, mark, values, store):
         for f in os.listdir(cfg):
             m = shape.match(f)
             full = os.path.join(cfg, f)
-            if m and os.path.isfile(full):
+            if m and m.group(1).lower() in values and os.path.isfile(full):
                 try:
-                    marks.append((os.path.getmtime(full), m.group(1).lower(), full))
+                    sig = signature(full)
                 except OSError:
                     continue
+                marks.append((sig[1], m.group(1).lower(), full, sig))
     marks.sort()
-    for _, value, path in marks:
-        if value in values:
-            used(path, root)
-    newest = next((value for _, value, path in reversed(marks) if value in values and not noted(path, root)), None)
+    for _, value, path, sig in marks:
+        used(path, root, sig)
+    newest = next((value for _, value, path, _ in reversed(marks) if not noted(path, root)), None)
     if newest is not None:
         keep(store, newest + '\n')
         return newest, True
     if os.path.isfile(store):
-        try:
-            kept = open(store, encoding='utf-8', errors='replace').read().strip().lower()
-        except OSError:
-            kept = None
+        with open(store, encoding='utf-8', errors='replace') as f:
+            kept = f.read().strip().lower()
         if kept in values:
             return kept, False
     return None, False
@@ -122,17 +139,25 @@ def take(tf, mark, values, store):
 
 def commit(root):
     """Keeps every pick read for the stores in root (this build's), and only then deletes the marks they came from: a
-    stop on the way leaves the marks, so the next update reads the same picks. Raises OSError when a store cannot be
-    written (no mark is deleted then). A mark that cannot be deleted (a program holds it open) is noted in STALE, so
-    the next update does not take it for a new pick; returns those, [(path, error)]."""
+    stop on the way leaves the marks, so the next update reads the same picks. A mark written anew since it was read
+    stays (a new pick, for the next update). Raises OSError when a store cannot be written (no mark is deleted then).
+    A mark that cannot be deleted (a program holds it open) is noted in STALE, with those noted before that are still
+    there as they were, so the next update does not take it for a new pick; returns those, [(path, error)]."""
     root = os.path.abspath(root)
     for store in [s for s in _stores if os.path.dirname(s) == root]:
         write_store(store, _stores[store])
         del _stores[store]
-    stuck = []
-    for path in [p for p, r in _used.items() if r == root]:
+    stuck, gone = [], set()
+    for path, (_, sig) in [(p, v) for p, v in _used.items() if v[0] == root]:
         del _used[path]
         if not os.path.lexists(path):
+            gone.add(os.path.normcase(os.path.abspath(path)))
+            continue
+        try:
+            if sig is not None and signature(path) != sig:
+                continue
+        except OSError as e:
+            stuck.append((path, e))
             continue
         try:
             os.remove(path)
@@ -142,17 +167,31 @@ def commit(root):
                 os.remove(path)
             except OSError as e:
                 stuck.append((path, e))
-    note = os.path.join(root, STALE)
-    idents = []
+                continue
+        gone.add(os.path.normcase(os.path.abspath(path)))
+    try:
+        notes = dict(_stale_of(root))
+    except OSError as e:
+        return [(p, f'{err}; and {STALE} could not be read ({e}), so the next update may read it again')
+                for p, err in stuck]
+    for p in list(notes):   # noted before: kept while the mark is there as it was
+        try:
+            st = os.stat(p)
+            if p in gone or (st.st_size, st.st_mtime_ns) != notes[p]:
+                del notes[p]
+        except OSError:
+            del notes[p]
     for path, _ in stuck:
         try:
-            idents.append(_ident(path))
+            st = os.stat(path)
+            notes[os.path.normcase(os.path.abspath(path))] = (st.st_size, st.st_mtime_ns)
         except OSError:
             pass
+    note = os.path.join(root, STALE)
     try:
-        if idents:
-            write_store(note, '\n'.join(idents) + '\n')
-        elif os.path.isfile(note):
+        if notes:
+            write_store(note, ''.join(f'{p}\t{size}\t{mt}\n' for p, (size, mt) in sorted(notes.items())))
+        elif os.path.lexists(note):
             os.remove(note)
     except OSError as e:
         stuck = [(p, f'{err}; and {STALE} could not be written ({e}), so the next update reads it again')

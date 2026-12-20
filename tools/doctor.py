@@ -151,7 +151,7 @@ def move_out(path):
     os.makedirs(DISABLED, exist_ok=True)
     moved = []
     try:
-        for src in [path] + companions(path):
+        for src in [path] + sorted(companions(path)):   # always in the same order
             name = os.path.basename(src)
             dst, n = os.path.join(DISABLED, name), 2
             while os.path.lexists(dst):
@@ -160,12 +160,15 @@ def move_out(path):
                 n += 1
             os.rename(src, dst)
             moved.append((src, dst))
-    except OSError:
+    except OSError as e:
+        left = []
         for src, dst in reversed(moved):
             try:
                 os.rename(dst, src)
             except OSError:
-                pass
+                left.append((dst, src))
+        if left:   # the caller says where each is and where it goes back to
+            e.left_at = left
         raise
     return [dst for _, dst in moved]
 
@@ -465,6 +468,8 @@ def main():
                 except OSError as e:
                     failed += 1
                     say(f'     could not move {name}: {e}')
+                    for where, back in getattr(e, 'left_at', []):   # moved, and could not be moved back
+                        say(f'     {os.path.basename(back)} is in {where} now: move it back to {back} to use it')
                     say('     (a program has its files open, often TF2: close it and run update.bat again)')
             if not failed:
                 problems -= 1

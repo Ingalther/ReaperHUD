@@ -12,6 +12,7 @@ The HUD is derived from the game's own current UI files (extracted from tf2_misc
 re-skinned through the scheme and patched where the layout changes. Only files that differ from stock are shipped.
 """
 import colorsys
+import contextlib
 import json
 import copy
 import os
@@ -19,6 +20,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 
 import numpy as np
 from PIL import Image
@@ -1061,36 +1063,36 @@ def redirect_objective_materials():
         write(os.path.join(OUT, 'materials', 'hud', stock + '.vmt'), HUD_VMT % ours)
 
 
-def prune_textures(protect=None):
+def prune_textures(protect=None, refs_from=()):
     """Drop the textures nothing refers to (art the layouts no longer use): every .res, the scheme, the scripts and
     the material overrides are searched for rk/ paths, and the materials of those for the textures they draw on
-    besides their own (the menu video's second part is its material's detail texture). Only the HUD's own files go:
-    protect, the player's files there (paths in the project folder), each of a texture's two files on its own; None
-    works them out (owned_files). In a build they are held aside (hold_theirs), so main passes none."""
+    besides their own (the menu video's second part is its material's detail texture); refs_from: more files to
+    search (the player's own in the HUD in place, which may draw on its textures). Only the HUD's own files go:
+    protect, the player's files there (paths in OUT), each of a texture's two files on its own; None works them out
+    (owned_files). A build makes its parts in a stage of their own (outputs_in), so main passes none."""
     if protect is None:
         protect = owned_files(OUT, BUILT, parts=HUD_PARTS)[1]
     protect = {_key(r) for r in protect}
     rk = os.path.join(OUT, 'materials', 'vgui', 'replay', 'thumbnails', 'rk')
     refs = set()
     pat = re.compile(r'replay/thumbnails/rk/([\w/]+)', re.I)
-    # the HUD's parts only (and the player's files held aside, which may draw on a texture of the HUD's): the lists
-    # beside them (rk_built.txt, rk_report.txt...) name textures without using them
-    for top in [os.path.join(OUT, e) for e in HUD_PARTS] + [os.path.join(OUT, HOLD)]:
-        for dirpath, _, files in os.walk(top):
+    # the HUD's parts only (the lists beside them, rk_built.txt, rk_report.txt..., name textures without using them),
+    # every folder of them read (a folder that cannot be read stops it: a texture it uses would go)
+    files = list(refs_from)
+    for top in [os.path.join(OUT, e) for e in HUD_PARTS if os.path.isdir(os.path.join(OUT, e))]:   # (info.vdf: a file)
+        for dirpath, _, names in os.walk(top, onerror=_raise):
             rel = os.path.relpath(dirpath, OUT).replace('\\', '/')
-            if rel.startswith('materials/vgui/replay/thumbnails/rk'):
-                continue
-            for fn in files:
-                if fn.endswith(('.res', '.txt', '.vmt')):
-                    refs.update(m.lower() for m in pat.findall(open(os.path.join(dirpath, fn), encoding='utf-8',
-                                                                     errors='replace').read()))
+            if not rel.startswith('materials/vgui/replay/thumbnails/rk'):
+                files += [os.path.join(dirpath, fn) for fn in names if fn.endswith(('.res', '.txt', '.vmt'))]
+    for path in files:
+        refs.update(m.lower() for m in pat.findall(open(path, encoding='utf-8', errors='replace').read()))
     for name in list(refs):
         vmt = os.path.join(rk, name + '.vmt')
         if os.path.isfile(vmt):
             refs.update(m.lower() for m in pat.findall(open(vmt, encoding='utf-8', errors='replace').read()))
     dropped = 0
-    for dirpath, _, files in os.walk(rk):
-        for fn in files:
+    for dirpath, _, names in (os.walk(rk, onerror=_raise) if os.path.isdir(rk) else ()):
+        for fn in names:
             if not fn.endswith('.vtf'):
                 continue
             name = os.path.relpath(os.path.join(dirpath, fn[:-4]), rk).replace('\\', '/').lower()
@@ -1122,34 +1124,35 @@ def video_info():
     return info
 
 
-def kept_files(video):
-    """The files the build leaves in place in the folders it otherwise makes afresh: the menu video's textures and
+def kept_paths(video):
+    """The files the build leaves as they are in the folders it otherwise makes afresh: the menu video's textures and
     the startup video. tools/video.py and tools/intro.py write them where the game reads them, so the HUD holds each
-    once (tens of megabytes; they used to be copies of files in video/)."""
+    once (tens of megabytes; they used to be copies of files in video/). Each new build takes them over (new_stage)."""
     files = list(video['files']) if video else []
     if os.path.isfile(INTRO):
         files.append(INTRO)
-    return {os.path.normcase(os.path.abspath(f)) for f in files}
+    return [os.path.abspath(f) for f in files]
 
 
-HOLD = 'rk_hold'   # in the project folder: the player's files from the HUD's parts while a build runs (hold_theirs)
+def kept_files(video):
+    """kept_paths, as compared."""
+    return {_abs_key(f) for f in kept_paths(video)}
+
+
+HOLD = 'rk_hold'   # in the project folder: the player's files from the HUD's parts while they are swapped (hold_theirs)
 
 
 def _abs_key(path):
     return os.path.normcase(os.path.abspath(path))
 
 
-def hold_theirs(keep):
-    """Before a build, in the project folder (in tf/custom it is the HUD itself): the player's own files in the HUD's
-    parts (owned_files with the BUILT list: every file the last build did not make, at any depth, under any name) are
-    moved into a folder of this build's own in HOLD while it runs, so nothing it writes, prunes or deletes can reach
-    them; restore_held puts them back. The videos in `keep` stay where they are. Files a stopped build left in HOLD go
-    back first. All or nothing: when one cannot be moved (a program holds it open), those moved go back and OSError is
-    raised. Returns ((that folder, the files held), the HUD's files: the last build's, for clear_built)."""
+def put_back_held():
+    """Files of the player's that a build stopped halfway (the window closed, a power cut) left in HOLD go back first,
+    as restore_held puts them back."""
     top = os.path.join(OUT, HOLD)
     back, clashes = [], []
-    for run in sorted(os.listdir(top)) if os.path.isdir(top) else []:   # a build that was stopped (the window
-        if run.startswith('build_') and os.path.isdir(os.path.join(top, run)):   # closed, a power cut) left them
+    for run in sorted(os.listdir(top)) if os.path.isdir(top) else []:
+        if run.startswith('build_') and os.path.isdir(os.path.join(top, run)):
             b, c = restore_held((os.path.join(top, run), None))
             back, clashes = back + b, clashes + c
     if back or clashes:
@@ -1157,10 +1160,21 @@ def hold_theirs(keep):
     if clashes:
         warn(f'{len(clashes)} file(s) of yours an earlier build had held aside were where the HUD has a file now; '
              'they are kept beside it: ' + ', '.join(clashes[:5]) + (' ...' if len(clashes) > 5 else ''))
+
+
+def hold_theirs(keep):
+    """Before the HUD's parts in the project folder are swapped for a new build's (replace_parts): the player's own
+    files in them (owned_files with the BUILT list: every file the last build did not make, at any depth, under any
+    name) are moved into a folder of this build's own in HOLD, so the parts hold only the HUD's files when they move;
+    restore_held puts them back. The videos in `keep` stay where they are. All or nothing: when one cannot be moved (a
+    program holds it open), those moved go back and OSError is raised; so is one when the list or a folder cannot be
+    read. Returns ((that folder, the files held), the HUD's files)."""
+    put_back_held()
     hud, theirs = owned_files(OUT, BUILT, parts=HUD_PARTS)
     theirs = [rel for rel in theirs if _abs_key(os.path.join(OUT, *rel.split('/'))) not in keep]
     if not theirs:
         return (None, []), hud
+    top = os.path.join(OUT, HOLD)
     os.makedirs(top, exist_ok=True)
     base = tempfile.mkdtemp(prefix='build_', dir=top)   # its own: a file another build could not put back stays apart
     held = []
@@ -1174,20 +1188,6 @@ def hold_theirs(keep):
         restore_held((base, held))
         raise
     return (base, held), hud
-
-
-def clear_built(hud, keep):
-    """The files the last build made in the HUD's parts (hold_theirs) go, but for the videos in `keep`, and the
-    folders left empty."""
-    for rel in hud:
-        full = os.path.join(OUT, *rel.split('/'))
-        if _abs_key(full) not in keep and os.path.lexists(full):
-            os.remove(full)
-    for entry in HUD_PARTS:
-        top = os.path.join(OUT, entry)
-        for dirpath, _, _ in (os.walk(top, topdown=False) if os.path.isdir(top) else []):
-            if not os.listdir(dirpath):
-                os.rmdir(dirpath)
 
 
 def restore_held(held):
@@ -1233,13 +1233,186 @@ def restore_held(held):
     return back, clashes
 
 
-def keep_built(mine=()):
-    """After a build, before the player's files held aside go back (hold_theirs): every file in the HUD's parts is one
-    it made (but `mine`), for the next build's hold_theirs and an install's list (BUILT)."""
+# A build makes the HUD's parts afresh in STAGE (outputs_in), and only a whole, checked build replaces the parts in
+# place (replace_parts): a file held open, a full disk or a game update the build does not know yet leave the HUD in
+# place as it was, never half deleted.
+STAGE = 'rk_build_new'        # in the project folder: the new build's parts until they are swapped in
+SWAP_OLD = 'rk_build_old'     # the parts in place before, while they are swapped (swap_parts)
+SWAP_DONE = 'rk_build_done'   # the same once all are swapped: the old parts, to be deleted
+NEEDED = ('info.vdf', 'scripts/hudlayout.res', 'resource/clientscheme.res', 'resource/ui/mainmenuoverride.res')
+
+
+def _rename(src, dst, tries=6):
+    """os.rename, tried again for a moment when a program holds a file open for a short while (an antivirus scanning
+    a file just written)."""
+    for n in range(tries):
+        try:
+            return os.rename(src, dst)
+        except PermissionError:
+            if n == tries - 1:
+                raise
+            time.sleep(0.25 * (n + 1))
+
+
+def recover_parts():
+    """Puts right what a build stopped halfway (the window closed, a power cut) left of the HUD's parts, before anything
+    else: a new build not swapped in yet (STAGE) is deleted; parts swapped in part of the way (SWAP_OLD) go back to the
+    old ones; parts swapped in whole (SWAP_DONE) stay, their list (BUILT, kept in STAGE until then) goes in place, and
+    the old ones are deleted. Raises OSError when a part cannot be moved back (all stays as it is, for the next try)."""
+    stage, old, done = (os.path.join(OUT, n) for n in (STAGE, SWAP_OLD, SWAP_DONE))
+    if os.path.isdir(done):
+        if os.path.isfile(os.path.join(stage, BUILT)):
+            os.replace(os.path.join(stage, BUILT), os.path.join(OUT, BUILT))
+        shutil.rmtree(done, ignore_errors=True)
+        print('  finished an earlier update that stopped once the new HUD was in place')
+    elif os.path.isdir(old):
+        for entry in HUD_PARTS:
+            aside, cur = os.path.join(old, entry), os.path.join(OUT, entry)
+            if not os.path.lexists(aside):
+                continue
+            if os.path.lexists(cur):   # the new part, swapped in already: out of the way, with the rest of the stage
+                os.makedirs(stage, exist_ok=True)
+                _rename(cur, free_name(os.path.join(stage, entry)))
+            _rename(aside, cur)
+        os.rmdir(old)
+        print('  put back the HUD an earlier update had left halfway')
+    if os.path.lexists(stage):
+        shutil.rmtree(stage, ignore_errors=True)
+    for left in (stage, done):
+        if os.path.lexists(left):
+            warn(f'{left} could not be deleted in full (a program has a file in it open); it holds only the HUD\'s '
+                 'own files, and the next update deletes it')
+
+
+def new_stage(keep):
+    """STAGE, empty, for the new build's parts (outputs_in), with the files the build keeps (kept_paths) in it as they
+    are: hard links (the same file, no copy), copies where a link cannot be made."""
+    stage = os.path.join(OUT, STAGE)
+    if os.path.lexists(stage):
+        shutil.rmtree(stage)
+    os.makedirs(stage)
+    try:
+        for path in keep:
+            to = os.path.join(stage, os.path.relpath(path, OUT))
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            try:
+                os.link(path, to)
+            except OSError:
+                shutil.copy2(path, to)
+    except OSError:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    return stage
+
+
+@contextlib.contextmanager
+def outputs_in(stage):
+    """Everything the build writes goes into stage while this lasts: OUT and the paths made from it (RK_DIR, INTRO)
+    name the stage's; the sources (the music, the video's account, tools/) stay the project folder's."""
+    global OUT, RK_DIR, INTRO
+    saved = OUT, RK_DIR, INTRO
+    OUT = stage
+    RK_DIR = os.path.join(stage, 'materials', 'vgui', 'replay', 'thumbnails', 'rk')
+    INTRO = os.path.join(stage, 'media', 'valve.webm')
+    try:
+        yield
+    finally:
+        OUT, RK_DIR, INTRO = saved
+
+
+def check_stage(stage):
+    """The new build is whole enough to be the HUD: the files the game cannot do without are there (RuntimeError
+    names those that are not)."""
+    missing = [rel for rel in NEEDED if not os.path.isfile(os.path.join(stage, *rel.split('/')))]
+    if missing:
+        raise RuntimeError(f'the new build has no {", ".join(missing)}')
+
+
+def swap_parts(stage):
+    """The new parts (STAGE) in place of the old ones, part by part: each old part renamed into SWAP_OLD, the new one
+    renamed in. A folder moves whole or not at all (Windows refuses to rename one while a program holds a file in it
+    open), and when one cannot be moved, the parts moved so far go back: the HUD in place is the old one, whole.
+    OSError then, with left_at ([(where a part is, where it belongs)]) when one could not be put back. Returns what
+    it moved, for undo_swap."""
+    os.makedirs(os.path.join(OUT, SWAP_OLD))
+    done = []
+    try:
+        for entry in HUD_PARTS:
+            cur, new = os.path.join(OUT, entry), os.path.join(stage, entry)
+            had = os.path.lexists(cur)
+            if had:
+                _rename(cur, os.path.join(OUT, SWAP_OLD, entry))
+            done.append([entry, had, False])
+            if os.path.lexists(new):
+                _rename(new, cur)
+                done[-1][2] = True
+    except OSError as e:
+        left = undo_swap(stage, done)
+        if left:
+            e.left_at = left
+        raise
+    return done
+
+
+def undo_swap(stage, done):
+    """The parts swap_parts moved, back: the new ones into STAGE, the old ones in place. Returns those that could not be
+    put back, [(where it is, where it belongs)] (recover_parts puts them back next time)."""
+    old = os.path.join(OUT, SWAP_OLD)
+    left = []
+    for entry, had, placed in reversed(done):
+        cur = os.path.join(OUT, entry)
+        try:
+            if placed:
+                _rename(cur, os.path.join(stage, entry))
+            if had:
+                _rename(os.path.join(old, entry), cur)
+        except OSError:
+            if had and os.path.lexists(os.path.join(old, entry)):
+                left.append((os.path.join(old, entry), cur))
+    try:
+        os.rmdir(old)
+    except OSError:
+        pass
+    return left
+
+
+def replace_parts(stage, keep):
+    """The new build (STAGE) in place of the HUD's parts in the project folder, the player's files carried over. Its list
+    of the HUD's files is written beside it first (it replaces BUILT only once the new parts are in place), the
+    player's files are held aside (hold_theirs), the parts swapped (swap_parts); once all are in place, SWAP_OLD is
+    renamed SWAP_DONE (from there on an update stopped halfway is finished by recover_parts, not undone), the list goes
+    in place, the player's files come back (restore_held) and the old parts are deleted. Raises OSError when the HUD in
+    place could not be replaced: it is the old one then, whole, with the player's files (left_at: parts that could not
+    be put back). Returns (the player's files put back, those kept as .rk_yours)."""
     import picks
-    mine = {_key(r) for r in mine}
-    made = [rel for rel in part_files(OUT, HUD_PARTS) if _key(rel) not in mine]
-    picks.write_store(os.path.join(OUT, BUILT), '\n'.join(sorted(made)) + '\n')
+    picks.write_store(os.path.join(stage, BUILT), '\n'.join(sorted(part_files(stage, HUD_PARTS))) + '\n')
+    held, _ = hold_theirs(keep)
+    try:
+        done = swap_parts(stage)
+        try:   # the point from which the new HUD stays
+            _rename(os.path.join(OUT, SWAP_OLD), os.path.join(OUT, SWAP_DONE))
+        except OSError as e:
+            left = undo_swap(stage, done)
+            if left:
+                e.left_at = left
+            raise
+    except OSError:
+        restore_held(held)   # into the old parts, in place again
+        raise
+    listed = True
+    try:
+        os.replace(os.path.join(stage, BUILT), os.path.join(OUT, BUILT))
+    except OSError as e:   # SWAP_DONE stays: the next update's recover_parts puts the list in place
+        listed = False
+        warn(f'{os.path.join(OUT, BUILT)} could not be updated ({e}); the next update puts the new one in place')
+    back, clashes = restore_held(held)
+    if listed:
+        for left in (os.path.join(OUT, SWAP_DONE), stage):
+            shutil.rmtree(left, ignore_errors=True)
+            if os.path.lexists(left):
+                warn(f'{left} could not be deleted in full (a program has a file in it open); it holds only the '
+                     'HUD\'s own files, and the next update deletes it')
+    return back, clashes
 
 
 def video_vmt(base, fps, frames=None, parts=1, detail=None, first=None):
@@ -1784,8 +1957,58 @@ def stock_files(work):
     return n, pdir
 
 
+LOCK = 'rk_build.lock'   # in the project folder: held while an update runs (single_run)
+_LOCK = []
+
+
+def single_run():
+    """One update at a time from this folder: a second one started while the first runs (update.bat opened twice)
+    stops at once, nothing changed. The lock is the system's own on an open file, so it ends with the process however
+    that ends (nothing stale to clear). Returns the file, kept open until then."""
+    try:
+        f = open(os.path.join(OUT, LOCK), 'a+')
+    except OSError as e:
+        sys.exit(f'The update could not start: {os.path.join(OUT, LOCK)} could not be made ({e}). Nothing was changed.')
+    try:
+        f.seek(0)
+        if os.name == 'nt':
+            import msvcrt
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        sys.exit('Another update of the HUD is running from this folder. Let it finish, then run update.bat again if '
+                 'you need to. Nothing was changed.')
+    return f
+
+
+def drop_stage(stage):
+    """A new build that is not going in place (STAGE) is deleted; what a program holds open in it stays, reported, for
+    the next update's recover_parts."""
+    if not stage:
+        return
+    shutil.rmtree(stage, ignore_errors=True)
+    if os.path.lexists(stage):
+        warn(f'{stage} could not be deleted in full (a program has a file in it open); it holds only the new build\'s '
+             'files, and the next update deletes it')
+
+
+def stop_unchanged(why):
+    """An update stopping before the HUD in place is replaced: why, and that nothing else changed (the picks read are
+    kept: picks.commit ran before)."""
+    print(f'ERROR: {why}')
+    print('       The HUD in place and TF2\'s settings were not changed; your HUD Settings picks are kept for the next')
+    print('       update. Close what may have the HUD\'s folder open (TF2, an Explorer window, an antivirus scan) and')
+    print('       run update.bat again.')
+    keep_warnings()
+    sys.exit(1)
+
+
 def main():
     import doctor
+    _LOCK.append(single_run())   # held until the process ends
     running = doctor.tf2_running()
     if running:  # Windows locks the files TF2 has open: deleting them halfway would leave a broken HUD
         sys.exit(f"TF2 is still running ({', '.join(running)}). Close it, then run the update again. "
@@ -1793,6 +2016,15 @@ def main():
     install = '--install' in sys.argv
     if install:
         preflight_install()
+    try:   # a build stopped halfway is put right before anything is read from the HUD's parts (the videos in them)
+        recover_parts()
+        put_back_held()
+    except OSError as e:
+        print(f'ERROR: what an earlier update left halfway could not be put right ({e}).')
+        print('       Nothing else was changed. Close what may have the HUD\'s folder open (TF2, an Explorer window, an')
+        print('       antivirus scan) and run update.bat again.')
+        keep_warnings()
+        sys.exit(1)
     video = video_info()
     import patchnotes
     if kv.STRICT and patchnotes.VERSION != menu.VERSION:   # a release check: the patch notes' newest entry and
@@ -1804,7 +2036,20 @@ def main():
     # HUD Settings' picks (picks.py, the HUD crosshair, the kill sound, the crosshair SAVE): read first, then kept
     # together with what they still have to change in TF2 (PENDING), and only then are the game's marks of them deleted
     import picks
-    picks.load(OUT, vpk.TF)
+    try:
+        picks.load(OUT, vpk.TF)
+        extras.crosshair_pick(OUT, vpk.TF)            # read now: HUD Settings shows the picks in red
+        blackwall.killsound_choice(OUT, vpk.TF)
+        own, problem = extras.crosshair_keep(OUT, vpk.TF)   # the player's own crosshair, for HUD Settings' MINE
+        pending = load_pending()
+    except OSError as e:   # a store, a list or the pending changes there but not readable: nothing is guessed
+        print(f'ERROR: your HUD Settings picks could not be read ({e}).')
+        print('       The HUD and TF2 were not changed, and the picks stay for the next update. Close what may have')
+        print('       the HUD\'s folder open (an Explorer window, an antivirus scan) and run update.bat again.')
+        keep_warnings()
+        sys.exit(1)
+    if problem:
+        warn(problem)
     units, px = extras.screen_units(vpk.TF)   # a narrow screen (4:3, 5:4) brings CLOSE / WIDE in to fit it
     ingame.set_screen(units)
     minmode.set_screen(units)
@@ -1815,15 +2060,9 @@ def main():
         narrowed = ingame.INNER < ingame.SPREADS.get(picks.get('spread'), ingame.INNER)
         print(f'  screen: {px[0]}x{px[1]}' + (' (narrow: the cards come in to fit it; after changing the resolution '
                                                'run update.bat again)' if narrowed else ''))
-    extras.crosshair_pick(OUT, vpk.TF)            # read now: HUD Settings shows the picks in red
-    blackwall.killsound_choice(OUT, vpk.TF)
-    own, problem = extras.crosshair_keep(OUT, vpk.TF)   # the player's own crosshair, for HUD Settings' MINE
-    if problem:
-        warn(problem)
     # the one-time changes a fresh pick asks of TF2's config (its crosshair back on for DEFAULT / MINE, the target
     # ID's strength back to 100 for SEE-THROUGH): kept in PENDING, config by config, until game_settings has made
     # them, so an update that stops before (or a build that installs nothing) does not lose them with the marks
-    pending = load_pending()
     xh = extras.crosshair_fresh()
     if xh in ('default', 'mine'):
         pending['crosshair_on'] = None        # a new pick: in every config
@@ -1853,36 +2092,55 @@ def main():
           f"panels: {picks.get('panels')}; crosshair outline: {picks.get('xhoutline')}; "
           f"objective size: {picks.get('objsize')}")
     work = tempfile.mkdtemp(prefix='rk_stock_')
+    stage = None
     try:
         n, pdir = stock_files(work)
         print(f'extracted {n} stock files')
-        # only the HUD parts: tools/, docs/, README... stay; in them the videos (kept_files) stay in place, and the
-        # player's own files are held aside while the build runs (hold_theirs), out of reach of anything it writes
-        keep = kept_files(video)
+        # the HUD's parts are made afresh in a stage of their own (outputs_in): the HUD in place, the player's files in
+        # it, stays as it is until a whole, checked build replaces it (replace_parts)
         try:
-            held, hud = hold_theirs(keep)
+            theirs = owned_files(OUT, BUILT, parts=HUD_PARTS)[1]
+            keep = kept_paths(video)
+            stage = new_stage(keep)
         except OSError as e:
-            print(f'ERROR: a file of yours in the HUD\'s folders could not be moved aside for the build ({e}).')
-            print('       The HUD and TF2 were not changed. Close what may have it open (an Explorer window, an')
-            print('       antivirus scan) and run update.bat again.')
-            keep_warnings()
-            sys.exit(1)
-        try:
-            clear_built(hud, keep)
-            build_parts(work, pdir, own)
-        finally:   # whatever happened: the list of what the build made, then the player's files back
-            try:
-                keep_built()
-            finally:
-                back, clashes = restore_held(held)
+            stop_unchanged(f'the HUD\'s folders could not be read or made ready for the build ({e}).')
+        refs = [os.path.join(OUT, *rel.split('/')) for rel in theirs if rel.lower().endswith(('.res', '.txt', '.vmt'))]
+        with outputs_in(stage):
+            build_parts(work, pdir, own, refs)
+        check_stage(stage)
+    except SystemExit:
+        drop_stage(stage)
+        raise
+    except BaseException as e:   # a game update the build does not know yet, a full disk...: the HUD in place stays
+        drop_stage(stage)
+        print(f'ERROR: the build stopped ({type(e).__name__}: {e}).')
+        print('       The HUD in place and TF2\'s settings were not changed; your HUD Settings picks are kept for the')
+        print('       next update. If this stays, send rk_report.txt and the text above.')
+        keep_warnings()
+        raise
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    try:
+        back, clashes = replace_parts(stage, {_abs_key(p) for p in keep})
+    except OSError as e:
+        left = getattr(e, 'left_at', None)
+        if not left:
+            drop_stage(stage)
+            stop_unchanged(f'the HUD in place could not be replaced with the new build ({e}).')
+        print(f'ERROR: the HUD in place could not be replaced with the new build ({e}), nor all of it put back:')
+        for where, belongs in left:
+            print(f'       {belongs} is in {where} now.')
+        print('       Close what may have the HUD\'s folder open and run update.bat again: it puts them back first.')
+        print('       TF2\'s settings were not changed; your HUD Settings picks are kept for the next update.')
+        keep_warnings()
+        sys.exit(1)
     if back:
         print(f'  kept {len(back)} file(s) of yours in the HUD\'s folders: ' + ', '.join(back[:5])
               + (' ...' if len(back) > 5 else ''))
     if clashes:
         warn(f'{len(clashes)} file(s) of yours were where the HUD now has a file of its own; they are kept beside '
              'it: ' + ', '.join(clashes[:5]) + (' ...' if len(clashes) > 5 else ''))
+    blackwall.own_killsound_hint(OUT, vpk.TF)
     print('built ->', OUT)
 
     # the HUD in place first; only then the rest of the game (other copies, TF2's config, other mods' kill sounds): an
@@ -1900,9 +2158,11 @@ def main():
                 left = getattr(e, 'left_at', None)
                 if left:   # the folder that was there could not be moved back from where it was put aside
                     print(f'       update.bat again. The folder that was at {dst} is at {left} now, with all its')
-                    print('       files: move it back there by hand. The rest of the game is as it was.')
+                    print('       files: move it back there by hand. TF2\'s settings are as they were; your HUD Settings')
+                    print('       picks are kept for the next update.')
                 else:
-                    print('       update.bat again. The copy that was there and the rest of the game are as they were.')
+                    print('       update.bat again. The copy that was there and TF2\'s settings are as they were; your HUD')
+                    print('       Settings picks are kept for the next update.')
                 keep_warnings()
                 sys.exit(1)
             if theirs:
@@ -1921,9 +2181,10 @@ def main():
     keep_warnings()
 
 
-def build_parts(work, pdir, own):
-    """The HUD's parts, made afresh in the project folder (OUT) from TF2's stock files in work (and the class and
-    objective art in pdir): every file the build writes. own: the player's own crosshair (MINE), as kept."""
+def build_parts(work, pdir, own, refs=()):
+    """The HUD's parts, made afresh in OUT (the stage, outputs_in) from TF2's stock files in work (and the class and
+    objective art in pdir): every file the build writes. own: the player's own crosshair (MINE), as kept. refs: the
+    player's own files in the HUD in place that may draw on its textures (prune_textures keeps those)."""
     import picks
     import cardsize
     custom = {
@@ -2088,7 +2349,7 @@ def build_parts(work, pdir, own):
     redirect_objective_materials()
     menu_video()
     intro_video()
-    prune_textures(protect=())   # the player's files are held aside (hold_theirs): every texture here is the HUD's
+    prune_textures(protect=(), refs_from=refs)   # in the stage every texture is the HUD's
     menu_music()
 
 
@@ -2237,10 +2498,15 @@ def is_project(path):
     return os.path.exists(os.path.join(path, '.git')) or os.path.isdir(os.path.join(path, 'tools'))
 
 
+def _raise(e):
+    raise e
+
+
 def files_in(root):
-    """Every file under root, as paths relative to it with '/'."""
+    """Every file under root, as paths relative to it with '/'. A folder in it that cannot be read raises OSError: a
+    list with a gap would let what is in that folder be taken for nothing (and the player's files there be lost)."""
     out = []
-    for d, _, fs in os.walk(root):
+    for d, _, fs in os.walk(root, onerror=_raise):
         out += [os.path.relpath(os.path.join(d, f), root).replace(os.sep, '/') for f in fs]
     return out
 
@@ -2274,7 +2540,7 @@ def _made_by_hud(path, rel):
         return False
     if not _DIGESTS:
         import doctor
-        _DIGESTS['music'] = {doctor.digest(os.path.join(OUT, 'music', 'menu' + e)) for e in ('.mp3', '.wav')} - {None}
+        _DIGESTS['music'] = {doctor.digest(MUSIC[:-4] + e) for e in ('.mp3', '.wav')} - {None}
         _DIGESTS['kill'] = {doctor.digest(os.path.join(blackwall.SND, n + '.wav'))
                             for n, *_ in blackwall.KILLSOUNDS} - {None}
     import doctor
@@ -2286,8 +2552,11 @@ def owned_files(path, listing, parts=None):
     player's), as paths relative to it. The HUD's: the ones the list its last install or build kept names (`listing`:
     rk_installed.txt / rk_built.txt; with none yet, every file the repository has shipped: LEGACY), the music and kill
     sound a build made (by content, _made_by_hud), the lists themselves, the sound caches TF2 writes and the system's
-    files. Every other file, at any depth and under any name, is the player's. parts: only files under these entries."""
-    owned = _listed(os.path.join(path, listing)) or _listed(LEGACY)
+    files. Every other file, at any depth and under any name, is the player's. parts: only files under these entries.
+    OSError when the list is there but cannot be read, or a folder cannot be read: whose a file is is not guessed."""
+    owned = _listed(os.path.join(path, listing), whole=True)   # raises when there but unreadable or damaged
+    if owned is None:   # no list yet (an install or a build before the lists existed): the repository's
+        owned = _listed(LEGACY) or set()
     own = {_key(n) for n in (MANIFEST, BUILT, PENDING, 'info.vdf', 'README.txt', 'LICENSE.txt')}
     rels = files_in(path) if parts is None else part_files(path, parts)
     hud, theirs = [], []
@@ -2314,23 +2583,26 @@ def part_files(root, parts):
 
 
 def load_pending():
-    """PENDING: {change: the configs it is still to be made in, or None for every one}. A line is a change, alone (every
-    config) or with a config's path after a tab (that one)."""
+    """PENDING: {change: None (every config, not begun) or {config's path: None (not begun) or (the value, the config's
+    size:time before) when it was being written and its record could not be kept after}}. A line is a change alone;
+    a change and a config's path after a tab; or that, 'sent', the value and the size:time. OSError when the file is
+    there but cannot be read."""
     out = {}
-    try:
-        with open(os.path.join(OUT, PENDING), encoding='utf-8-sig', errors='surrogateescape') as f:
-            lines = f.read().splitlines()
-    except OSError:
+    path = os.path.join(OUT, PENDING)
+    if not os.path.lexists(path):
         return out
+    with open(path, encoding='utf-8-sig', errors='surrogateescape') as f:
+        lines = f.read().splitlines()
     for line in lines:
         if not line.strip() or line.startswith('#'):
             continue
-        change, _, where = line.partition('\t')
-        change = change.strip()
-        if not where.strip():
+        parts = line.split('\t')
+        change = parts[0].strip()
+        if len(parts) < 2 or not parts[1].strip():
             out[change] = None
         elif out.get(change, ()) is not None:
-            out.setdefault(change, set()).add(where.strip())
+            state = (parts[3], parts[4]) if len(parts) >= 5 and parts[2] == 'sent' else None
+            out.setdefault(change, {})[parts[1]] = state
     return out
 
 
@@ -2341,23 +2613,32 @@ def save_pending(items):
     lines = []
     for change in sorted(items):
         where = items[change] if isinstance(items, dict) else None
-        lines += [change] if where is None else [f'{change}\t{p}' for p in sorted(where)]
+        if where is None:
+            lines.append(change)
+            continue
+        for p in sorted(where):
+            state = where[p] if isinstance(where, dict) else None
+            lines.append(f'{change}\t{p}' if state is None else f'{change}\t{p}\tsent\t{state[0]}\t{state[1]}')
     if lines:
         picks.write_store(path, '\n'.join(lines) + '\n')
-    elif os.path.isfile(path):
+    elif os.path.lexists(path):
         os.remove(path)
 
 
 def game_settings(pending):
     """What the HUD's settings change outside the HUD, once it is in place: TF2's own crosshair and the target ID's
     strength in TF2's configs (extras: tf/cfg and the Steam Cloud's copies), another mod's kill sound set aside for
-    the picked one or put back (blackwall). The one-time changes in `pending` (PENDING) are made config by config: a
-    config that could not be changed (read-only, held open) keeps its change in PENDING, for that config alone, and is
-    reported; the others are not changed again (a later change of the player's own there stays)."""
+    the picked one or put back (blackwall).
+
+    The one-time changes in `pending` (PENDING) are made config by config. Before any config is written, PENDING says
+    which are being written and how each config was before ('sent'); after, it keeps only those that could not be
+    changed (read-only, held open), each for that config alone, reported. A record that cannot be kept before means
+    no change now (they wait for the next update); one that cannot be kept after is settled by the next update from
+    the configs themselves: a config with the value has it, one written since by the player (or TF2) is theirs and is
+    not changed again, and one as it was before gets the change."""
     import picks
     if not vpk.TF:
         return
-    left = {}
 
     def made(results, what):
         """The configs not changed, each reported, and how many were."""
@@ -2367,31 +2648,68 @@ def game_settings(pending):
                  'update.bat again')
         return failed, sum(r == extras.CHANGED for r in results.values())
 
+    # with every build while their pick holds (not kept in PENDING: the next build makes them again)
     _, n = made(extras.game_crosshair_off(vpk.TF, extras.crosshair_pick(OUT, vpk.TF)), 'the HUD\'s crosshair')
     if n:
         print('  TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)')
-    if 'crosshair_on' in pending and extras.crosshair_choice() in ('default', 'mine'):
-        failed, n = made(extras.game_crosshair_on(vpk.TF, pending['crosshair_on']), 'CROSSHAIR DEFAULT / MINE')
-        if n:
-            print('  TF2\'s own crosshair turned back on in its settings (DEFAULT / MINE picked)')
-        if failed:
-            left['crosshair_on'] = set(failed)
     tid = picks.get('tidbg')
-    see = 'tid_see' in pending and tid == 'see'
-    failed, n = made(extras.game_tid_alpha(vpk.TF, tid, see, pending.get('tid_see')), 'TARGET ID BACKGROUND')
-    if n:
-        print(f"  target ID background strength set to {extras.TID_ALPHA[tid]} in TF2's settings")
-    if see and failed:
-        left['tid_see'] = set(failed)
+    if tid in ('glass', 'solid'):
+        _, n = made(extras.game_tid_alpha(vpk.TF, tid, False), 'TARGET ID BACKGROUND')
+        if n:
+            print(f"  target ID background strength set to {extras.TID_ALPHA[tid]} in TF2's settings")
+    # the one-time changes
+    jobs = []
+    if 'crosshair_on' in pending and extras.crosshair_choice() in ('default', 'mine'):
+        jobs.append(('crosshair_on', 'crosshair', '1', pending['crosshair_on'], 'CROSSHAIR DEFAULT / MINE',
+                     '  TF2\'s own crosshair turned back on in its settings (DEFAULT / MINE picked)'))
+    if 'tid_see' in pending and tid == 'see':
+        jobs.append(('tid_see', 'tf_hud_target_id_alpha', str(extras.TID_ALPHA['see']), pending['tid_see'],
+                     'TARGET ID BACKGROUND', f"  target ID background strength set to {extras.TID_ALPHA['see']} in "
+                     "TF2's settings"))
+    plan, sent = [], {}
+    for change, cvar, value, where, what, said in jobs:
+        configs = extras.game_configs(vpk.TF) if where is None else [p for p in where if os.path.isfile(p)]
+        for p in configs:
+            state = where.get(p) if isinstance(where, dict) else None
+            if state is not None:   # being written when its record could not be kept: settled from the config
+                if extras.cvar_value(p, cvar) == state[0]:
+                    continue   # it has the value
+                try:
+                    if extras.config_ident(p) != state[1]:
+                        continue   # written since (the player, TF2): theirs, not changed again
+                except OSError:
+                    continue
+            try:
+                before = extras.config_ident(p)
+            except OSError:
+                continue
+            plan.append((change, cvar, value, p, what, said))
+            sent.setdefault(change, {})[p] = (value, before)
+    try:
+        save_pending(sent)   # what is being written, before any config is
+    except OSError as e:
+        warn(f'{os.path.join(OUT, PENDING)} could not be updated ({e}), so the one-time changes to TF2\'s settings '
+             'wait for the next update')
+        plan = None
+    if plan is not None:
+        left, said_now = {}, set()
+        for change, cvar, value, p, what, said in plan:
+            failed, n = made(extras.set_game_cvar(vpk.TF, cvar, value, only=[p]), what)
+            if n and said not in said_now:
+                print(said)
+                said_now.add(said)
+            if failed:
+                left.setdefault(change, {})[p] = None
+        try:
+            save_pending(left)
+        except OSError as e:
+            warn(f'{os.path.join(OUT, PENDING)} could not be updated ({e}); the next update checks those configs '
+                 'before changing them again')
     try:
         blackwall.other_sounds(OUT, vpk.TF)
     except OSError as e:
         warn(f'another mod\'s kill sound could not be set aside or put back for your pick ({e}); the next update '
              'tries again')
-    try:
-        save_pending(left)
-    except OSError as e:
-        warn(f'{os.path.join(OUT, PENDING)} could not be written ({e})')
 
 
 def preflight_install():

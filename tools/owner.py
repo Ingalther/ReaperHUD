@@ -20,19 +20,26 @@ def key(rel):
     return rel.lower() if os.name == 'nt' else rel
 
 
-def read_list(path):
-    """The paths a list names (one a line; '#' starts a note), as compared (key); none when it cannot be read."""
-    try:
-        return {key(l.strip()) for l in open(path, encoding='utf-8-sig', errors='replace')
-                if l.strip() and not l.startswith('#')}
-    except OSError:
-        return set()
+def read_list(path, whole=False):
+    """The paths a list names (one a line; '#' starts a note), as compared (key); None when there is no list. A list
+    that is there but cannot be read (a program holds it open) raises OSError: taken for none, it would turn the
+    player's files into the HUD's. whole: a list of an install or a build, which always names info.vdf; one that does
+    not is damaged (emptied, cut short), and raises OSError too."""
+    if not os.path.lexists(path):
+        return None
+    with open(path, encoding='utf-8-sig', errors='replace') as f:
+        names = {key(l.strip()) for l in f if l.strip() and not l.startswith('#')}
+    if whole and key('info.vdf') not in names:
+        raise OSError(f'{path} is damaged (it does not name info.vdf); delete it and run update.bat again')
+    return names
 
 
 def listed(root, rel):
-    """True when the list of the HUD's files in root names rel (with no list there yet: the repository's own)."""
-    lists = [os.path.join(root, n) for n in LISTS if os.path.isfile(os.path.join(root, n))]
-    names = set().union(*(read_list(p) for p in lists)) if lists else read_list(LEGACY)
+    """True when the list of the HUD's files in root names rel (with no list there yet: the repository's own). OSError
+    when a list is there but cannot be read, or is damaged."""
+    lists = [read_list(os.path.join(root, n), whole=True) for n in LISTS]
+    lists = [names for names in lists if names is not None]
+    names = set().union(*lists) if lists else (read_list(LEGACY) or set())
     return key(rel) in names
 
 

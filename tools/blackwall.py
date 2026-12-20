@@ -466,8 +466,18 @@ def sounds(root, tf=None):
         if os.path.isfile(ours) and owner.is_hud(root, 'sound/ui/killsound.wav', is_killsound):
             os.remove(ours)
         print(f'  kill sound: not the HUD\'s ({pick})')
+        own_killsound_hint(root, tf)
     else:
         print('  kill sound: none picked in HUD Settings yet')
+
+
+def own_killsound_hint(root, tf):
+    """With TF2 or OFF picked: a kill sound of the player's own that an earlier pick kept aside in the HUD's folder
+    (sound/ui/killsound.wav.rk_yours) is named, to be renamed back by hand (the HUD does not guess whether it should)."""
+    ours = os.path.join(root, 'sound', 'ui', 'killsound.wav')
+    if killsound_choice(root, tf) in ('tf2', 'off') and not os.path.exists(ours) and os.path.isfile(ours + '.rk_yours'):
+        print('    your own kill sound in the HUD\'s folder is kept as sound/ui/killsound.wav.rk_yours: rename it to')
+        print('    killsound.wav to use it')
 
 
 def is_killsound(path):

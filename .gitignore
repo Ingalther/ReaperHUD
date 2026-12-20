@@ -44,3 +44,8 @@ rk_marks_read.txt
 # temporary files the small state files are written through (tools/picks.py write_store)
 rk_hold/
 rk_*.tmp
+# a build's new parts, and the old ones while they are swapped (tools/build.py replace_parts); held while it runs
+rk_build_new/
+rk_build_old/
+rk_build_done/
+rk_build.lock
