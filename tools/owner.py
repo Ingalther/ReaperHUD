@@ -4,10 +4,13 @@ all while it runs (build.hold_theirs holds them aside), and build.owned_files so
 
 A file is the HUD's when the list of the HUD's files beside it names it (rk_built.txt in the project folder, kept by
 the last build; rk_installed.txt in an installed copy, kept by the last install), or, with no list there yet, when
-the repository ever shipped it (legacy_installed.txt), or when its content shows the HUD made it (`made`). Every
+the repository ever shipped it (legacy_installed.txt), or when the version of the repository checked out there holds
+it (shipped: update.bat fetches a new version with git before the build that lists its new files), or when its
+content shows the HUD made it (`made`). Every
 other file is the player's: kept, and kept beside the HUD's file as <name>.rk_yours where the HUD needs its name.
 """
 import os
+import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LISTS = ('rk_built.txt', 'rk_installed.txt')   # build.BUILT, build.MANIFEST
@@ -34,13 +37,37 @@ def read_list(path, whole=False):
     return names
 
 
+_SHIPPED = {}
+
+
+def shipped(root):
+    """The files the version of the repository checked out in root holds (git ls-tree of HEAD), as compared (key).
+    update.bat and update.sh fetch a new version with git reset --hard before they build it, so a file the new version
+    adds is there before any list names it; git put it there from the repository, so it is the HUD's (a player's file
+    of that name would have been overwritten by git already). Empty when root is no git checkout or git cannot say (no
+    git, a damaged .git, a timeout): then the lists decide alone, as before."""
+    root = os.path.abspath(root)
+    if root not in _SHIPPED:
+        names = set()
+        if os.path.lexists(os.path.join(root, '.git')):
+            try:
+                run = subprocess.run(['git', '-C', root, 'ls-tree', '-r', '-z', '--name-only', 'HEAD'],
+                                     capture_output=True, timeout=120)
+                if run.returncode == 0:
+                    names = {key(p) for p in run.stdout.decode('utf-8', 'replace').split('\0') if p}
+            except (OSError, subprocess.SubprocessError):
+                pass
+        _SHIPPED[root] = names
+    return _SHIPPED[root]
+
+
 def listed(root, rel):
     """True when the list of the HUD's files in root names rel (with no list there yet: the repository's own). OSError
     when a list is there but cannot be read, or is damaged."""
     lists = [read_list(os.path.join(root, n), whole=True) for n in LISTS]
     lists = [names for names in lists if names is not None]
     names = set().union(*lists) if lists else (read_list(LEGACY) or set())
-    return key(rel) in names
+    return key(rel) in names or key(rel) in shipped(root)
 
 
 def is_hud(root, rel, made=None):

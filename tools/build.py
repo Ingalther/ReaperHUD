@@ -2984,7 +2984,8 @@ def _made_by_hud(path, rel):
 def owned_files(path, listing, parts=None):
     """Whose the files in a copy of the HUD are (an install, another copy, the project folder): (the HUD's, the
     player's), as paths relative to it. The HUD's: the ones the list its last install or build kept names (`listing`:
-    rk_installed.txt / rk_built.txt; with none yet, every file the repository has shipped: LEGACY), the music and kill
+    rk_installed.txt / rk_built.txt; with none yet, every file the repository has shipped: LEGACY), the files of the
+    version checked out there when it is a git checkout (owner.shipped: a new version's new files), the music and kill
     sound a build made (by content, _made_by_hud), the lists themselves, the sound caches TF2 writes and the system's
     files. Every other file, at any depth and under any name, is the player's, and so is every link (is_link: a
     build makes none, whatever path it is at). parts: only files under these entries.
@@ -2992,6 +2993,9 @@ def owned_files(path, listing, parts=None):
     owned = _listed(os.path.join(path, listing), whole=True)   # raises when there but unreadable or damaged
     if owned is None:   # no list yet (an install or a build before the lists existed): the repository's
         owned = _listed(LEGACY) or set()
+    # and the files the version checked out there holds: update.bat fetches a new version with git before the build
+    # that lists its new files (owner.shipped; none when the folder is no git checkout)
+    owned = owned | owner.shipped(path)
     own = {_key(n) for n in (MANIFEST, BUILT, PENDING, 'info.vdf', 'README.txt', 'LICENSE.txt')}
     rels = files_in(path) if parts is None else part_files(path, parts)
     hud, theirs = [], []

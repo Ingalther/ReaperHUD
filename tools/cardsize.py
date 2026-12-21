@@ -262,14 +262,17 @@ def apply_tid(out, write):
     fonts = set()
     load = lambda rel: kv.parse(open(os.path.join(out, rel), encoding='utf-8').read())
     save = lambda rel, root: write(os.path.join(out, rel), kv.dump(root) + '\n')
-    for rel in ('resource/ui/targetid.res', 'resource/ui/spectatorguihealth.res'):
+    # healthiconpanel.res: the health tag over a player's head holds spectatorguihealth.res, so its box grows with it
+    # (at its stock size the larger tag was cut off at its right and foot)
+    for rel in ('resource/ui/targetid.res', 'resource/ui/spectatorguihealth.res', 'resource/ui/healthiconpanel.res'):
         if not os.path.isfile(os.path.join(out, rel)):
             continue
         root = load(rel)
         for name, blk, _ in body(root):
             if isinstance(blk, list):
                 inner(blk, s, fonts, keep=False, suffix='_T')
-                if name == 'SpectatorGUIHealth' and num(kv.get(blk, 'HealthBonusPosAdj', 'x')):   # PILLAR's overheal
+                # PILLAR's tag overheal: as far as its gauge's height
+                if name in ('SpectatorGUIHealth', 'HealthIcon') and num(kv.get(blk, 'HealthBonusPosAdj', 'x')):
                     set_plain(blk, 'HealthBonusPosAdj', round(num(kv.get(blk, 'HealthBonusPosAdj')) * s))
         save(rel, root)
     lay_rel = 'scripts/hudlayout.res'
