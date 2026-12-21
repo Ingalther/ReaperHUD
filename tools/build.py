@@ -226,6 +226,8 @@ RK_FONTS = {
     'RK_HealthHuge': font_block('Rajdhani', 42, 700),
     'RK_Sticky': font_block('Rajdhani', 20, 700),
     'RK_NoticeTitle': font_block('Bahnschrift SemiBold Condensed', 17, 600),
+    'RK_RespawnS': font_block('Bahnschrift SemiBold Condensed', 14, 600),   # HUD Settings' RESPAWN TIMER S and L
+    'RK_RespawnL': font_block('Bahnschrift SemiBold Condensed', 22, 600),   # (M: RK_NoticeTitle), RESPAWN_SIZES
     'RK_NoticeBody': font_block('Bahnschrift SemiCondensed', 11, 400),
     # spectator key hints / tip / map name: outlined, they float over the map now that the black bars are gone
     'RK_SpecHint': font_block('Bahnschrift SemiCondensed', 10, 500, outline=1),
@@ -645,6 +647,24 @@ def patch_tracker(root):
     kv.set(kv.find(body, 'QuestsStatusContainer'), 'ypos', 146)
 
 
+def glass_itempanel(root):
+    """PANELS: GLASS: the in-game item card (an F tap's inspect card, the spectator's "carries" card, the killer's
+    weapon on the death screen). The game gives it a backpack tile's border for the item's quality, and those tiles are
+    opaque (they serve the loadout and backpack too), so on GLASS the card leaves its border out and paints the glass
+    ink at the glass alpha: the scene shows through it. SOLID builds keep the stock settings."""
+    import picks
+    if picks.get('panels') != 'glass':
+        return
+    body = next(e[1] for e in root if isinstance(e[1], list))
+    item = kv.find(body, 'itempanel')
+    if item is None:
+        return
+    kv.set(item, 'paintborder', 0)
+    kv.set(item, 'paintbackground', 1)
+    kv.set(item, 'PaintBackgroundType', 0)
+    kv.set(item, 'bgcolor_override', '10 10 15 %d' % picks.GLASS_A)
+
+
 def patch_inspect(root):
     """An F tap on a teammate opens the inspect card (their item), and the game hides the ammo, sticky, uber and item
     meter counters while it is open: it locks their render group when the card shows and unlocks it when the card
@@ -652,6 +672,7 @@ def patch_inspect(root):
     changed. Loading the card as visible keeps that bookkeeping right."""
     body = next(e[1] for e in root if isinstance(e[1], list))
     kv.set(kv.find(body, 'itempanel'), 'visible', 1)
+    glass_itempanel(root)
 
 
 def patch_rocketpack(root):
@@ -814,6 +835,8 @@ def patch_freezepanel(root):
     # the killer's health tag (patch_killer_health), centred on the card's toned end (x 4 to 41 past its stripe)
     tw, th = ingame.TAG
     kv.setmany(kv.find(base, 'FreezePanelHealth'), xpos=7, ypos=154 + (44 - th) // 2, wide=tw, tall=th)
+    if ingame.HPBAR == 'pillar':   # the tag's overheal (ingame.patch_spec_health)
+        kv.set(kv.find(base, 'FreezePanelHealth'), 'HealthBonusPosAdj', ingame.TAG_OVERHEAL_ADJ)
 
 
 def patch_invite(root):
@@ -975,10 +998,11 @@ def patch_killer_health(root):
     w, h = ingame.TAG
     gx, gy, gw, gh = ingame.TAG_GAUGE
     kv.add_block(body, 'RK_TagTrack', img_panel('RK_TagTrack', gx, gy, gw, gh, 'ig_tag_track', z=1))
-    kv.add_block(body, 'RK_TagDead', img_panel('RK_TagDead', 0, 0, w, h, 'ig_tag_dead', z=5))
-    kv.setmany(kv.find(body, 'PlayerStatusHealthImageBG'), xpos=0, ypos=0, wide=w, tall=h, zpos=6,
+    z = ingame.tag_plate_z()   # over the tag's plate, in order
+    kv.add_block(body, 'RK_TagDead', img_panel('RK_TagDead', 0, 0, w, h, 'ig_tag_dead', z=z + 1))
+    kv.setmany(kv.find(body, 'PlayerStatusHealthImageBG'), xpos=0, ypos=0, wide=w, tall=h, zpos=z + 2,
                image=T + 'ig_tag_cover')
-    kv.set(kv.find(body, 'RK_HealthValue'), 'zpos', 7)
+    kv.set(kv.find(body, 'RK_HealthValue'), 'zpos', z + 3)
 
 
 def recolor_logos(node):
@@ -2035,6 +2059,8 @@ event MenuClose
 '''
 
 # ------------------------------------------------------------------ respawn card, menus, objectives
+# HUD Settings' RESPAWN TIMER size: the "Respawn in" card's width, height and font (the card's art keeps its shape)
+RESPAWN_SIZES = {'s': (256, 23, 'RK_RespawnS'), 'm': (320, 29, 'RK_NoticeTitle'), 'l': (416, 38, 'RK_RespawnL')}
 SPEC_HINTS = ('ClassOrTeamLabel', 'SwitchCamModeKeyLabel', 'SwitchCamModeLabel', 'CycleTargetFwdKeyLabel',
               'CycleTargetFwdLabel', 'CycleTargetRevKeyLabel', 'CycleTargetRevLabel', 'TipLabel')
 SPEC_KEYS = re.compile(r'SwitchCamMode|CycleTarget|ClassOrTeam', re.I)  # key hint labels (+ controller icons)
@@ -2048,6 +2074,7 @@ def patch_spectator(root):
     - The key hints, map name and tip that sat on the bars get outlined lettering so they read over the map.
     - "Respawn in X seconds" sits on a card that is the label's own border: the game hides the label
       whenever there is no respawn timer (spectator team, freezecam), and the card goes with it."""
+    import picks
     body = next(e[1] for e in root if isinstance(e[1], list))
     for name, vals in (('topbar', dict(tall=0, visible=0)),
                        ('BottomBar', dict(ypos=9999, wide=0, tall=0, visible=0)),
@@ -2079,8 +2106,14 @@ def patch_spectator(root):
     # the game creates this one as a plain vgui Label: fgcolor_override, not fgcolor. The card ends above the
     # game's "Press [ , ] to Change Class" line (ypos 68)
     kv.remove(lbl, 'fgcolor')
-    kv.setmany(lbl, xpos='c-160', ypos=37, wide=320, tall=29, zpos=2, font='RK_NoticeTitle', fgcolor_override='RK_Text',
-               textAlignment='center', paintbackground=0, paintborder=1, border='RK_RespawnCard')
+    wide, tall, font = RESPAWN_SIZES[picks.get('respawnsize')]
+    kv.setmany(lbl, xpos='c-%d' % (wide // 2), ypos=37, wide=wide, tall=tall, zpos=2, font=font,
+               fgcolor_override='RK_Text', textAlignment='center', paintbackground=0, paintborder=1,
+               border='RK_RespawnCard')
+    # the larger card would reach the "change class" line under it (ypos 68): that line moves down with it
+    blk = kv.find(body, 'ClassOrTeamLabel')
+    if blk is not None and digits(kv.get(blk, 'ypos')) and int(kv.get(blk, 'ypos')) < 37 + tall + 2:
+        kv.set(blk, 'ypos', 37 + tall + 2)
 
 
 MENU_DIRS = ('resource/ui/build_menu/', 'resource/ui/destroy_menu/', 'resource/ui/disguise_menu/',
@@ -2390,7 +2423,7 @@ def main():
           f"target ID size: {picks.get('tidsize')}; low HP glitch: {picks.get('lowhp')}; "
           f"target ID background: {picks.get('tidbg')}; health bar: {picks.get('hpbar')}; "
           f"panels: {picks.get('panels')}; crosshair outline: {picks.get('xhoutline')}; "
-          f"objective size: {picks.get('objsize')}")
+          f"objective size: {picks.get('objsize')}; respawn timer size: {picks.get('respawnsize')}")
     work = tempfile.mkdtemp(prefix='rk_stock_')
     stage = None
     try:
@@ -2540,7 +2573,8 @@ def build_parts(work, pdir, own, refs=()):
         'resource/ui/hudroundcounter.res': ingame.patch_roundcounter,
         'resource/ui/hudobjectivekothtimepanel.res': ingame.patch_koth_timers,
         'resource/ui/winpanel.res': screens.winpanel,
-        'resource/ui/freezepanel_basic.res': lambda root: (patch_freezepanel(root), blackwall.flatline_panels(root)),
+        'resource/ui/freezepanel_basic.res': lambda root: (patch_freezepanel(root), blackwall.flatline_panels(root),
+                                                           glass_itempanel(root)),
         'resource/ui/invitenotification.res': patch_invite,
         'resource/ui/statpanel_base.res': patch_statpanel,
         'resource/ui/hudtournament.res': patch_tournament,
@@ -2550,9 +2584,10 @@ def build_parts(work, pdir, own, refs=()):
         'resource/ui/textwindow_sc.res': menu.textwindow,
         'resource/ui/textwindowcustomserver.res': menu.textwindow,
         'resource/ui/textwindowcustomserver_sc.res': menu.textwindow,
-        'resource/ui/spectator.res': patch_spectator,
-        'resource/ui/spectatortournament.res': patch_spectator,
-        'resource/ui/spectator_sc.res': patch_spectator,  # Steam Controller variant
+        'resource/ui/spectator.res': lambda root: (patch_spectator(root), glass_itempanel(root)),
+        'resource/ui/spectatortournament.res': lambda root: (patch_spectator(root), glass_itempanel(root)),
+        'resource/ui/spectator_sc.res': lambda root: (patch_spectator(root), glass_itempanel(root)),  # Steam Controller
+        'resource/ui/spectatorcoach.res': glass_itempanel,
         'resource/ui/disguisestatuspanel.res': patch_disguise_status,
         'resource/ui/objectivestatusescort.res': patch_escort,
         'resource/ui/controlpointprogressbar.res': patch_cp_progress,

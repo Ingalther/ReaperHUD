@@ -195,22 +195,22 @@ def hud_settings_popup(motd):
         name = f'RK_HpBar_{value}' if setting == 'hpbar' else f'RK_LowHp_{value}'
         preview_card(motd, name, f'{setting}_{value}', 22 + i * 152, HB_Y + 16, 144, 81, title,
                      picks.command(setting, value))
-    note(motd, 'RK_PopupNote10', HB_Y + 116, 'PILLAR: a wider bar with a 75 / 50 / 25 scale.', w=half - 10)
+    note(motd, 'RK_PopupNote10', HB_Y + 116, 'PILLAR: a wider bar with a scale, overheal rising over it.', w=half - 10)
     note(motd, 'RK_PopupNote11', HB_Y + 116, 'OFF: the health card only turns red, no screen glitch or sound.',
          w=half - 10, x=22 + half)
     note(motd, 'RK_PopupNote12', HB_Y + 128, 'Pick one, close TF2 and run update.bat.', w=POPUP_W - 44)
     tx = 22 + 2 * 168 + 20
-    # PANELS: the health and ammo cards, the Engineer's building cards and the scoreboard solid, or glass that lets the
-    # scene through (picks.GLASS_A; the health card's gauge keeps an opaque housing, ingame.gauge_housing)
+    # PANELS: the HUD's panels solid, or glass that lets the scene through (picks.GLASS_A, picks.panel_a; the health
+    # card's gauge and the ÜberCharge bar keep an opaque housing under their segment sheets)
     divider(motd, 'RK_PopupDivider7', PL_Y - 6)
     add(motd, 'RK_PopupPanelsSection', label_block('RK_PopupPanelsSection', 22, PL_Y, 300, 12, 'PANELS', 'RK_Mono',
                                                    RED))
     for i, (value, title) in enumerate((('solid', 'SOLID'), ('glass', 'GLASS'))):
         preview_card(motd, f'RK_Panels_{value}', f'panels_{value}', 22 + i * 168, PL_Y + 16, 160, 90, title,
                      picks.command('panels', value))
-    blk = label_block('RK_PopupNote13', tx, PL_Y + 16, POPUP_W - tx - 22, 60, 'GLASS: the health and ammo cards, '
-                      'the Engineer\'s building cards and the scoreboard let the scene show through. Pick one, close '
-                      'TF2 and run update.bat.', 'RK_Small', '128 124 130 255')
+    blk = label_block('RK_PopupNote13', tx, PL_Y + 16, POPUP_W - tx - 22, 60, 'GLASS: the cards, item meters, '
+                      'Uber, kill feed, match status, death and respawn cards, payload track and scoreboard let '
+                      'the scene show through. Pick one, close TF2 and run update.bat.', 'RK_Small', '128 124 130 255')
     blk.update(wrap=1, textAlignment='north-west')
     add(motd, 'RK_PopupNote13', blk)
     # CROSSHAIR: the HUD's own crosshairs (extras.py) and their size
@@ -273,6 +273,17 @@ def hud_settings_popup(motd):
     for i, (value, title) in enumerate((('off', 'OFF'), ('flatline', 'FLATLINE'))):
         preview_card(motd, f'RK_Death_{value}', f'death_{value}', 22 + i * 168, DS_Y + 16, 160, 90, title,
                      picks.command('flatline', 'on' if value == 'flatline' else 'off'))
+    # RESPAWN TIMER SIZE: the "Respawn in" card at the top while dead (build.RESPAWN_SIZES), on the right
+    rx = 22 + 3 * 152 + 12
+    add(motd, 'RK_PopupRespawnLabel', label_block('RK_PopupRespawnLabel', rx, DS_Y, 160, 12, 'RESPAWN TIMER SIZE',
+                                                  'RK_Mono', RED))
+    for i, value in enumerate(('s', 'm', 'l')):
+        popup_button(motd, f'RK_RespawnSize_{value}', rx + i * 40, DS_Y + 18, value.upper(),
+                     picks.command('respawnsize', value), w=36, h=14)
+    blk = label_block('RK_PopupNote15', rx, DS_Y + 36, POPUP_W - rx - 22, 60, 'The respawn countdown at the top '
+                      'while you are dead. Pick one, close TF2 and run update.bat.', 'RK_Small', '128 124 130 255')
+    blk.update(wrap=1, textAlignment='north-west')
+    add(motd, 'RK_PopupNote15', blk)
     note(motd, 'RK_PopupNote7', DS_Y + 124, 'FLATLINE: Cyberpunk 2077\'s death screen over the death cam. Pick one, '
          'close TF2 and run update.bat.')
     mark_picks(motd)
@@ -359,6 +370,7 @@ def mark_picks(motd):
     selected(motd, f"RK_XhOutline_{picks.get('xhoutline')}")
     selected(motd, f"RK_CardSize_{picks.get('cardsize')}")
     selected(motd, f"RK_TidSize_{picks.get('tidsize')}")
+    selected(motd, f"RK_RespawnSize_{picks.get('respawnsize')}")
     cards = [(f"RK_Card_RK_Dist_{picks.get('spread')}", f"dist_{picks.get('spread')}_h"),
              (f"RK_Card_RK_TidBg_{picks.get('tidbg')}", f"tidbg_{picks.get('tidbg')}_h"),
              (f"RK_Card_RK_ObjSize_{picks.get('objsize')}", f"objsize_{picks.get('objsize')}_h"),

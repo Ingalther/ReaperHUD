@@ -19,6 +19,10 @@ NOTICE = ('A NOTE ON TESTING',
 
 # every update since 1.0, newest first: (version, [(line, important)]); important lines are drawn in red
 VERSIONS = [
+    ('1.4.7', [('PILLAR shows overheal over the bar', True),
+               ('PILLAR bar in the target ID, with overheal', True),
+               ('GLASS on meters, Uber, kill feed and more', True),
+               ('RESPAWN TIMER SIZE (S / M / L)', False)]),
     ('1.4.6', [('Low HP glitch back (broken since 1.2)', True),
                ('HEALTH BAR: PILLAR, a wide bar with a scale', True),
                ('PANELS: GLASS, see-through cards', True),

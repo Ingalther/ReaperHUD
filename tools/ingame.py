@@ -384,6 +384,11 @@ GAUGE_SIDES = {'l': (GAUGE[0] - GAUGE[2] - 2, GAUGE[1], GAUGE[2] + 2, GAUGE[3]),
 # three gauges wide, the outer thirds under pieces of the card)
 GAUGES = {'classic': (176, 14, 5, 44), 'pillar': (167, 12, 9, 47)}
 HPBAR = 'classic'
+# PILLAR's overheal: the game grows PlayerStatusHealthBonusImage from its own box by up to HealthBonusPosAdj units on
+# every side, in step with the overheal (none at full health, all at the most a Medic gives). Its box is a flat line
+# on the column's top edge and its picture is clear in the lower half (tex_overheal), so a white column rises out of
+# the top of the bar, up to OVERHEAL_RISE units; the side pieces reach that far up too and hide its growth sideways.
+OVERHEAL_RISE = 10
 
 
 def set_hpbar(mode):
@@ -391,8 +396,9 @@ def set_hpbar(mode):
     HPBAR = mode if mode in GAUGES else 'classic'
     GAUGE = GAUGES[HPBAR]
     GAUGE_FILL = (GAUGE[0] - GAUGE[2], GAUGE[1], GAUGE[2] * 3, GAUGE[3])
-    GAUGE_SIDES = {'l': (GAUGE[0] - GAUGE[2] - 2, GAUGE[1], GAUGE[2] + 2, GAUGE[3]),
-                   'r': (GAUGE[0] + GAUGE[2], GAUGE[1], CARD[2] - GAUGE[0] - GAUGE[2], GAUGE[3])}
+    up = OVERHEAL_RISE if HPBAR == 'pillar' else 0   # PILLAR: over the overheal's sideways growth too
+    GAUGE_SIDES = {'l': (GAUGE[0] - GAUGE[2] - 2, GAUGE[1] - up, GAUGE[2] + 2, GAUGE[3] + up),
+                   'r': (GAUGE[0] + GAUGE[2], GAUGE[1] - up, CARD[2] - GAUGE[0] - GAUGE[2], GAUGE[3] + up)}
 
 
 import picks as _picks
@@ -564,6 +570,25 @@ def pillar_mul(wu, hu, k=4.0):
         x0 = r.choice([0.0, W * 0.35])
         p.rect(x0, y, x0 + W * 0.65, y + 2, c(HOT))
     return p.result()
+
+
+def tex_overheal(up=True, w=32, h=128):
+    """PILLAR's overheal (see OVERHEAL_RISE): white liquid with darker scanlines and a hot edge on its far side, in
+    one half of a box the game grows about its middle; the other half is clear. up: the top half (the health card's
+    column rises out of the bar's top); down: the bottom half (the health tag's, which fills its gauge from the top,
+    the rest hidden under the tag's plate). White: the game makes the panel itself, a plain image that cannot follow
+    the team, and white reads apart from the team's colour of the health under it."""
+    t = Tex(w, h, 2)
+    y0, y1 = (0, h / 2) if up else (h / 2, h)
+    for i, y in enumerate(np.arange(y0, y1, 2.0)):
+        v = 190 if i % 2 else 246
+        t.rect(0, y, w, min(y1, y + 2), c((v, v, v)))
+    edge = max(2.0, h * 0.02)
+    if up:
+        t.rect(0, y0, w, y0 + edge, c(HOT))
+    else:
+        t.rect(0, y1 - edge, w, y1, c(HOT))
+    return t.result()
 
 
 def gauge_mul():
@@ -820,8 +845,10 @@ def tex_flash(wu, hu, color, cut, cut_px=18):
 
 def tex_strip(label_txt=None, icon=None):
     """The BUFF BANNER strip: black glass; centre strips carry their own label (the item ones get the game's)."""
+    import picks
     p = Px(STRIP[2], STRIP[3])
-    glass(p, 0, 0, p.W, p.H, seed=zlib.crc32(('%s|%s' % (label_txt, icon)).encode()) % 997)  # the same every build
+    glass(p, 0, 0, p.W, p.H, seed=zlib.crc32(('%s|%s' % (label_txt, icon)).encode()) % 997,  # the same every build
+          alpha=picks.panel_a(PANEL_A))   # PANELS: GLASS: the scene through it (the game's bar is opaque over its slot)
     x = 12
     if icon == 'cross':
         m, s = 15, 5.5
@@ -886,15 +913,33 @@ TAG = (31, 16)
 TAG_GAUGE = (25, 2, 4, 12)    # x, y, w, h in the tag: 6 segments
 TAG_GAUGE_FILL = (TAG_GAUGE[0] - TAG_GAUGE[2], TAG_GAUGE[1], TAG_GAUGE[2] * 3, TAG_GAUGE[3])   # see GAUGE_FILL
 TAG_SEGS, TAG_GAP = 6, 1.5
+TAG_OVERHEAL_ADJ = TAG_GAUGE[3]   # PILLAR: the tag's HealthBonusPosAdj, white all the way down at the most overheal
+
+
+def tag_plate_z():
+    """The tag's plate: over the gauge's sheet (3), and with PILLAR over the overheal (4) too."""
+    return 5 if HPBAR == 'pillar' else 4
 
 
 def tex_tag_track():
     """The tag's gauge, under the fill: opaque dark, its six segments faint in white, which the Modulate sheet over
-    the gauge turns into dim slots of the team's colour."""
+    the gauge turns into dim slots of the team's colour. PILLAR: the health card's empty column instead, faint
+    scanlines (pillar_frame)."""
     p = Px(*TAG_GAUGE[2:], k=4)
     p.rect(0, 0, p.W, p.H, c(CARD_FILL))
-    vsegs(p, 0, 0, p.W, p.H, TAG_SEGS, WHITE, 70, gap=TAG_GAP)
+    if HPBAR == 'pillar':
+        p.rect(0, 0, p.W, p.H, c(WHITE, 22))
+        p.rects([(0, y, p.W, y + 1) for y in np.arange(1, p.H, 3)], c(WHITE, 26))
+    else:
+        vsegs(p, 0, 0, p.W, p.H, TAG_SEGS, WHITE, 70, gap=TAG_GAP)
     return p.result()
+
+
+def tag_mul():
+    """The tag's gauge sheet for the picked HEALTH BAR: six segments, or PILLAR's liquid (pillar_mul)."""
+    if HPBAR == 'pillar':
+        return pillar_mul(TAG_GAUGE[2], TAG_GAUGE[3])
+    return mul_texture(TAG_GAUGE[2], TAG_GAUGE[3], TAG_SEGS, vertical=True, gap=TAG_GAP)
 
 
 def tex_tag_plate():
@@ -949,9 +994,10 @@ def tex_tid_track():
 
 def tex_timer():
     """Round timer box at the top centre, (894, 0)-(1026, 58), its lower corners cut, the hairline torn."""
+    import picks
     p = Px(59, 26)
     shape = chamfer(0, 0, p.W, p.H, bl=12, br=12)
-    p.poly(shape, c(PANEL, 236))
+    p.poly(shape, c(PANEL, picks.panel_a(236)))
     scan_in(p, shape, WHITE, 10)
     torn(p, chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=11.5, br=11.5), seed=21, a=170)
     # game: the casual HUD does not say the game mode, so the preview's CAPTURE THE FLAG is a fixed line
@@ -960,8 +1006,9 @@ def tex_timer():
 
 
 def tex_slot():
+    import picks
     p = Px(*SLOT, k=4)
-    p.rect(0, 0, p.W, p.H, c(PANEL, 220))
+    p.rect(0, 0, p.W, p.H, c(PANEL, picks.panel_a(220)))
     return p.result()
 
 
@@ -995,8 +1042,13 @@ UBER_LABEL_X = 19                             # the label, clear of the resist i
 
 def tex_uber_card():
     """The Über card: the cards' black glass with the Wall from the left, ÜBERCHARGE // ユーバー, the bar's slot."""
+    import picks
     p = Px(*UBER_CARD)
-    glass(p, 0, 0, p.W, p.H, cut='tr', cut_px=10, seed=17, alpha=245, fill=CARD_FILL, texture=False, wall='left')
+    glass(p, 0, 0, p.W, p.H, cut='tr', cut_px=10, seed=17, alpha=picks.panel_a(245), fill=CARD_FILL, texture=False,
+          wall='left')
+    if picks.panel_a(245) < 245:   # PANELS: GLASS: the bar's slot stays opaque, under the Vaccinator's four bars' gaps
+        bx, by, bw, bh = (v * PX for v in UBER_BAR)   # (the bar's sheet multiplies all of the slot)
+        p.rect(bx, by, bx + bw, by + bh, c(CARD_FILL))
     p.rect(p.W - 3, 10, p.W, p.H, c(RED))
     # no ユーバー: the smaller card has no room for it. The label starts right of the Vaccinator's resist icon, which
     # the game puts at the card's top left (patch_uber: 16 units)
@@ -1082,8 +1134,10 @@ def textures(out):
         out.thumb('ig_tid_' + team, tex_tid(team, picks.get('tidbg')))
     out.thumb('ig_tid_track', tex_tid_track(), mips=False)
     out.thumb('ig_tag_track', tex_tag_track(), mips=False)
-    out.thumb('ig_tag_mul', mul_texture(TAG_GAUGE[2], TAG_GAUGE[3], TAG_SEGS, vertical=True, gap=TAG_GAP), mips=False,
-              team=True)
+    out.thumb('ig_tag_mul', tag_mul(), mips=False, team=True)
+    if HPBAR == 'pillar':
+        out.thumb('ig_overheal_up', tex_overheal(up=True), mips=False)
+        out.thumb('ig_overheal_down', tex_overheal(up=False), mips=False)
     out.thumb('ig_tag_plate', tex_tag_plate(), mips=False, team=True)
     out.thumb('ig_tag_dead', tex_tag_dead(), mips=False)
     out.thumb('ig_tag_cover', tex_tag_cover(), mips=False)
@@ -1221,7 +1275,9 @@ def find(body, name):
 def patch_health(root):
     body = kv.find(root, 'Resource/UI/HudPlayerHealth.res')
     # drawn over HudPlayerClass (zpos 1), which holds the card itself under the portrait (patch_class)
-    kv.setmany(kv.find(body, 'HudPlayerHealth'), xpos=0, ypos=0, zpos=2, wide='f0', tall=480, HealthBonusPosAdj=0,
+    pillar = HPBAR == 'pillar'
+    kv.setmany(kv.find(body, 'HudPlayerHealth'), xpos=0, ypos=0, zpos=2, wide='f0', tall=480,
+               HealthBonusPosAdj=OVERHEAL_RISE if pillar else 0,
                HealthDeathWarning='0.49', HealthDeathWarningColor='255 255 255 255')
     x0, y0 = CARD[:2]
     # the game's fill (white: ours, or the stock cross sv_pure keeps) rises bottom-up in a panel three gauges wide;
@@ -1233,15 +1289,23 @@ def patch_health(root):
     add(body, timg('RK_HealthMul', gx, gy, gw, gh, 'ig_gauge_mul', z=3))
     for side, box in GAUGE_SIDES.items():  # pinned to the gauge's sheet, edge to edge (see GAUGE_SIDES)
         ours, theirs = ('PIN_TOPRIGHT', 'PIN_TOPLEFT') if side == 'l' else ('PIN_TOPLEFT', 'PIN_TOPRIGHT')
+        if pillar:   # taller than the gauge (OVERHEAL_RISE): their feet on its foot
+            ours, theirs = (v.replace('TOP', 'BOTTOM') for v in (ours, theirs))
         kv.remove(body, 'RK_GaugeSide_' + side)
         kv.add_block(body, 'RK_GaugeSide_' + side, timg(
             'RK_GaugeSide_' + side, 0, 0, box[2], box[3], 'ig_gauge_side_' + side, z=3, pin_to_sibling='RK_HealthMul',
             pin_corner_to_sibling=ours, pin_to_sibling_corner=theirs))
     # overheal and near death: the game pulses this panel (HudHealthBonusPulse / HudHealthDyingPulse), a plain image
-    # it makes itself, so it stays empty and the HUD's animations (build.py ANIMS) pulse two of ours instead, both in
-    # the team's colour. Over the gauge's side pieces and the digits' sheets (under those they came out as dark
-    # boxes), under the digits; the gauge is cut out of them (gauge_hole)
-    put(kv.find(body, 'PlayerStatusHealthBonusImage'), x0, y0, CARD[2], CARD[3], zpos=1, image=T + 'blank', visible=0)
+    # it makes itself, so it stays empty (PILLAR: its overheal column, OVERHEAL_RISE) and the HUD's animations
+    # (build.py ANIMS) pulse two of ours instead, both in the team's colour. Over the gauge's side pieces and the
+    # digits' sheets (under those they came out as dark boxes), under the digits; the gauge is cut out of them
+    # (gauge_hole)
+    if pillar:   # PILLAR's overheal column (OVERHEAL_RISE): a flat box on the gauge's top edge, under its side pieces
+        put(kv.find(body, 'PlayerStatusHealthBonusImage'), gx, gy, gw, 0, zpos=1, image=T + 'ig_overheal_up',
+            visible=0)
+    else:
+        put(kv.find(body, 'PlayerStatusHealthBonusImage'), x0, y0, CARD[2], CARD[3], zpos=1, image=T + 'blank',
+            visible=0)
     add(body, timg('RK_HealthFlash', x0, y0, CARD[2], CARD[3], 'ig_health_glow', z=9, alpha=0))
     add(body, timg('RK_HealthDanger', x0, y0, CARD[2], CARD[3], 'ig_health_danger', z=9, alpha=0))
     add(body, img('RK_HealthTears', x0, y0, CARD[2], CARD[3], 'ig_health_tears', z=10))
@@ -1621,6 +1685,8 @@ def patch_targetid(root):
                        draw_corner_height=0)
     # the health tag (a building's; a player's floats over their head, patch_health_icon), centred in the card's height
     kv.setmany(kv.find(body, 'SpectatorGUIHealth'), xpos=2, ypos=(TID_H - TAG[1]) // 2, wide=TAG[0], tall=TAG[1])
+    if HPBAR == 'pillar':   # the tag's overheal (patch_spec_health) fills its gauge at the most overheal
+        kv.set(kv.find(body, 'SpectatorGUIHealth'), 'HealthBonusPosAdj', TAG_OVERHEAL_ADJ)
     kv.setmany(kv.find(body, 'TargetNameLabel'), ypos=1, tall=11, font='RK_TidName', textinsetx=0)
     kv.setmany(kv.find(body, 'TargetDataLabel'), ypos=11, tall=9, font='RK_TidData', textinsetx=0)
     # an engineer looking at a building of theirs: the key that picks it up, in a sub panel the game puts right of
@@ -1652,8 +1718,13 @@ def patch_spec_health(root, font='RK_TidHealth'):
     w, h = TAG
     gx, gy, gw, gh = TAG_GAUGE
     fx, fy, fw, fh = TAG_GAUGE_FILL
+    pillar = HPBAR == 'pillar'
     blk = kv.find(body, 'PlayerStatusHealthBonusImage')
-    if blk is not None:
+    if blk is not None and pillar:
+        # PILLAR's overheal: white fills the gauge from the top, all of it at the most overheal (TAG_OVERHEAL_ADJ);
+        # over the gauge's sheet (so it stays white), under the plate, which hides its growth outside the gauge
+        kv.setmany(blk, zpos=4, image=T + 'ig_overheal_down', xpos=gx, ypos=gy, wide=gw, tall=0)
+    elif blk is not None:
         kv.setmany(blk, zpos=1, image=T + 'blank', xpos=0, ypos=0, wide=w, tall=h)
     blk = kv.find(body, 'PlayerStatusHealthImageBG')
     if blk is not None:
@@ -1665,11 +1736,11 @@ def patch_spec_health(root, font='RK_TidHealth'):
     if fill is not None:
         kv.setmany(fill, zpos=2, xpos=fx, ypos=fy, wide=fw, tall=fh)
         kv.add_block(body, 'RK_HealthMul', timg('RK_HealthMul', gx, gy, gw, gh, 'ig_tag_mul', z=3))
-        kv.add_block(body, 'RK_TagPlate', timg('RK_TagPlate', 0, 0, w, h, 'ig_tag_plate', z=4))
+        kv.add_block(body, 'RK_TagPlate', timg('RK_TagPlate', 0, 0, w, h, 'ig_tag_plate', z=tag_plate_z()))
     _health_value(body)
     val = kv.find(body, 'RK_HealthValue')
     if val is not None:  # centred on the glass left of the gauge
-        kv.setmany(val, xpos=1, ypos=0, zpos=5, wide=gx - 1, tall=h, font=font, fgcolor='RK_Text',
+        kv.setmany(val, xpos=1, ypos=0, zpos=tag_plate_z() + 1, wide=gx - 1, tall=h, font=font, fgcolor='RK_Text',
                    textAlignment='center', textinsetx=0)
     lvl = kv.find(body, 'PlayerStatusPlayerLevel')
     if lvl is not None:
@@ -1684,6 +1755,8 @@ def patch_health_icon(root):
         blk = kv.find(body, name)
         if blk is not None:
             kv.setmany(blk, xpos=0, ypos=0, wide=TAG[0], tall=TAG[1])
+            if HPBAR == 'pillar':   # the tag's overheal (patch_spec_health)
+                kv.set(blk, 'HealthBonusPosAdj', TAG_OVERHEAL_ADJ)
             for key in ('xpos_minmode', 'ypos_minmode'):
                 kv.remove(blk, key)
 
@@ -1980,8 +2053,9 @@ def patch_hudlayout(body):
     kv.setmany(dn, xpos='r%d' % (630 + FEED_RIGHT), ypos=u(72), wide=630, tall=300, MaxDeathNotices=5,
                IconScale='0.35', LineHeight=13, LineSpacing=2, CornerRadius=0, RightJustify=1,
                TextFont='RK_Feed', TeamBlue='58 146 255 255', TeamRed='255 64 86 255',
-               IconColor='236 232 232 255', LocalPlayerColor='16 14 20 255', BaseBackgroundColor='10 10 15 232',
-               LocalBackgroundColor='236 234 242 242')
+               IconColor='236 232 232 255', LocalPlayerColor='16 14 20 255',
+               BaseBackgroundColor='10 10 15 %d' % _picks.panel_a(232),      # PANELS: GLASS: the scene through the rows
+               LocalBackgroundColor='236 234 242 %d' % _picks.panel_a(242))
     # chat: the preview's first line starts 60 px in, the newest one ends 769 px down
     chat = kv.find(body, 'HudChat')
     if chat is not None:

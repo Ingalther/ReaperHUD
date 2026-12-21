@@ -14,6 +14,7 @@
 		"TFFont"		"HudFontSmall"
 		"TextColor"		"HudOffWhite"
 		"autoResize"		"1"
+		"HealthBonusPosAdj"		"12"
 	}
 	"SpectatorGUIHealth"
 	{
@@ -28,6 +29,7 @@
 		"TFFont"		"HudFontSmall"
 		"TextColor"		"HudOffWhite"
 		"autoResize"		"1"
+		"HealthBonusPosAdj"		"12"
 		"HealthDeathWarning"		"0.0"
 	}
 }

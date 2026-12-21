@@ -3349,6 +3349,38 @@
 				"dropshadow"		"0"
 			}
 		}
+		"RK_RespawnS"
+		{
+			"1"
+			{
+				"name"		"Bahnschrift SemiBold Condensed" [$WINDOWS]
+				"name"		"Barlow Semi Condensed" [$LINUX]
+				"tall"		"14"
+				"weight"		"600" [$WINDOWS]
+				"weight"		"700" [$LINUX]
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_RespawnL"
+		{
+			"1"
+			{
+				"name"		"Bahnschrift SemiBold Condensed" [$WINDOWS]
+				"name"		"Barlow Semi Condensed" [$LINUX]
+				"tall"		"22"
+				"weight"		"600" [$WINDOWS]
+				"weight"		"700" [$LINUX]
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
 		"RK_NoticeBody"
 		{
 			"1"

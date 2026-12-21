@@ -28,8 +28,17 @@ SETTINGS = {
     'panels': ('rk_panels_', 'rk_panels.txt', ('solid', 'glass'), 'solid'),               # cards, buildings, scoreboard
     'xhoutline': ('rk_xhoutline_', 'rk_xhoutline.txt', ('dark', 'grey', 'light'), 'dark'),  # the HUD crosshair's edge
     'objsize': ('rk_objsize_', 'rk_objsize.txt', ('s', 'm', 'l'), 'm'),           # the payload track, the points
+    'respawnsize': ('rk_respawnsize_', 'rk_respawnsize.txt', ('s', 'm', 'l'), 'm'),  # the "Respawn in" card
 }
 GLASS_A = 150   # PANELS: GLASS, the cards' and pages' alpha (SOLID: as drawn)
+
+
+def panel_a(solid):
+    """A panel's fill alpha: `solid` as drawn, or with HUD Settings' PANELS: GLASS the glass alpha (GLASS_A), so the
+    scene shows through it. One rule for every panel GLASS reaches; SOLID builds are as before."""
+    return GLASS_A if get('panels') == 'glass' else solid
+
+
 STALE = 'rk_marks_read.txt'   # beside the stores: marks an earlier build read but could not delete (commit)
 _cache = {}
 _fresh = set()  # the settings picked since the last build (their value came from a mark)

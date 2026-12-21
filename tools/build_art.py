@@ -644,11 +644,18 @@ def tid_card(team):
 
 def freeze_card(team, w=1024, h=168):
     """Death screen 'You were killed by': the killer's team colour on the end where their health tile sits."""
-    t = glass(w, h, cuts={'tr': h * 0.22}, fill_a=240, edge_a=120)
-    t.rect(0, 0, h * 0.9, h, c(TEAM_DEEP[team], 255))
-    t.rect(0, 0, 8, h, c(TEAM[team]))
+    import picks
+    t = glass(w, h, cuts={'tr': h * 0.22}, fill_a=picks.panel_a(240), edge_a=120)
+    if picks.get('panels') != 'glass':
+        t.rect(0, 0, h * 0.9, h, c(TEAM_DEEP[team], 255))
+        t.rect(0, 0, 8, h, c(TEAM[team]))
     t.text(w - 14, h - 14, 'TERMINATED', ('mono', h * 0.13), c(RED, 170), 'rs', spacing=2)
-    return t.result()
+    im = t.result()
+    if picks.get('panels') == 'glass':   # PANELS: GLASS: the toned end set to the glass alpha (not laid over the glass,
+        d = ImageDraw.Draw(im)           # which would add up to near solid), the team's stripe solid as before
+        d.rectangle([0, 0, round(h * 0.9) - 1, h - 1], fill=TEAM_DEEP[team] + (picks.GLASS_A,))
+        d.rectangle([0, 0, 7, h - 1], fill=TEAM[team] + (255,))
+    return im
 
 
 def stat_card(team, w=1024, h=354):
@@ -688,8 +695,7 @@ def building_card(team, w=512, h=192):
     """The engineer's building status card in its owner's team (the game picks bld_red / bld_blue): the glass's
     crimson edges, cut corner and Wall turn azure on the BLU one."""
     import picks
-    t = glass(w, h, cuts={'tr': h * 0.18}, fill_a=picks.GLASS_A if picks.get('panels') == 'glass' else 236,
-              edge_a=110)
+    t = glass(w, h, cuts={'tr': h * 0.18}, fill_a=picks.panel_a(236), edge_a=110)
     t.rect(0, 0, 8, h, c(TEAM[team]))
     return to_blue(t.result()) if team == 'blue' else t.result()
 
@@ -714,7 +720,8 @@ def hitmarker(size=128):
 def respawn_card(w=1024, h=93):
     """"Respawn in X seconds": the label's own border (a border cannot follow the team), so white marks, no team's
     colour."""
-    t = glass(w, h, cuts={'tl': h * 0.3, 'br': h * 0.3}, fill_a=232, edge=WHITE, edge_a=90)
+    import picks
+    t = glass(w, h, cuts={'tl': h * 0.3, 'br': h * 0.3}, fill_a=picks.panel_a(232), edge=WHITE, edge_a=90)
     t.rect(h * 0.3, 0, h * 0.3 + 10, h, c(WHITE, 200))
     t.rect(w - h * 0.3 - 10, 0, w - h * 0.3, h, c(WHITE, 200))
     return t.result()
@@ -795,7 +802,8 @@ def escort_strip(w=1024, h=128):
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     y0, y1 = int(h * 0.62), int(h * 0.80)
-    d.rectangle([0, y0, w, y1], fill=INK + (225,))
+    import picks
+    d.rectangle([0, y0, w, y1], fill=INK + (picks.panel_a(225),))
     d.rectangle([0, y0, w, y0 + 1], fill=RED + (200,))
     d.rectangle([0, y1 - 1, w, y1], fill=RED + (120,))
     for x in (0, w - 10):
@@ -937,7 +945,8 @@ def cart_badge(team, bottom=False, size=128):
     e, f = size * 0.05, size * 0.13   # the dark inside, the edge's width in from the outline
     inset = [(x0 + e, y0 + f), (x0 + f, y0 + e), (x1 - f, y0 + e), (x1 - e, y0 + f), (x1 - e, y1 - e),
              (size * 0.57, y1 - e), (size * 0.5, size * 0.84), (size * 0.43, y1 - e), (x0 + e, y1 - e)]
-    t.poly(inset, c(dark, 240))
+    import picks
+    t.poly(inset, c(dark, picks.panel_a(240)))
     # the cart: a tub on two wheels
     cy = size * 0.5
     t.poly([(size * 0.3, cy - size * 0.07), (size * 0.7, cy - size * 0.07), (size * 0.65, cy + size * 0.06),
@@ -984,8 +993,9 @@ def cart_blocked(size=64):
 
 def cart_track(w=512, h=16, opaque=False):
     """The track the cart runs on: a dark rail between two light hairlines."""
+    import picks
     t = Tex(w, h, 2)
-    t.rect(0, 0, w, h, c(INK, 255 if opaque else 215))
+    t.rect(0, 0, w, h, c(INK, 255 if opaque else picks.panel_a(215)))
     t.rect(0, 0, w, max(1.5, h * 0.12), c(WHITE, 130))
     t.rect(0, h - max(1.5, h * 0.12), w, h, c(WHITE, 130))
     return t.result()
@@ -1044,7 +1054,8 @@ def cp_icon(stock, team, size=128):
 
 def top_band(w=1024, h=80):
     """Behind the casual team strip at the top: black glass, a crimson hairline along its foot."""
-    t = glass(w, h, cuts={'bl': h * 0.4, 'br': h * 0.4}, fill_a=228, edge_a=90)
+    import picks
+    t = glass(w, h, cuts={'bl': h * 0.4, 'br': h * 0.4}, fill_a=picks.panel_a(228), edge_a=90)
     t.line([(h * 0.4, h - 2), (w - h * 0.4, h - 2)], c(RED), 2)
     return t.result()
 

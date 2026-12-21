@@ -158,6 +158,9 @@ def apply(out, write):
     for rel in HEALTH_FILES[:2]:
         root = cls if rel == HEALTH_FILES[1] else load(rel)
         health_panels(body(root))
+        hp = kv.find(body(root), 'HudPlayerHealth')
+        if hp is not None and num(kv.get(hp, 'HealthBonusPosAdj', 'x')):   # PILLAR's overheal rise, with the card
+            set_plain(hp, 'HealthBonusPosAdj', round(num(kv.get(hp, 'HealthBonusPosAdj')) * s))
         save(rel, root)
     # the kill streak row: a meter placed on the screen inside the card, its parts inside it
     ks = HEALTH_FILES[2]
@@ -263,9 +266,11 @@ def apply_tid(out, write):
         if not os.path.isfile(os.path.join(out, rel)):
             continue
         root = load(rel)
-        for _, blk, _ in body(root):
+        for name, blk, _ in body(root):
             if isinstance(blk, list):
                 inner(blk, s, fonts, keep=False, suffix='_T')
+                if name == 'SpectatorGUIHealth' and num(kv.get(blk, 'HealthBonusPosAdj', 'x')):   # PILLAR's overheal
+                    set_plain(blk, 'HealthBonusPosAdj', round(num(kv.get(blk, 'HealthBonusPosAdj')) * s))
         save(rel, root)
     lay_rel = 'scripts/hudlayout.res'
     lay = load(lay_rel)
