@@ -1510,7 +1510,7 @@ def recover_parts():
     if os.path.isdir(done):
         if os.path.isfile(os.path.join(stage, BUILT)):
             os.replace(os.path.join(stage, BUILT), os.path.join(OUT, BUILT))
-        shutil.rmtree(done, ignore_errors=True)
+        owner.delete_tree(done)
         print('  finished an earlier update that stopped once the new HUD was in place')
     elif os.path.isdir(old):
         # the new build's own files (its list, kept in STAGE): anything else in a new part (a file of the player's an
@@ -1549,7 +1549,7 @@ def recover_parts():
         os.rmdir(old)
         print('  put back the HUD an earlier update had left halfway')
     if os.path.lexists(stage):
-        shutil.rmtree(stage, ignore_errors=True)
+        owner.delete_tree(stage)
     for left in (stage, done):
         if os.path.lexists(left):
             warn(f'{left} could not be deleted in full (a program has a file in it open); it holds only the HUD\'s '
@@ -1561,7 +1561,7 @@ def new_stage(keep):
     are: hard links (the same file, no copy), copies where a link cannot be made."""
     stage = os.path.join(OUT, STAGE)
     if os.path.lexists(stage):
-        shutil.rmtree(stage)
+        owner.delete_tree(stage, must=True)
     os.makedirs(stage)
     try:
         for path in keep:
@@ -1572,7 +1572,7 @@ def new_stage(keep):
             except OSError:
                 shutil.copy2(path, to)
     except OSError:
-        shutil.rmtree(stage, ignore_errors=True)
+        owner.delete_tree(stage)
         raise
     return stage
 
@@ -1683,7 +1683,7 @@ def replace_parts(stage, keep):
     back, clashes = restore_held(held, _held_elsewhere(held[0]))   # (the newest: it waits for older ones, if any)
     if listed:
         for left in (os.path.join(OUT, SWAP_DONE), stage):
-            shutil.rmtree(left, ignore_errors=True)
+            owner.delete_tree(left)
             if os.path.lexists(left):
                 warn(f'{left} could not be deleted in full (a program has a file in it open); it holds only the '
                      'HUD\'s own files, and the next update deletes it')
@@ -2290,7 +2290,7 @@ def drop_stage(stage):
     the next update's recover_parts."""
     if not stage:
         return
-    shutil.rmtree(stage, ignore_errors=True)
+    owner.delete_tree(stage)
     if os.path.lexists(stage):
         warn(f'{stage} could not be deleted in full (a program has a file in it open); it holds only the new build\'s '
              'files, and the next update deletes it')
@@ -3282,9 +3282,9 @@ def install_copy(dst):
         elif links_in(old):   # left by an older updater with a link of the player's in it: never deleted, kept whole
             print(f'  moved what an earlier update left in {old} (a link of yours is in it) -> {move_aside(old)}')
         else:   # left after a swap that went through: its player files are in dst already
-            shutil.rmtree(old)
+            owner.delete_tree(old, must=True)
     if os.path.isdir(stage):   # a stage left by an install that stopped: only the HUD's new files
-        shutil.rmtree(stage)
+        owner.delete_tree(stage, must=True)
     new = install_files()
     ours = os.path.isdir(dst) and is_our_install(dst)
     links = links_in(dst) if ours else []   # (preflight_install stops on these before anything changes)
@@ -3345,11 +3345,11 @@ def install_copy(dst):
                     e.left_at = back   # main says where it is now, with all its files
             raise
     except OSError:
-        shutil.rmtree(stage, ignore_errors=True)
+        owner.delete_tree(stage)
         raise
     if aside:
         print(f'  {dst} held no info.vdf of the HUD, so it was moved whole to {aside}')
-    shutil.rmtree(old, ignore_errors=True)
+    owner.delete_tree(old)
     return theirs, clashes
 
 
@@ -3398,7 +3398,7 @@ def remove_other_copies(keep):
             else:   # out of tf/custom first, in one step: a copy with a file held open is not left half deleted
                 trash = free_name(os.path.join(vpk.TF, 'rk_remove_' + entry))
                 os.rename(p, trash)
-                shutil.rmtree(trash, ignore_errors=True)
+                owner.delete_tree(trash)
                 print('removed another copy of the HUD (two copies mix their files) ->', p)
                 if os.path.lexists(trash):
                     warn(f'the other copy of the HUD is out of tf/custom, but not all of it could be deleted: what is '
@@ -3445,13 +3445,22 @@ def set_desktop_icon(ico):
     except UnicodeEncodeError:   # a path a shortcut file may not hold as written: the icon stays as it is
         print('desktop shortcut icon left as it is (the HUD\'s path has letters outside plain ASCII)')
         return
-    data = open(url, 'rb').read()
-    nl = b'\r\n' if b'\r\n' in data else b'\n'
-    lines = data.splitlines()
-    if not any(l.startswith(b';orig ') for l in lines):
-        lines += [b';orig ' + l for l in lines if l.startswith(b'IconFile=')]
-    lines = [b'IconFile=' + ico_b if l.startswith(b'IconFile=') else l for l in lines]
-    open(url, 'wb').write(nl.join(lines) + nl)
+    try:
+        with open(url, 'rb') as f:
+            data = f.read()
+        nl = b'\r\n' if b'\r\n' in data else b'\n'
+        lines = data.splitlines()
+        if not any(l.startswith(b';orig ') for l in lines):
+            lines += [b';orig ' + l for l in lines if l.startswith(b'IconFile=')]
+        new = nl.join(b'IconFile=' + ico_b if l.startswith(b'IconFile=') else l for l in lines) + nl
+        if new == data:
+            return
+        with open(url, 'r+b') as f:   # (not emptied before it is known that it can be written)
+            f.write(new)
+            f.truncate()
+    except OSError as e:   # read-only, held open, or Windows' controlled folder access keeps programs off the desktop
+        print(f'desktop shortcut icon left as it is ({e})')
+        return
     print('desktop shortcut icon ->', ico)
 
 

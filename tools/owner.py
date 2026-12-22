@@ -10,7 +10,10 @@ content shows the HUD made it (`made`). Every
 other file is the player's: kept, and kept beside the HUD's file as <name>.rk_yours where the HUD needs its name.
 """
 import os
+import shutil
+import stat
 import subprocess
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LISTS = ('rk_built.txt', 'rk_installed.txt')   # build.BUILT, build.MANIFEST
@@ -22,6 +25,23 @@ def key(rel):
     """A path as compared: '/' between folders, and in lowercase on Windows, where 'A' and 'a' name one file."""
     rel = rel.replace('\\', '/')
     return rel.lower() if os.name == 'nt' else rel
+
+
+def delete_tree(path, must=False):
+    """Deletes a folder that holds only the HUD's own files. Windows refuses to delete a file marked read-only: the mark
+    goes first. What a program holds open stays; with must, that is an OSError."""
+    def unmark(func, p, _):
+        try:
+            os.chmod(p, stat.S_IWRITE)
+            func(p)
+        except OSError:
+            pass
+    if os.name == 'nt':
+        shutil.rmtree(path, **{'onexc' if sys.version_info >= (3, 12) else 'onerror': unmark})
+    else:
+        shutil.rmtree(path, ignore_errors=True)
+    if must and os.path.lexists(path):
+        raise OSError(f'{path} could not be deleted (a program has a file in it open)')
 
 
 def place_in_custom(project, tf):

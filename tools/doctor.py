@@ -588,10 +588,10 @@ def finish(problems):
 
 
 if __name__ == '__main__':
-    if '--running' in sys.argv:   # update.sh asks before it changes anything: 3 while TF2 runs
+    if '--running' in sys.argv:   # update.bat and update.sh ask before they change anything: 3 while TF2 runs
         names = tf2_running()
         if names:
-            print(f"  TF2 is still running ({', '.join(names)}). Close it, then run ./update.sh again. Nothing was changed.")
+            print(f"  TF2 is still running ({', '.join(names)}). Close it, then run {owner.UPDATER} again. Nothing was changed.")
         sys.exit(3 if names else 0)
     term.colours()
     try:
