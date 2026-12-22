@@ -776,6 +776,10 @@ def _kick():
     return L
 
 
+# the game grows the overheal's image near death too: unseen there (ingame.OVERHEAL_RISE; HudHealthBonusPulse shows it)
+BONUS_HIDDEN = '\tAnimate PlayerStatusHealthBonusImage\tAlpha\t"0"\tLinear 0.0 0.0'
+
+
 def anims(glitch=True):
     """glitch: the Blackwall's low-health effect (HUD Settings' LOW HP GLITCH, on by default); off, the health card
     only turns red under the threshold, without the screen's glitch, the card's kick or the sound."""
@@ -784,7 +788,8 @@ def anims(glitch=True):
     L = ['', '// near death (under THRESHOLD): the Blackwall breaks through (tools/blackwall.py). Once on the way under: its',
          '// hit and a burst of its glyph strips; then Cyberpunk 2077\'s 1 s low-health cycle, three of them in turn so',
          '// the blocks and the jumps do not repeat every second']
-    L += ['event HudHealthDyingPulse', '{', '\tPlaySound 0 "ui/rk/bw_lowhealth.wav"']
+    L += ['event HudHealthDyingPulse', '{', '\tPlaySound 0 "ui/rk/bw_lowhealth.wav"',
+          BONUS_HIDDEN]
     for i, (_, w) in enumerate(STRIPS, 1):
         L += [_a(f'RK_BWStrip{i}', 'Alpha', 255, 0.0, 0.2, 'Flicker 0.8'),
               _a(f'RK_BWStrip{i}', 'Alpha', 0, 0.3 + 0.06 * i, 0.4)]
@@ -851,7 +856,7 @@ def _calm_anims():
     start = full.index('event HudHealthDyingPulse')
     end = full.index('event HudSpyDisguiseHide')
     L = ['', '// near death (under THRESHOLD), LOW HP GLITCH off in HUD Settings: the card turns red, nothing more',
-         'event HudHealthDyingPulse', '{']
+         'event HudHealthDyingPulse', '{', BONUS_HIDDEN]
     L += [f'\tStopEvent {e}\t0.0' for e in ('RK_DyingA', 'RK_DyingB', 'RK_DyingC')]
     # the danger overlay lives in the gate's card layer (its glitch bars stay out): the layer opens, the overlay shows
     L += [_a(GATE_CARD, 'Alpha', 255, 0, 0), _a('RK_HealthDanger', 'Alpha', 255, 0, 0.2),

@@ -255,6 +255,7 @@ RK_BORDERS = {
     'RK_TornTag': scalable_border('ig_strip', 0, 0),
     'RK_TopBand': scalable_border('top_band', 0, 0),
     'RK_StreakCard': scalable_border('streak_card', 40, 4, draw_h=3),  # only as tall as its text; text starts 5 in
+    'RK_ItemGlass': scalable_border('panel_glass'),   # PANELS: GLASS, the in-game item cards (glass_itempanel)
     'RK_RespawnCard': scalable_border('respawn_card', 0, 0),  # the respawn label's own border (patch_spectator)
     'RK_SpecTop': scalable_border('spec_bar_top', 0, 0),  # 0.9: the spectator bars (patch_spectator)
     'RK_SpecBot': scalable_border('spec_bar_bot', 0, 0),
@@ -649,9 +650,9 @@ def patch_tracker(root):
 
 def glass_itempanel(root):
     """PANELS: GLASS: the in-game item card (an F tap's inspect card, the spectator's "carries" card, the killer's
-    weapon on the death screen). The game gives it a backpack tile's border for the item's quality, and those tiles are
-    opaque (they serve the loadout and backpack too), so on GLASS the card leaves its border out and paints the glass
-    ink at the glass alpha: the scene shows through it. SOLID builds keep the stock settings."""
+    weapon on the death screen). The game turns its background off and gives it the border TFFatLineBorder, near opaque
+    here and shared with the menus' item tooltips; then these files' own settings are applied over it, so on GLASS they
+    name a border of the glass alpha. SOLID builds keep the stock settings."""
     import picks
     if picks.get('panels') != 'glass':
         return
@@ -659,10 +660,19 @@ def glass_itempanel(root):
     item = kv.find(body, 'itempanel')
     if item is None:
         return
-    kv.set(item, 'paintborder', 0)
-    kv.set(item, 'paintbackground', 1)
-    kv.set(item, 'PaintBackgroundType', 0)
-    kv.set(item, 'bgcolor_override', '10 10 15 %d' % picks.GLASS_A)
+    kv.set(item, 'border', 'RK_ItemGlass')
+
+
+def patch_coach(root):
+    """A coach's view: the student's health is the target ID's tag (SpectatorGUIHealth.res), made in code and named in
+    no file, so it had the game's default warning under 49 %: this HUD's low-health sound, and PILLAR's overheal white
+    in its gauge. The block gives it the other tags' settings; its place stays HealthPositioning's."""
+    glass_itempanel(root)
+    body = next(e[1] for e in root if isinstance(e[1], list))
+    w, h = ingame.TAG
+    kv.add_block(body, 'StudentGUIHealth', {
+        'ControlName': 'EditablePanel', 'fieldName': 'StudentGUIHealth', 'xpos': 23, 'ypos': 23, 'wide': w, 'tall': h,
+        'visible': 0, 'enabled': 1, 'HealthBonusPosAdj': ingame.tag_overheal_adj(), 'HealthDeathWarning': '0.0'})
 
 
 def patch_inspect(root):
@@ -836,7 +846,7 @@ def patch_freezepanel(root):
     tw, th = ingame.TAG
     kv.setmany(kv.find(base, 'FreezePanelHealth'), xpos=7, ypos=154 + (44 - th) // 2, wide=tw, tall=th)
     if ingame.HPBAR == 'pillar':   # the tag's overheal (ingame.patch_spec_health)
-        kv.set(kv.find(base, 'FreezePanelHealth'), 'HealthBonusPosAdj', ingame.TAG_OVERHEAL_ADJ)
+        kv.set(kv.find(base, 'FreezePanelHealth'), 'HealthBonusPosAdj', ingame.tag_overheal_adj())
 
 
 def patch_invite(root):
@@ -1949,6 +1959,7 @@ ANIMS = r'''// The Reaper HUD - health / ammo feedback (loaded before hudanimati
 // overheal: the card's glow in the team's colour (RK_HealthFlash, a team picture) breathes; the digits stay white
 event HudHealthBonusPulse
 {
+	Animate PlayerStatusHealthBonusImage	Alpha	"255"	Linear 0.0 0.0
 	Animate PlayerStatusHealthValue		FgColor	"RK_Text"	Linear 0.0 0.0
 	Animate RK_HealthFlash	Alpha	"150"	Linear 0.0 0.35
 	Animate RK_HealthFlash	Alpha	"30"	Linear 0.35 0.45
@@ -2208,6 +2219,9 @@ def patch_disguise_status(root):
                draw_corner_height=5)
     for key in ('teambg_2_lodef', 'teambg_3_lodef'):
         kv.remove(bg, key)
+    tag = kv.find(body, 'SpectatorGUIHealth')
+    if tag is not None and ingame.HPBAR == 'pillar':   # the disguise's health is the target ID's tag too
+        kv.set(tag, 'HealthBonusPosAdj', ingame.tag_overheal_adj())
 
 
 def patch_escort(root):
@@ -2384,7 +2398,7 @@ def main():
     if problem:
         warn(problem)
     units, px = extras.screen_units(vpk.TF)   # a narrow screen (4:3, 5:4) brings CLOSE / WIDE in to fit it
-    ingame.set_screen(units)
+    ingame.set_screen(units, px and px[1])
     minmode.set_screen(units)
     ingame.set_spread(picks.get('spread'))
     ingame.set_hpbar(picks.get('hpbar'))
@@ -2587,7 +2601,9 @@ def build_parts(work, pdir, own, refs=()):
         'resource/ui/spectator.res': lambda root: (patch_spectator(root), glass_itempanel(root)),
         'resource/ui/spectatortournament.res': lambda root: (patch_spectator(root), glass_itempanel(root)),
         'resource/ui/spectator_sc.res': lambda root: (patch_spectator(root), glass_itempanel(root)),  # Steam Controller
-        'resource/ui/spectatorcoach.res': glass_itempanel,
+        'resource/ui/spectatorcoach.res': patch_coach,
+        # MvM's revive prompt: only its health tag's low-health warning goes (silence_other_health_warnings)
+        'resource/ui/revivedialog.res': lambda root: None,
         'resource/ui/disguisestatuspanel.res': patch_disguise_status,
         'resource/ui/objectivestatusescort.res': patch_escort,
         'resource/ui/controlpointprogressbar.res': patch_cp_progress,

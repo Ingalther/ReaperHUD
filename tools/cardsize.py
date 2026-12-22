@@ -7,6 +7,7 @@ keys are written out first wherever a key changes, so it keeps the values it had
 import os
 import re
 
+import ingame
 import kv
 import picks
 
@@ -275,6 +276,25 @@ def apply_tid(out, write):
                 if name in ('SpectatorGUIHealth', 'HealthIcon') and num(kv.get(blk, 'HealthBonusPosAdj', 'x')):
                     set_plain(blk, 'HealthBonusPosAdj', round(num(kv.get(blk, 'HealthBonusPosAdj')) * s))
         save(rel, root)
+    # a Spy's disguise card has the same tag, in a box 32 units wide with the names right of it: the box grows with the
+    # tag, and the names make room
+    rel = 'resource/ui/disguisestatuspanel.res'
+    if os.path.isfile(os.path.join(out, rel)):
+        root = load(rel)
+        b = body(root)
+        tag = kv.find(b, 'SpectatorGUIHealth')
+        if tag is not None:
+            wide = num(kv.get(tag, 'wide', '0')) or 0
+            need = round(ingame.TAG[0] * s)
+            set_plain(tag, 'wide', max(round(wide), need))
+            set_plain(tag, 'tall', max(round(num(kv.get(tag, 'tall', '0')) or 0), round(ingame.TAG[1] * s)))
+            if num(kv.get(tag, 'HealthBonusPosAdj', 'x')):
+                set_plain(tag, 'HealthBonusPosAdj', round(num(kv.get(tag, 'HealthBonusPosAdj')) * s))
+            for n in ('DisguiseNameLabel', 'WeaponNameLabel'):
+                blk = kv.find(b, n)
+                if blk is not None and num(kv.get(blk, 'xpos', 'x')) is not None:
+                    set_plain(blk, 'xpos', round(num(kv.get(blk, 'xpos'))) + need - ingame.TAG[0])
+            save(rel, root)
     lay_rel = 'scripts/hudlayout.res'
     lay = load(lay_rel)
     L = kv.find(lay, 'Resource/HudLayout.res')

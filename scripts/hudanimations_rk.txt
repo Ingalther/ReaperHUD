@@ -3,6 +3,7 @@
 // overheal: the card's glow in the team's colour (RK_HealthFlash, a team picture) breathes; the digits stay white
 event HudHealthBonusPulse
 {
+	Animate PlayerStatusHealthBonusImage	Alpha	"255"	Linear 0.0 0.0
 	Animate PlayerStatusHealthValue		FgColor	"RK_Text"	Linear 0.0 0.0
 	Animate RK_HealthFlash	Alpha	"150"	Linear 0.0 0.35
 	Animate RK_HealthFlash	Alpha	"30"	Linear 0.35 0.45
@@ -73,6 +74,7 @@ event TeamStatus_PlayerAlive
 event HudHealthDyingPulse
 {
 	PlaySound 0 "ui/rk/bw_lowhealth.wav"
+	Animate PlayerStatusHealthBonusImage	Alpha	"0"	Linear 0.0 0.0
 	Animate RK_BWStrip1	Alpha	"255"	Flicker 0.8 0.000 0.200
 	Animate RK_BWStrip1	Alpha	"0"	Linear 0.360 0.400
 	Animate RK_BWStrip2	Alpha	"255"	Flicker 0.8 0.000 0.200

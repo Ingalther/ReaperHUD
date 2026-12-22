@@ -96,7 +96,7 @@
 		"tall"		"32"
 		"visible"		"1"
 		"enabled"		"1"
-		"HealthBonusPosAdj"		"10"
+		"HealthBonusPosAdj"		"18"
 		"HealthDeathWarning"		"0.0"
 		"TFFont"		"HudFontSmall"
 		"HealthDeathWarningColor"		"HUDDeathWarning"

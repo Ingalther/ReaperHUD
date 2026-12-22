@@ -382,4 +382,17 @@
 			"centerwrap"		"1"
 		}
 	}
+	"StudentGUIHealth"
+	{
+		"ControlName"		"EditablePanel"
+		"fieldName"		"StudentGUIHealth"
+		"xpos"		"23"
+		"ypos"		"23"
+		"wide"		"31"
+		"tall"		"16"
+		"visible"		"0"
+		"enabled"		"1"
+		"HealthBonusPosAdj"		"18"
+		"HealthDeathWarning"		"0.0"
+	}
 }

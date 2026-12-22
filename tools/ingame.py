@@ -388,7 +388,17 @@ HPBAR = 'classic'
 # every side, in step with the overheal (none at full health, all at the most a Medic gives). Its box is a flat line
 # on the column's top edge and its picture is clear in the lower half (tex_overheal), so a white column rises out of
 # the top of the bar, up to OVERHEAL_RISE units; the side pieces reach that far up too and hide its growth sideways.
+# The game grows the same image near death too (tf_hud_playerstatus.cpp), so there the HUD's animations keep it unseen
+# (HudHealthDyingPulse alpha 0, HudHealthBonusPulse 255).
 OVERHEAL_RISE = 10
+# HealthBonusPosAdj is a plain int in the game: screen pixels, not HUD units (overheal_adj). The player's screen height
+# when the build knows it (set_screen); else 720, so the column never rises past the card on a screen that high or more
+SCREEN_H = 720
+
+
+def overheal_adj(units):
+    """HealthBonusPosAdj for a growth of `units` HUD units on this build's screen (SCREEN_H)."""
+    return max(1, round(units * SCREEN_H / 480))
 
 
 def set_hpbar(mode):
@@ -464,9 +474,10 @@ SCREEN_W = None
 INNER_MIN = 70                                # not closer than this to the crosshair (the Über card spans c-60..c60)
 
 
-def set_screen(units):
-    global SCREEN_W
+def set_screen(units, height=None):
+    global SCREEN_W, SCREEN_H
     SCREEN_W = units
+    SCREEN_H = height or 720
 
 
 def set_spread(mode):
@@ -913,7 +924,12 @@ TAG = (31, 16)
 TAG_GAUGE = (25, 2, 4, 12)    # x, y, w, h in the tag: 6 segments
 TAG_GAUGE_FILL = (TAG_GAUGE[0] - TAG_GAUGE[2], TAG_GAUGE[1], TAG_GAUGE[2] * 3, TAG_GAUGE[3])   # see GAUGE_FILL
 TAG_SEGS, TAG_GAP = 6, 1.5
-TAG_OVERHEAL_ADJ = TAG_GAUGE[3]   # PILLAR: the tag's HealthBonusPosAdj, white all the way down at the most overheal
+
+
+def tag_overheal_adj():
+    """PILLAR: the tag's HealthBonusPosAdj, white all the way down at the most overheal. Over a player's head the game
+    gives the plain max health as the most (CFloatingHealthIcon::OnTick), so there any overheal is all white."""
+    return overheal_adj(TAG_GAUGE[3])
 
 
 def tag_plate_z():
@@ -1277,7 +1293,7 @@ def patch_health(root):
     # drawn over HudPlayerClass (zpos 1), which holds the card itself under the portrait (patch_class)
     pillar = HPBAR == 'pillar'
     kv.setmany(kv.find(body, 'HudPlayerHealth'), xpos=0, ypos=0, zpos=2, wide='f0', tall=480,
-               HealthBonusPosAdj=OVERHEAL_RISE if pillar else 0,
+               HealthBonusPosAdj=overheal_adj(OVERHEAL_RISE) if pillar else 0,
                HealthDeathWarning='0.49', HealthDeathWarningColor='255 255 255 255')
     x0, y0 = CARD[:2]
     # the game's fill (white: ours, or the stock cross sv_pure keeps) rises bottom-up in a panel three gauges wide;
@@ -1302,7 +1318,7 @@ def patch_health(root):
     # (gauge_hole)
     if pillar:   # PILLAR's overheal column (OVERHEAL_RISE): a flat box on the gauge's top edge, under its side pieces
         put(kv.find(body, 'PlayerStatusHealthBonusImage'), gx, gy, gw, 0, zpos=1, image=T + 'ig_overheal_up',
-            visible=0)
+            visible=0, alpha=0)
     else:
         put(kv.find(body, 'PlayerStatusHealthBonusImage'), x0, y0, CARD[2], CARD[3], zpos=1, image=T + 'blank',
             visible=0)
@@ -1686,7 +1702,7 @@ def patch_targetid(root):
     # the health tag (a building's; a player's floats over their head, patch_health_icon), centred in the card's height
     kv.setmany(kv.find(body, 'SpectatorGUIHealth'), xpos=2, ypos=(TID_H - TAG[1]) // 2, wide=TAG[0], tall=TAG[1])
     if HPBAR == 'pillar':   # the tag's overheal (patch_spec_health) fills its gauge at the most overheal
-        kv.set(kv.find(body, 'SpectatorGUIHealth'), 'HealthBonusPosAdj', TAG_OVERHEAL_ADJ)
+        kv.set(kv.find(body, 'SpectatorGUIHealth'), 'HealthBonusPosAdj', tag_overheal_adj())
     kv.setmany(kv.find(body, 'TargetNameLabel'), ypos=1, tall=11, font='RK_TidName', textinsetx=0)
     kv.setmany(kv.find(body, 'TargetDataLabel'), ypos=11, tall=9, font='RK_TidData', textinsetx=0)
     # an engineer looking at a building of theirs: the key that picks it up, in a sub panel the game puts right of
@@ -1721,7 +1737,7 @@ def patch_spec_health(root, font='RK_TidHealth'):
     pillar = HPBAR == 'pillar'
     blk = kv.find(body, 'PlayerStatusHealthBonusImage')
     if blk is not None and pillar:
-        # PILLAR's overheal: white fills the gauge from the top, all of it at the most overheal (TAG_OVERHEAL_ADJ);
+        # PILLAR's overheal: white fills the gauge from the top, all of it at the most overheal (tag_overheal_adj);
         # over the gauge's sheet (so it stays white), under the plate, which hides its growth outside the gauge
         kv.setmany(blk, zpos=4, image=T + 'ig_overheal_down', xpos=gx, ypos=gy, wide=gw, tall=0)
     elif blk is not None:
@@ -1756,7 +1772,7 @@ def patch_health_icon(root):
         if blk is not None:
             kv.setmany(blk, xpos=0, ypos=0, wide=TAG[0], tall=TAG[1])
             if HPBAR == 'pillar':   # the tag's overheal (patch_spec_health)
-                kv.set(blk, 'HealthBonusPosAdj', TAG_OVERHEAL_ADJ)
+                kv.set(blk, 'HealthBonusPosAdj', tag_overheal_adj())
             for key in ('xpos_minmode', 'ypos_minmode'):
                 kv.remove(blk, key)
 

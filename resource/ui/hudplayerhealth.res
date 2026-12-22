@@ -12,7 +12,7 @@
 		"tall"		"480"
 		"visible"		"1"
 		"enabled"		"1"
-		"HealthBonusPosAdj"		"10"
+		"HealthBonusPosAdj"		"15"
 		"HealthDeathWarning"		"0.49"
 		"HealthDeathWarningColor"		"255 255 255 255"
 	}
@@ -64,6 +64,7 @@
 		"enabled"		"1"
 		"image"		"replay/thumbnails/rk/ig_overheal_up"
 		"scaleImage"		"1"
+		"alpha"		"0"
 		"xpos_minmode"		"192"
 		"ypos_minmode"		"376"
 		"wide_minmode"		"0"

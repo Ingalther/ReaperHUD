@@ -6483,6 +6483,16 @@
 			"draw_corner_width"		"4"
 			"draw_corner_height"		"3"
 		}
+		"RK_ItemGlass"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/panel_glass"
+			"src_corner_height"		"8"
+			"src_corner_width"		"8"
+			"draw_corner_width"		"2"
+			"draw_corner_height"		"2"
+		}
 		"RK_RespawnCard"
 		{
 			"bordertype"		"scalable_image"

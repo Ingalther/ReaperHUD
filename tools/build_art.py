@@ -478,6 +478,8 @@ def slice_panel(fill_col, edge=None, edge_a=90, cut=True, fill_a=220, tab=None, 
 def generic(out):
     out.thumb('blank', Image.new('RGBA', (16, 16), (0, 0, 0, 0)), mips=False)
     out.thumb('panel', slice_panel(PANEL, RED, fill_a=236), mips=False)
+    import picks
+    out.thumb('panel_glass', slice_panel(PANEL, RED, fill_a=picks.GLASS_A), mips=False)   # RK_ItemGlass
     out.thumb('panel_opaque', slice_panel(PANEL, RED, fill_a=255), mips=False)
     out.thumb('panel_thin', slice_panel(PANEL, GREY_D, edge_a=200, fill_a=170, cut=False), mips=False)
     out.thumb('panel_clear', slice_panel(INK, None, fill_a=140, cut=False), mips=False)
@@ -995,7 +997,10 @@ def cart_track(w=512, h=16, opaque=False):
     """The track the cart runs on: a dark rail between two light hairlines."""
     import picks
     t = Tex(w, h, 2)
-    t.rect(0, 0, w, h, c(INK, 255 if opaque else picks.panel_a(215)))
+    # PANELS: GLASS: the plain track lies on the glass rail (escort_strip), so it adds little; the opaque one (maps with
+    # hills, two carts) is taller than the rail or has none
+    glassy = picks.get('panels') == 'glass'
+    t.rect(0, 0, w, h, c(INK, (picks.GLASS_A if glassy else 255) if opaque else (60 if glassy else 215)))
     t.rect(0, 0, w, max(1.5, h * 0.12), c(WHITE, 130))
     t.rect(0, h - max(1.5, h * 0.12), w, h, c(WHITE, 130))
     return t.result()
