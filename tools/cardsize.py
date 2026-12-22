@@ -295,6 +295,14 @@ def apply_tid(out, write):
                 if blk is not None and num(kv.get(blk, 'xpos', 'x')) is not None:
                     set_plain(blk, 'xpos', round(num(kv.get(blk, 'xpos'))) + need - ingame.TAG[0])
             save(rel, root)
+    # a coach's view of the student's health is the tag too (its box, HealthPositioning, has room): its overheal
+    rel = 'resource/ui/spectatorcoach.res'
+    if os.path.isfile(os.path.join(out, rel)):
+        root = load(rel)
+        tag = kv.find(body(root), 'StudentGUIHealth')
+        if tag is not None and num(kv.get(tag, 'HealthBonusPosAdj', 'x')):
+            set_plain(tag, 'HealthBonusPosAdj', round(num(kv.get(tag, 'HealthBonusPosAdj')) * s))
+            save(rel, root)
     lay_rel = 'scripts/hudlayout.res'
     lay = load(lay_rel)
     L = kv.find(lay, 'Resource/HudLayout.res')
