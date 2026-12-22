@@ -25,9 +25,11 @@ import tempfile
 import time
 
 import numpy as np
+import PIL
 from PIL import Image
 
 import kv
+import linux_fonts
 import vpk
 import term
 import owner
@@ -42,6 +44,7 @@ import screens
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)  # the project folder is the HUD
+OUT = owner.place_in_custom(OUT, vpk.TF) or OUT   # kept elsewhere and linked into tf/custom: updated there, in place
 HUD_NAME = 'reaper-hud'
 HUD_PARTS = ('resource', 'scripts', 'materials', 'sound', 'media', 'cfg', 'info.vdf')  # what the build owns in the project folder
 MUSIC = os.path.join(OUT, 'music', 'menu.mp3')  # the main menu's music (see menu_music)
@@ -142,14 +145,12 @@ def retint(val):
 # ------------------------------------------------------------------ fonts
 # shipped with the HUD (resource/fonts, SIL OFL): loaded through CustomFontFiles using the block form
 # {"font" "..." "name" "..."} with lowercase paths so both Windows GDI and Linux Fontconfig/FreeType resolve them.
+# Bahnschrift comes with Windows; Linux has files of the HUD's own for it, under [$LINUX] (linux_fonts.py).
 SHIPPED_FONTS = (
     ('Rajdhani-Bold.ttf', 'Rajdhani'),
     ('Rajdhani-SemiBold.ttf', 'Rajdhani SemiBold'),
     ('ShareTechMono-Regular.ttf', 'Share Tech Mono'),
     ('Tektur-SemiBold.ttf', 'Tektur SemiBold'),
-    ('BarlowSemiCondensed-Regular.ttf', 'Barlow Semi Condensed'),
-    ('BarlowSemiCondensed-SemiBold.ttf', 'Barlow Semi Condensed SemiBold'),
-    ('BarlowSemiCondensed-Bold.ttf', 'Barlow Semi Condensed'),
 )
 # the in-game text face: chat, kill feed, the scoreboard, voice menu, target ID. Tektur (shipped, SIL OFL; a static
 # 600 weight cut of the variable font, family "Tektur SemiBold"): cut corners, more cyberpunk than Bahnschrift,
@@ -383,53 +384,14 @@ def whole(value, default):
 
 
 def append_custom_fonts(files):
-    """Append shipped TTFs using the block format {"font" "..." "name" "..."} required by Linux TF2."""
+    """The shipped fonts in a scheme's CustomFontFiles, in the form with a name ({"font" "..." "name" "..."}) TF2 needs
+    on Linux; Windows leaves the Linux ones out."""
     nums = [int(e[0]) for e in files if digits(e[0])]
     next_id = max(nums + [0]) + 1
-    for i, (src_fn, fam) in enumerate(SHIPPED_FONTS):
-        blk = [['font', 'resource/fonts/' + src_fn.lower(), None], ['name', fam, None]]
-        files.append([str(next_id + i), blk, None])
-
-
-def add_linux_font_fallbacks(fonts):
-    """Keep Windows Bahnschrift untouched ([$WINDOWS]) while pairing it with shipped Barlow Semi Condensed ([$LINUX])."""
-    for fnt in fonts:
-        if not isinstance(fnt[1], list):
-            continue
-        for sub in fnt[1]:
-            if not isinstance(sub[1], list):
-                continue
-            entries = sub[1]
-            weight = 400
-            for e in entries:
-                if e[0].lower() == 'weight' and not isinstance(e[1], list):
-                    try:
-                        weight = int(e[1])
-                    except ValueError:
-                        pass
-            new_entries = []
-            for e in entries:
-                if e[0].lower() == 'name' and not isinstance(e[1], list) and e[2] is None:
-                    low = e[1].lower()
-                    if low == 'bahnschrift semicondensed':
-                        linux_fam = 'Barlow Semi Condensed' if weight <= 400 else 'Barlow Semi Condensed SemiBold'
-                        new_entries.append([e[0], e[1], '[$WINDOWS]'])
-                        new_entries.append([e[0], linux_fam, '[$LINUX]'])
-                        continue
-                    if low == 'bahnschrift semibold condensed':
-                        new_entries.append([e[0], e[1], '[$WINDOWS]'])
-                        new_entries.append([e[0], 'Barlow Semi Condensed', '[$LINUX]'])
-                        continue
-                elif e[0].lower() == 'weight' and not isinstance(e[1], list) and e[2] is None:
-                    # Ensure Barlow Semi Condensed Bold (700) is selected on Linux where Windows used SemiBold Condensed (600)
-                    has_sb_cond = any(x[0].lower() == 'name' and not isinstance(x[1], list)
-                                      and x[1].lower() == 'bahnschrift semibold condensed' for x in entries)
-                    if has_sb_cond and str(e[1]) == '600':
-                        new_entries.append([e[0], '600', '[$WINDOWS]'])
-                        new_entries.append([e[0], '700', '[$LINUX]'])
-                        continue
-                new_entries.append(e)
-            sub[1] = new_entries
+    shipped = [(fn.lower(), family, None) for fn, family in SHIPPED_FONTS]
+    shipped += [(fn, family, linux_fonts.LINUX) for fn, family in linux_fonts.files()]
+    for i, (fn, family, cond) in enumerate(shipped):
+        files.append([str(next_id + i), [['font', 'resource/fonts/' + fn, None], ['name', family, None]], cond])
 
 
 def build_scheme(src_text):
@@ -497,7 +459,7 @@ def build_scheme(src_text):
     for name, blk in {**RK_FONTS, **ingame.FONTS, **menu.FONTS, **loadout.FONTS, **extras.FONTS}.items():
         kv.remove(fonts, name)
         fonts.append([name, blk, None])
-    add_linux_font_fallbacks(fonts)
+    linux_fonts.apply(fonts)
     files = kv.find(scheme, 'CustomFontFiles')
     append_custom_fonts(files)
 
@@ -2285,7 +2247,7 @@ def stock_files(work):
         return n, work
     if not os.path.isfile(os.path.join(vpk.TF, 'tf2_misc_dir.vpk')):  # update.bat shows this and stops
         sys.exit(f"TF2's game files are not in {vpk.TF}\n"
-                 'Put this HUD folder into ...\\Team Fortress 2\\tf\\custom and run update.bat from there.')
+                 f"Put this HUD folder into {os.path.join('...', 'Team Fortress 2', 'tf', 'custom')} and run {owner.UPDATER} from there.")
     vpk.extract('../hl2/hl2_misc', ['resource/ui/basechat.res'], work)
     n = vpk.extract('tf2_misc', ['resource/*.res', 'resource/ui/*.res', 'resource/ui/*/*.res',
                                  'resource/ui/*/*/*.res', 'resource/ui/*/*/*/*.res', 'scripts/hudlayout.res',
@@ -2318,7 +2280,7 @@ def single_run():
             fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         f.close()
-        sys.exit('Another update of the HUD is running from this folder. Let it finish, then run update.bat again if '
+        sys.exit(f'Another update of the HUD is running from this folder. Let it finish, then run {owner.UPDATER} again if '
                  'you need to. Nothing was changed.')
     return f
 
@@ -2340,7 +2302,7 @@ def stop_unchanged(why):
     print(f'ERROR: {why}')
     print('       The HUD in place and TF2\'s settings were not changed; your HUD Settings picks are kept for the next')
     print('       update. Close what may have the HUD\'s folder open (TF2, an Explorer window, an antivirus scan) and')
-    print('       run update.bat again.')
+    print(f'       run {owner.UPDATER} again.')
     keep_warnings()
     sys.exit(1)
 
@@ -2352,6 +2314,11 @@ def main():
     if running:  # Windows locks the files TF2 has open: deleting them halfway would leave a broken HUD
         sys.exit(f"TF2 is still running ({', '.join(running)}). Close it, then run the update again. "
                  'Nothing was changed.')
+    if int(PIL.__version__.split('.')[0]) < 9:   # Pillow draws the pictures: one this old cannot measure text, or crashes on it
+        sys.exit(f'ERROR: Pillow {PIL.__version__}, which draws the HUD\'s pictures, is too old here: it takes version 9 or '
+                 'newer.\n       ' + (f'Open a Command Prompt, run   "{sys.executable}" -m pip install --upgrade pillow   and '
+                                      'then update.bat again.' if os.name == 'nt' else
+                                      'Run ./update.sh once more: it sets up its own.'))
     install = '--install' in sys.argv
     if install:
         preflight_install()
@@ -2362,7 +2329,7 @@ def main():
         print(f'ERROR: what an earlier update left halfway could not be put right ({e}).')
         print('       Nothing else was changed: your HUD Settings picks were not read, and wait in TF2\'s cfg folder for')
         print('       the next update. Close what may have the HUD\'s folder open (TF2, an Explorer window, an antivirus')
-        print('       scan) and run update.bat again.')
+        print(f'       scan) and run {owner.UPDATER} again.')
         try:
             held = _theirs_held(os.path.join(OUT, SWAP_OLD))
         except OSError:
@@ -2392,7 +2359,7 @@ def main():
     except OSError as e:   # a store, a list or the pending changes there but not readable: nothing is guessed
         print(f'ERROR: your HUD Settings picks could not be read ({e}).')
         print('       The HUD and TF2 were not changed, and the picks stay for the next update. Close what may have')
-        print('       the HUD\'s folder open (an Explorer window, an antivirus scan) and run update.bat again.')
+        print(f'       the HUD\'s folder open (an Explorer window, an antivirus scan) and run {owner.UPDATER} again.')
         keep_warnings()
         sys.exit(1)
     if problem:
@@ -2406,7 +2373,7 @@ def main():
     if px:
         narrowed = ingame.INNER < ingame.SPREADS.get(picks.get('spread'), ingame.INNER)
         print(f'  screen: {px[0]}x{px[1]}' + (' (narrow: the cards come in to fit it; after changing the resolution '
-                                               'run update.bat again)' if narrowed else ''))
+                                               f'run {owner.UPDATER} again)' if narrowed else ''))
     # the one-time changes a fresh pick asks of TF2's config (its crosshair back on for DEFAULT / MINE, the target
     # ID's strength back to 100 for SEE-THROUGH): kept in PENDING, config by config, until game_settings has made
     # them, so an update that stops before (or a build that installs nothing) does not lose them with the marks
@@ -2426,7 +2393,7 @@ def main():
     except OSError as e:
         print(f'ERROR: your HUD Settings picks could not be saved ({e}).')
         print('       The HUD and TF2 were not changed, and the picks stay for the next update. Close what may have')
-        print('       the HUD\'s folder open (an Explorer window, an antivirus scan) and run update.bat again.')
+        print(f'       the HUD\'s folder open (an Explorer window, an antivirus scan) and run {owner.UPDATER} again.')
         keep_warnings()
         sys.exit(1)
     for path, e in stuck:
@@ -2481,7 +2448,7 @@ def main():
         base, held = getattr(e, 'held_at', (None, []))
         if base and held:
             print(f'       Your own {len(held)} file(s) from the HUD\'s folders are safe in {base}.')
-        print('       Close what may have the HUD\'s folder open and run update.bat again: it puts all of it back first.')
+        print(f'       Close what may have the HUD\'s folder open and run {owner.UPDATER} again: it puts all of it back first.')
         print('       TF2\'s settings were not changed; your HUD Settings picks are kept for the next update.')
         keep_warnings()
         sys.exit(1)
@@ -2508,11 +2475,11 @@ def main():
                 print('       Close what may have its folder open (an Explorer window, an antivirus scan) and run')
                 left = getattr(e, 'left_at', None)
                 if left:   # the folder that was there could not be moved back from where it was put aside
-                    print(f'       update.bat again. The folder that was at {dst} is at {left} now, with all its')
+                    print(f'       {owner.UPDATER} again. The folder that was at {dst} is at {left} now, with all its')
                     print('       files: move it back there by hand. TF2\'s settings are as they were; your HUD Settings')
                     print('       picks are kept for the next update.')
                 else:
-                    print('       update.bat again. The copy that was there and TF2\'s settings are as they were; your HUD')
+                    print(f'       {owner.UPDATER} again. The copy that was there and TF2\'s settings are as they were; your HUD')
                     print('       Settings picks are kept for the next update.')
                 keep_warnings()
                 sys.exit(1)
@@ -2656,8 +2623,8 @@ def build_parts(work, pdir, own, refs=()):
         write(os.path.join(OUT, 'resource/sourcescheme.res'),
               retint_scheme(open(ss, encoding='utf-8', errors='replace').read()))
     os.makedirs(os.path.join(OUT, 'resource', 'fonts'), exist_ok=True)
-    for src_fn, _ in SHIPPED_FONTS:
-        shutil.copy(os.path.join(HERE, 'fonts', src_fn), os.path.join(OUT, 'resource', 'fonts', src_fn.lower()))
+    for fn in [fn for fn, _ in SHIPPED_FONTS] + [fn for fn, _ in linux_fonts.files()]:
+        shutil.copy(os.path.join(HERE, 'fonts', fn), os.path.join(OUT, 'resource', 'fonts', fn.lower()))
     shutil.copy(os.path.join(HERE, 'fonts', 'OFL.txt'), os.path.join(OUT, 'resource', 'fonts', 'ofl.txt'))
     write(os.path.join(OUT, 'resource/ui/chatfilters.res'), ingame.chat_filters())
     write(os.path.join(OUT, 'scripts/hudanimations_rk.txt'), ANIMS + blackwall.anims(picks.get('lowhp') != 'off') + ingame.CHAT_ANIMS + ANIMS_HITMARKER + ANIMS_MENU)
@@ -2771,8 +2738,18 @@ def ship_res(full, rel, custom):
     unpin(root)
     normalize_base(root)
     silence_other_health_warnings(root, rel)
+    linux_texts(root)
     write(os.path.join(OUT, rel), kv.dump(root) + '\n')
     return True
+
+
+def linux_texts(root):
+    """The updater is update.sh on Linux: the texts that name update.bat say so there."""
+    for blk in [root] + [ent[1] for ent in kv.walk(root) if isinstance(ent[1], list)]:
+        for i in range(len(blk) - 1, -1, -1):
+            k, v, c = blk[i]
+            if isinstance(v, str) and 'update.bat' in v and c is None:
+                blk[i:i + 1] = [[k, v, linux_fonts.OTHERS], [k, v.replace('update.bat', 'update.sh'), linux_fonts.LINUX]]
 
 
 def buttons_rest_colour(root):
@@ -3216,7 +3193,7 @@ def game_settings(pending):
                         cvar, 'tid_see' if 'tid_see' in mine else 'alpha'))
         elif r != extras.SAME:
             warn(f'TF2\'s settings at {p} were not changed: {r}. Its changes are made by the next update (close TF2 '
-                 'and Steam, then run update.bat again)')
+                 f'and Steam, then run {owner.UPDATER} again)')
             for change in mine:
                 left.setdefault(change, {})[p] = None
     for key, text in (('off', 'TF2\'s own crosshair turned off in its settings (the HUD draws the picked one)'),
@@ -3257,8 +3234,8 @@ def preflight_install():
     if is_project(dst) or (os.path.isfile(vdf) and not is_our_install(dst)):
         what = 'a project folder of the HUD (.git / tools)' if is_project(dst) else 'another mod'
         print(f'ERROR: {dst} is {what}, so the update stopped before changing anything (your HUD Settings picks')
-        print('       were not read and wait for the next update). Run update.bat from that folder instead, or move it')
-        print('       out of tf/custom, then run update.bat here again.')
+        print(f'       were not read and wait for the next update). Run {owner.UPDATER} from that folder instead, or move it')
+        print(f'       out of tf/custom, then run {owner.UPDATER} here again.')
         sys.exit(1)
     try:
         links = links_in(dst) if is_our_install(dst) else []
@@ -3266,7 +3243,7 @@ def preflight_install():
         print(f'ERROR: {dst} could not be read in full ({e}),')
         print('       so the update stopped before changing anything (your HUD Settings picks were not read and wait')
         print('       for the next update). Close what may have it open (an Explorer window, an antivirus scan) and run')
-        print('       update.bat again.')
+        print(f'       {owner.UPDATER} again.')
         sys.exit(1)
     if links:
         stop_for_links(dst, links)
@@ -3281,7 +3258,7 @@ def stop_for_links(dst, links):
     print(f'ERROR: {dst} {what}.')
     print('       An install copies the HUD into place, and a copy of a link would not be the link, so the update')
     print('       stopped before changing anything (your HUD Settings picks were not read and wait for the next')
-    print('       update). Move the link out of that place, run update.bat again, then put the link back.')
+    print(f'       update). Move the link out of that place, run {owner.UPDATER} again, then put the link back.')
     sys.exit(1)
 
 
@@ -3313,7 +3290,7 @@ def install_copy(dst):
     links = links_in(dst) if ours else []   # (preflight_install stops on these before anything changes)
     if links:
         raise OSError(f'{dst} is or holds a link of yours ({", ".join(links[:5])}); a copy of it would not be the '
-                      'link: move it out of there, run update.bat again, then put it back')
+                      f'link: move it out of there, run {owner.UPDATER} again, then put it back')
     theirs = owned_files(dst, MANIFEST)[1] + [d + '/' for d in empty_folders(dst)] if ours else []
     new_keys = {_key(rel) for _, rel in new}
     new_dirs = with_folders([rel for _, rel in new]) - new_keys
@@ -3411,7 +3388,7 @@ def remove_other_copies(keep):
         if is_project(p):
             warn(f'another The Reaper HUD folder is in tf/custom and loads together with this one: {p}. It is a '
                  'project folder (.git / tools), so it was left alone: delete one of them (keep the one you run '
-                 'update.bat in), then restart TF2.')
+                 f'{owner.UPDATER} in), then restart TF2.')
             continue
         try:
             if is_link(p) or owned_files(p, MANIFEST)[1] or empty_folders(p):   # an empty folder is the player's too,
@@ -3429,7 +3406,7 @@ def remove_other_copies(keep):
         except OSError as e:   # the copy is whole where it was: one rename moves it or nothing (move_aside)
             warn(f'another copy of the HUD loads together with this one and could not be moved out of tf/custom '
                  f'({e}): {p}. Nothing in it was changed. Close what has its files open (TF2, an Explorer window, '
-                 'an antivirus scan) and run update.bat again, or move that folder out of tf/custom yourself.')
+                 f'an antivirus scan) and run {owner.UPDATER} again, or move that folder out of tf/custom yourself.')
 
 
 def normalize_base(node):

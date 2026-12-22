@@ -38,6 +38,7 @@ import numpy as np
 from PIL import Image
 
 import kv
+import owner
 import ingame as G
 from build_art import THUMB, linear_alpha, to_blue
 from vtf import write_vtf
@@ -448,7 +449,6 @@ def sounds(root, tf=None):
         src = os.path.join(SND, name + '.wav')
         if os.path.isfile(src):
             shutil.copy(src, os.path.join(root, 'sound', 'ui', 'rk', name + '.wav'))
-    import owner
     pick = killsound_choice(root, tf)
     labels = {n: lbl for n, lbl, *_ in KILLSOUNDS}
     ours = os.path.join(root, 'sound', 'ui', 'killsound.wav')
@@ -478,7 +478,6 @@ def own_killsound_hint(root, tf):
     by hand (the HUD does not guess which one should play). Which names are those backups, and their numbers:
     owner.backup_number, the rule the names were given out by (another file, killsound.wav.rk_yours² or .rk_yours_old,
     is not one); and only files are named (a folder under such a name is no sound to play)."""
-    import owner
     folder = os.path.join(root, 'sound', 'ui')
     if killsound_choice(root, tf) not in ('tf2', 'off') or os.path.exists(os.path.join(folder, 'killsound.wav')):
         return
@@ -529,7 +528,7 @@ def other_sounds(root, tf):
                     print(f'    (one was set aside there before and stays as killsound.wav{ASIDE}: KILL SOUND > TF2 puts')
                     print(f'    that one back; rename {os.path.basename(aside)} to killsound.wav to use this one instead)')
                 else:
-                    print('    (HUD Settings > KILL SOUND > TF2, then update.bat, puts it back)')
+                    print(f'    (HUD Settings > KILL SOUND > TF2, then {owner.UPDATER}, puts it back)')
             except OSError as e:
                 print(f'    WARNING: another kill sound plays instead of the pick, and could not be set aside: '
                       f'{other} ({e})')

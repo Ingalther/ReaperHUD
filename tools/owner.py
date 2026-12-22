@@ -15,12 +15,26 @@ import subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 LISTS = ('rk_built.txt', 'rk_installed.txt')   # build.BUILT, build.MANIFEST
 LEGACY = os.path.join(HERE, 'legacy_installed.txt')   # every file the repository shipped before those lists existed
+UPDATER = 'update.bat' if os.name == 'nt' else './update.sh'   # what the messages tell the player to run
 
 
 def key(rel):
     """A path as compared: '/' between folders, and in lowercase on Windows, where 'A' and 'a' name one file."""
     rel = rel.replace('\\', '/')
     return rel.lower() if os.name == 'nt' else rel
+
+
+def place_in_custom(project, tf):
+    """Where TF2 loads the project folder from: its own path when it is in tf/custom, the link's when it is kept
+    elsewhere and linked there (a clone, on Linux most of all), or None when it is not in tf/custom at all."""
+    if os.path.basename(os.path.dirname(project)).lower() == 'custom':
+        return project
+    custom, real = os.path.join(tf, 'custom'), os.path.realpath(project)
+    try:
+        names = sorted(os.listdir(custom))
+    except OSError:
+        return None
+    return next((p for p in (os.path.join(custom, n) for n in names) if os.path.realpath(p) == real), None)
 
 
 def read_list(path, whole=False):
@@ -33,7 +47,7 @@ def read_list(path, whole=False):
     with open(path, encoding='utf-8-sig', errors='replace') as f:
         names = {key(l.strip()) for l in f if l.strip() and not l.startswith('#')}
     if whole and key('info.vdf') not in names:
-        raise OSError(f'{path} is damaged (it does not name info.vdf); delete it and run update.bat again')
+        raise OSError(f'{path} is damaged (it does not name info.vdf); delete it and run {UPDATER} again')
     return names
 
 

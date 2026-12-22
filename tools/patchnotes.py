@@ -61,4 +61,4 @@ VERSION = VERSIONS[0][0]   # the newest listed (the VERSION file should say the 
 
 NEXT = []   # what comes next (none listed: the note above says where to send ideas and bugs)
 
-FOOT = 'Settings: 08 HUD SETTINGS. Most apply after you close TF2 and run update.bat.'
+FOOT = 'Settings: 08 HUD SETTINGS. Most apply after you close TF2 and run update.bat (Linux: update.sh).'

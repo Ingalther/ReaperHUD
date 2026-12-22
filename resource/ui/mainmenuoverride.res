@@ -2255,7 +2255,8 @@
 				"tall"		"12"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"Pick one, close TF2 and run update.bat. MINMODE follows the distance."
+				"labelText"		"Pick one, close TF2 and run update.bat. MINMODE follows the distance." [!$LINUX]
+				"labelText"		"Pick one, close TF2 and run update.sh. MINMODE follows the distance." [$LINUX]
 				"textAlignment"		"west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -2756,7 +2757,8 @@
 				"tall"		"12"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"Pick one, close TF2 and run update.bat."
+				"labelText"		"Pick one, close TF2 and run update.bat." [!$LINUX]
+				"labelText"		"Pick one, close TF2 and run update.sh." [$LINUX]
 				"textAlignment"		"west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -2955,7 +2957,8 @@
 				"tall"		"60"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"GLASS: the cards, item meters, Uber, kill feed, match status, death and respawn cards, payload track and scoreboard let the scene show through. Pick one, close TF2 and run update.bat."
+				"labelText"		"GLASS: the cards, item meters, Uber, kill feed, match status, death and respawn cards, payload track and scoreboard let the scene show through. Pick one, close TF2 and run update.bat." [!$LINUX]
+				"labelText"		"GLASS: the cards, item meters, Uber, kill feed, match status, death and respawn cards, payload track and scoreboard let the scene show through. Pick one, close TF2 and run update.sh." [$LINUX]
 				"textAlignment"		"north-west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -3694,7 +3697,8 @@
 				"tall"		"36"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"Shows after you close TF2 and run update.bat; TF2's stays until then. DEFAULT: TF2's own. MINE: the one you had. SAVE MINE: keeps the one you use now."
+				"labelText"		"Shows after you close TF2 and run update.bat; TF2's stays until then. DEFAULT: TF2's own. MINE: the one you had. SAVE MINE: keeps the one you use now." [!$LINUX]
+				"labelText"		"Shows after you close TF2 and run update.sh; TF2's stays until then. DEFAULT: TF2's own. MINE: the one you had. SAVE MINE: keeps the one you use now." [$LINUX]
 				"textAlignment"		"north-west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -4171,7 +4175,8 @@
 				"tall"		"12"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"GLASS: a clear card, SOLID: a dark one, for bright maps. Their strength applies at once, the card itself after you close TF2 and run update.bat."
+				"labelText"		"GLASS: a clear card, SOLID: a dark one, for bright maps. Their strength applies at once, the card itself after you close TF2 and run update.bat." [!$LINUX]
+				"labelText"		"GLASS: a clear card, SOLID: a dark one, for bright maps. Their strength applies at once, the card itself after you close TF2 and run update.sh." [$LINUX]
 				"textAlignment"		"west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -4287,7 +4292,8 @@
 				"tall"		"60"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"Bigger names, building info, Uber and health for whom or what you look at. Pick one, close TF2 and run update.bat."
+				"labelText"		"Bigger names, building info, Uber and health for whom or what you look at. Pick one, close TF2 and run update.bat." [!$LINUX]
+				"labelText"		"Bigger names, building info, Uber and health for whom or what you look at. Pick one, close TF2 and run update.sh." [$LINUX]
 				"textAlignment"		"north-west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -4564,7 +4570,8 @@
 				"tall"		"70"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"The payload track and the control points at the bottom, and the capture ring by them. Pick one, close TF2 and run update.bat."
+				"labelText"		"The payload track and the control points at the bottom, and the capture ring by them. Pick one, close TF2 and run update.bat." [!$LINUX]
+				"labelText"		"The payload track and the control points at the bottom, and the capture ring by them. Pick one, close TF2 and run update.sh." [$LINUX]
 				"textAlignment"		"north-west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -5218,7 +5225,8 @@
 				"tall"		"34"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"Click to hear it. The last one you click plays after you close TF2 and run update.bat. TF2: the one you had. OFF: none."
+				"labelText"		"Click to hear it. The last one you click plays after you close TF2 and run update.bat. TF2: the one you had. OFF: none." [!$LINUX]
+				"labelText"		"Click to hear it. The last one you click plays after you close TF2 and run update.sh. TF2: the one you had. OFF: none." [$LINUX]
 				"textAlignment"		"north-west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -5518,7 +5526,8 @@
 				"tall"		"60"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"The respawn countdown at the top while you are dead. Pick one, close TF2 and run update.bat."
+				"labelText"		"The respawn countdown at the top while you are dead. Pick one, close TF2 and run update.bat." [!$LINUX]
+				"labelText"		"The respawn countdown at the top while you are dead. Pick one, close TF2 and run update.sh." [$LINUX]
 				"textAlignment"		"north-west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -5535,7 +5544,8 @@
 				"tall"		"12"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"FLATLINE: Cyberpunk 2077's death screen over the death cam. Pick one, close TF2 and run update.bat."
+				"labelText"		"FLATLINE: Cyberpunk 2077's death screen over the death cam. Pick one, close TF2 and run update.bat." [!$LINUX]
+				"labelText"		"FLATLINE: Cyberpunk 2077's death screen over the death cam. Pick one, close TF2 and run update.sh." [$LINUX]
 				"textAlignment"		"west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"

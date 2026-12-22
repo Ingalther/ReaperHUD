@@ -830,20 +830,25 @@
 			"font"		"resource/fonts/tektur-semibold.ttf"
 			"name"		"Tektur SemiBold"
 		}
-		"21"
+		"21" [$LINUX]
 		{
-			"font"		"resource/fonts/barlowsemicondensed-regular.ttf"
-			"name"		"Barlow Semi Condensed"
+			"font"		"resource/fonts/rk_barlow_regular.ttf"
+			"name"		"rk_barlow_regular"
 		}
-		"22"
+		"22" [$LINUX]
 		{
-			"font"		"resource/fonts/barlowsemicondensed-semibold.ttf"
-			"name"		"Barlow Semi Condensed SemiBold"
+			"font"		"resource/fonts/rk_barlow_italic.ttf"
+			"name"		"rk_barlow_italic"
 		}
-		"23"
+		"23" [$LINUX]
 		{
-			"font"		"resource/fonts/barlowsemicondensed-bold.ttf"
-			"name"		"Barlow Semi Condensed"
+			"font"		"resource/fonts/rk_barlow_semibold.ttf"
+			"name"		"rk_barlow_semibold"
+		}
+		"24" [$LINUX]
+		{
+			"font"		"resource/fonts/rk_barlow_bold.ttf"
+			"name"		"rk_barlow_bold"
 		}
 	}
 }

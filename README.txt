@@ -16,6 +16,12 @@ INSTALLATION
    resource, scripts, materials and info.vdf must sit directly inside it.
 3) Remove any other HUD from custom and restart TF2.
 
+Linux / Steam Deck: the same, with two differences.
+- The folder is ~/.local/share/Steam/steamapps/common/Team Fortress 2/tf/custom/
+  (Steam from Flatpak: ~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/...).
+- Rename the extracted folder to reaper-hud: TF2 on Linux can leave out a folder with capital letters
+  in its name. ./update.sh (see UPDATING) does that for you.
+
 WHAT'S IN IT
 ------------
 - Main menu: a looping video of the Wall's circuitry behind the REAPER logo, your profile and rank,
@@ -82,6 +88,9 @@ rk_report.txt next to itself: send that along with a screenshot when you report 
 Files of your own in the HUD's folders stay; one where the HUD now needs that name is kept beside
 it as <name>.rk_yours.
 update.bat needs Git, Python 3, Pillow and numpy (all free) and offers to install the missing ones.
+On Linux and the Steam Deck, open a terminal in the HUD's folder and run ./update.sh instead: it does
+the same, wherever this file says update.bat. It needs git and Python 3; Pillow and numpy it sets up
+by itself, in tools/.venv.
 
 UNINSTALL
 ---------

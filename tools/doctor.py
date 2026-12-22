@@ -24,6 +24,7 @@ import subprocess
 import sys
 
 import kv
+import owner
 import vpk
 import term
 
@@ -32,7 +33,7 @@ PROJECT = os.path.dirname(HERE)
 HUD_NAME = 'reaper-hud'  # build.py installs here when the project folder is not in tf/custom itself
 IN_CUSTOM = os.path.basename(os.path.dirname(PROJECT)).lower() == 'custom'
 TF = os.path.dirname(os.path.dirname(PROJECT)) if IN_CUSTOM else vpk.TF
-HUD = PROJECT if IN_CUSTOM else os.path.join(TF, 'custom', HUD_NAME)
+HUD = owner.place_in_custom(PROJECT, TF) or os.path.join(TF, 'custom', HUD_NAME)
 CUSTOM = os.path.join(TF, 'custom')
 DISABLED = os.path.join(TF, 'custom_disabled')
 REPORT = os.path.join(PROJECT, 'rk_report.txt')
@@ -45,13 +46,22 @@ TF2_EXES = ('tf_linux64', 'hl2_linux', 'tf_win64.exe', 'tf.exe', 'hl2.exe')
 lines = []  # the report
 
 
+def local(text):
+    """The texts are written for Windows; on Linux the updater is update.sh, and folders are split by /."""
+    if os.name == 'nt':
+        return text
+    for part in ('tf\\custom_disabled', 'tf\\custom', 'tf\\cfg', 'resource\\ui\\', 'scripts\\', 'media\\', 'tf\\'):
+        text = text.replace(part, part.replace('\\', '/'))
+    return text.replace('update.bat', './update.sh')
+
+
 def say(text=''):
-    print(text)
-    lines.append(text)
+    print(local(text))
+    lines.append(local(text))
 
 
 def note(text):
-    lines.append(text)
+    lines.append(local(text))
 
 
 def rel_files(root):
@@ -181,12 +191,14 @@ def tf2_running():
             for pid in os.listdir('/proc'):
                 if not (pid.isascii() and pid.isdigit()):
                     continue
-                try:
-                    comm = open(f'/proc/{pid}/comm', encoding='utf-8', errors='replace').read().strip()
+                try:   # its name, and the program it was started as (a game may rename itself)
+                    names = {open(f'/proc/{pid}/comm', encoding='utf-8', errors='replace').read().strip(),
+                             re.split(r'[/\\]', open(f'/proc/{pid}/cmdline', encoding='utf-8',
+                                                     errors='replace').read().split('\0')[0])[-1]}
                 except OSError:
                     continue
-                if comm in ('tf_linux64', 'hl2_linux') and comm not in found:
-                    found.append(comm)
+                # native (64 bit, the older 32 bit one) and the Windows game under Proton
+                found += [n for n in ('tf_linux64', 'hl2_linux', 'tf_win64.exe', 'tf.exe') if n in names - set(found)]
         return found
     try:
         out = subprocess.run(['tasklist', '/FO', 'CSV', '/NH'], capture_output=True, text=True, errors='replace',
@@ -466,6 +478,14 @@ def main():
     else:
         say('  OK The HUD\'s files are all there.')
 
+    if os.name != 'nt' and re.search('[A-Z]', os.path.basename(HUD)):
+        problems += 1
+        say(f'  !! The HUD\'s folder is called {os.path.basename(HUD)}. TF2 on Linux can leave out a folder in tf/custom')
+        if os.path.islink(HUD):
+            say('     with capital letters in its name: rename that link in small letters, then restart TF2.')
+        else:
+            say(f'     with capital letters in its name: close TF2 and run ./update.sh again, it renames it to {HUD_NAME}.')
+
     problems += check_music()
     problems += check_intro()
     check_build_warnings()
@@ -568,6 +588,11 @@ def finish(problems):
 
 
 if __name__ == '__main__':
+    if '--running' in sys.argv:   # update.sh asks before it changes anything: 3 while TF2 runs
+        names = tf2_running()
+        if names:
+            print(f"  TF2 is still running ({', '.join(names)}). Close it, then run ./update.sh again. Nothing was changed.")
+        sys.exit(3 if names else 0)
     term.colours()
     try:
         sys.exit(main())

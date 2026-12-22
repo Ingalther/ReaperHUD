@@ -298,12 +298,12 @@ def crosshair_keep(root, tf):
 def crosshair_mine_cfg(root, own):
     """MINE's config (cfg/rk_crosshair_mine.cfg, which the MINE card runs): the player's own crosshair as kept
     (crosshair_keep), or a note that none is kept yet."""
-    text = ('// The Reaper HUD: HUD Settings > CROSSHAIR > MINE. Your own crosshair, as update.bat kept it.\n'
+    text = ('// The Reaper HUD: HUD Settings > CROSSHAIR > MINE. Your own crosshair, as the HUD\'s updater kept it.\n'
             'crosshair 1\n')
     if own:
         text += ''.join(f'{k} "{own[k]}"\n' for k in XH_VARS if k in own)
     else:
-        text += 'echo "Reaper HUD: no crosshair of yours is kept yet. Set yours, click SAVE, run update.bat."\n'
+        text += 'echo "Reaper HUD: no crosshair of yours is kept yet. Set yours, click SAVE, run update.bat (Linux: update.sh)."\n'
     hud_cfg(root, 'rk_crosshair_mine.cfg', text)
 
 
