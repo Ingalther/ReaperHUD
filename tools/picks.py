@@ -26,10 +26,11 @@ SETTINGS = {
     'tidbg': ('rk_tidbg_', 'rk_tidbg.txt', ('see', 'glass', 'solid'), 'see'),             # the target ID's card
     'hpbar': ('rk_hpbar_', 'rk_hpbar.txt', ('classic', 'pillar'), 'pillar'),              # the health card's bar
     'panels': ('rk_panels_', 'rk_panels.txt', ('solid', 'glass'), 'solid'),               # cards, buildings, scoreboard
-    'xhoutline': ('rk_xhoutline_', 'rk_xhoutline.txt', ('dark', 'grey', 'light'), 'dark'),  # the HUD crosshair's edge
     'objsize': ('rk_objsize_', 'rk_objsize.txt', ('s', 'm', 'l'), 'm'),           # the payload track, the points
     'respawnsize': ('rk_respawnsize_', 'rk_respawnsize.txt', ('s', 'm', 'l'), 'm'),  # the "Respawn in" card
 }
+# settings an earlier version had: (mark, store, values). Nothing reads what they left; clear_retired deletes it
+RETIRED = (('rk_xhoutline_', 'rk_xhoutline.txt', ('dark', 'grey', 'light')),)   # 1.4.6: the HUD crosshair's OUTLINE
 GLASS_A = 150   # PANELS: GLASS, the cards' and pages' alpha (SOLID: as drawn)
 
 
@@ -227,6 +228,18 @@ def commit(root):
                  for p, err in stuck]
     _stale.pop(root, None)
     return stuck
+
+
+def clear_retired(root, tf):
+    """Deletes what a setting that is gone (RETIRED) left: its store in root and its marks in TF2's cfg folder, each by
+    its full name. One that cannot be deleted now does no harm and goes with a later update."""
+    for mark, store, values in RETIRED:
+        for path in [os.path.join(root, store)] + ([os.path.join(tf, 'cfg', f'{mark}{v}.cfg') for v in values]
+                                                   if tf else []):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
 
 
 def get(name):

@@ -2403,8 +2403,8 @@ def main():
           f"flatline death screen: {picks.get('flatline')}; card size: {picks.get('cardsize')}; "
           f"target ID size: {picks.get('tidsize')}; low HP glitch: {picks.get('lowhp')}; "
           f"target ID background: {picks.get('tidbg')}; health bar: {picks.get('hpbar')}; "
-          f"panels: {picks.get('panels')}; crosshair outline: {picks.get('xhoutline')}; "
-          f"objective size: {picks.get('objsize')}; respawn timer size: {picks.get('respawnsize')}")
+          f"panels: {picks.get('panels')}; objective size: {picks.get('objsize')}; "
+          f"respawn timer size: {picks.get('respawnsize')}")
     work = tempfile.mkdtemp(prefix='rk_stock_')
     stage = None
     try:
@@ -2498,6 +2498,7 @@ def main():
         clear_sound_cache(dst)
         set_desktop_icon(os.path.join(dst, 'resource', 'game.ico'))
     blackwall.own_killsound_hint(dst if install else OUT, vpk.TF)   # where the HUD is in the end
+    picks.clear_retired(OUT, vpk.TF)
     keep_warnings()
 
 

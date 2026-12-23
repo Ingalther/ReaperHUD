@@ -121,17 +121,11 @@ CROSSHAIRS = [('dot', 'DOT', _xh_dot), ('cross', 'CROSS', _xh_cross), ('brackets
               ('ring', 'RING', _xh_ring), ('chevron', 'CHEVRON', _xh_chevron), ('glitch', 'GLITCH', _xh_glitch)]
 
 
-# HUD Settings' crosshair OUTLINE (picks 'xhoutline'): the edge round the shape. DARK reads on bright walls, LIGHT on
-# dark ones; GREY is the middle ground, and stands out on red and white alike
-XH_OUTLINES = {'dark': (0, 0, 0, 150), 'grey': (118, 116, 124, 200), 'light': (236, 232, 232, 175)}
-
-
-def crosshair(draw, outline=None):
-    """One crosshair, 128 x 128: an outline (OUTLINE: dark by default, readable on bright walls), the red and cyan
-    copies a pixel either side, the crimson shape, a white core dot."""
-    import picks
+def crosshair(draw):
+    """One crosshair, 128 x 128: a dark outline (readable on bright walls), the red and cyan copies a pixel either
+    side, the crimson shape, a white core dot."""
     t = Tex(64 * XH_S, 64 * XH_S, ss=4)
-    draw(t, XH_OUTLINES[outline or picks.get('xhoutline')], 0, 1.6, True)
+    draw(t, (0, 0, 0, 150), 0, 1.6, True)
     draw(t, c(SPLIT_R, 120), -1.1, 0, False)
     draw(t, c(SPLIT_C, 110), 1.1, 0, False)
     draw(t, c(RED), 0, 0, True)

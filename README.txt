@@ -57,8 +57,8 @@ HUD SETTINGS
 - Panels: SOLID (default) or GLASS: the health, ammo, ÜberCharge and building cards, the item meters, the kill feed,
   the match status at the top, the death and respawn cards, the item cards, the payload track and the scoreboard
   let the scene show through
-- Crosshair: six of the HUD's own, your own (MINE) or the game's (DEFAULT); SIZE: S, M (default) or L; OUTLINE: DARK
-  (default), GREY or LIGHT. TF2's own crosshair stays until update.bat has added the HUD's
+- Crosshair: six of the HUD's own, your own (MINE) or the game's (DEFAULT); SIZE: S, M (default) or L.
+  TF2's own crosshair stays until update.bat has added the HUD's
 - Target ID background: SEE-THROUGH (default), GLASS (a clear card) or SOLID (a dark card for bright maps)
 - Target ID size: M (default), L or XL: the name, building info, ÜberCharge and health of whom or what you look at
 - Objective size: S, M (default) or L: the payload track, the control point icons and the capture ring
@@ -66,7 +66,7 @@ HUD SETTINGS
 - Death screen: OFF (default) or FLATLINE, Cyberpunk 2077's death screen over the death cam
 - Respawn timer size: S, M (default) or L: the "Respawn in" card at the top while you are dead
 - Quick fixes: one click each for broken sounds, broken HUD colours and invisible players
-The distance, the card size, the health bar, the low HP glitch, the panels, the crosshair, its size and outline, the target ID background and size, the objective size, the kill sound, the death screen and the respawn timer size take effect through update.bat:
+The distance, the card size, the health bar, the low HP glitch, the panels, the crosshair, its size, the target ID background and size, the objective size, the kill sound, the death screen and the respawn timer size take effect through update.bat:
 pick, close TF2, run update.bat.
 
 GOOD TO KNOW

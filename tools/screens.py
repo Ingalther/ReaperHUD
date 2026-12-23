@@ -218,16 +218,11 @@ def hud_settings_popup(motd):
     import extras
     extras.crosshair_section(motd, XH_Y, add, label_block, card_button, _block, RED, GREY, POPUP_W)
     nx = 22 + (len(extras.CROSSHAIRS) + 3) * (extras.XH_CARD + 8) + 6
-    # SIZE and OUTLINE (extras.XH_OUTLINES: the edge round the shape) under the note
+    # SIZE under the note
     add(motd, 'RK_PopupSizeLabel', label_block('RK_PopupSizeLabel', nx, XH_Y + 57, 40, 14, 'SIZE', 'RK_Small', RED))
     for i, value in enumerate(('s', 'm', 'l')):
         popup_button(motd, f'RK_XhSize_{value}', nx + 44 + i * 36, XH_Y + 56, value.upper(),
                      picks.command('xhsize', value), w=34, h=14)
-    add(motd, 'RK_PopupOutlineLabel', label_block('RK_PopupOutlineLabel', nx, XH_Y + 75, 44, 14, 'OUTLINE',
-                                                  'RK_Small', RED))
-    for i, value in enumerate(('dark', 'grey', 'light')):
-        popup_button(motd, f'RK_XhOutline_{value}', nx + 44 + i * 36, XH_Y + 74, value.upper(),
-                     picks.command('xhoutline', value), w=34, h=14)
     # TARGET ID BACKGROUND: the target ID's card see-through (the game's alpha 100), glass or solid (255, and a glass
     # or dark card after update.bat); the alpha applies at once, the card with update.bat. On the right its SIZE
     # (cardsize.apply_tid)
@@ -297,7 +292,7 @@ DISTANCES = (('close', 'CLOSE'), ('wide', 'WIDE'), ('corners', 'CORNERS'), ('cor
 HB_Y = 488
 PL_Y = HB_Y + 152
 XH_Y = PL_Y + 146
-TB_Y = XH_Y + 96
+TB_Y = XH_Y + 82
 OB_Y = TB_Y + 138
 KS_Y = OB_Y + 124
 DS_Y = KS_Y + 86
@@ -367,7 +362,6 @@ def mark_picks(motd):
     import extras
     import blackwall
     selected(motd, f"RK_XhSize_{picks.get('xhsize')}")
-    selected(motd, f"RK_XhOutline_{picks.get('xhoutline')}")
     selected(motd, f"RK_CardSize_{picks.get('cardsize')}")
     selected(motd, f"RK_TidSize_{picks.get('tidsize')}")
     selected(motd, f"RK_RespawnSize_{picks.get('respawnsize')}")
