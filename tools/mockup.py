@@ -297,7 +297,10 @@ class Painter:
                 x = sx + tx * sw - ox * w + (x - px)
                 y = sy + ty * sh - oy * h + (y - py)
                 items[i] = (z, name, blk, x, y, w, h)
-        for z, name, blk, x, y, w, h in sorted(items, key=lambda e: e[0]):
+        # vgui's painting order: by zpos; of two panels with the same positive one the file's LATER is painted first,
+        # under the earlier (VPanel::SetZPos), otherwise later ones on top
+        order = sorted(enumerate(items), key=lambda e: (e[1][0], -e[0] if e[1][0] > 0 else e[0]))
+        for _, (z, name, blk, x, y, w, h) in order:
             g = lambda k, d=None: kv.get(blk, k, d)
             if name in values and callable(values[name]):
                 values[name](self, x, y, w, h)
@@ -315,7 +318,7 @@ class Painter:
                 tex, mod = material(team_image(blk))
                 dc = color(g('drawcolor')) if g('drawcolor') else None
                 self.image(tex, x, y, w, h, modulate=mod, drawcolor=dc)
-            if s:
+            if s and w > 0 and h > 0:      # no room, no text (MINMODE's own labels in the normal layout)
                 self.text(s, x, y, w, h, g('font'), g('fgcolor', g('fgcolor_override', 'RK_Text')),
                           g('textAlignment', 'west'))
 
@@ -396,7 +399,7 @@ def top_status(p):
     fx, fy, fw, fh = box_of(frame)
     p.nine(kv.get(frame, 'border'), fx, fy, fw, fh)
     # in a match. --timer: a mode with a round timer (payload, control points), its box the timer's own picture.
-    # Otherwise casual CTF, which has no round timer: the flag panel draws the box, under the captures (below)
+    # Otherwise casual CTF, which has no round timer: the flag panel's row with the captures (below)
     if '--timer' in sys.argv:
         timer = kv.find(body, 'ObjectiveStatusTimePanel')
         tm = kv.find(timer, 'if_match')
@@ -409,10 +412,6 @@ def top_status(p):
         vw = size(kv.get(val, 'wide'), tw)
         p.text('4:59', tx + coord(kv.get(val, 'xpos'), tw, vw), float(kv.get(val, 'ypos')), vw,
                float(kv.get(val, 'tall')), kv.get(val, 'font'), 'RK_Text', 'center')
-    else:
-        box = kv.find(first_body('resource/ui/hudobjectiveflagpanel.res'), 'RK_FlagBox')
-        bx, by, bw, bh = box_of(box)
-        p.image(material(team_image(box))[0], bx, by, bw, bh)
     st = kv.find(body, 'TeamStatus')
     pp = kv.find(st, 'playerpanels_kv')
     sw, sh = float(kv.get(pp, 'wide')), float(kv.get(pp, 'tall'))
@@ -447,9 +446,9 @@ def top_status(p):
                             fill=color(kv.get(pp, 'color_bar_health_' + key)))
             else:
                 p.image(dead, x, sy, sw, sh)
-    if '--timer' not in sys.argv:  # CTF: the captures in the flag panel's box, the capture limit under it
+    if '--timer' not in sys.argv:  # CTF: the captures and the capture limit in the flag panel's row
         flag = first_body('resource/ui/hudobjectiveflagpanel.res')
-        p.panels([e for e in flag if e[0] in ('BlueScore', 'RedScore', 'PlayingTo')], 0, 0, UW, 480,
+        p.panels([e for e in flag if e[0] in ('RK_FlagRow', 'BlueScore', 'RedScore', 'PlayingTo')], 0, 0, UW, 480,
                  {'BlueScore': '1', 'RedScore': '2', 'PlayingTo': 'PLAYING TO: 3'})
 
 

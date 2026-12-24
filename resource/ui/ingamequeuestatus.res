@@ -14,7 +14,7 @@
 		"proportionaltoparent"		"1"
 		"keyboardinputenabled"		"1"
 		"mouseinputenabled"		"0"
-		"alpha"		"100"
+		"alpha"		"255"
 	}
 	"CTFLogoPanel"
 	{
@@ -42,8 +42,8 @@
 		"tall"		"f0"
 		"visible"		"1"
 		"enabled"		"1"
-		"font"		"AchievementTracker_Name"
-		"fgcolor_override"		"TanLight"
+		"font"		"RK_QueueLine"
+		"fgcolor_override"		"236 232 232 255"
 		"textAlignment"		"east"
 		"labelText"		"%queue_state%"
 		"proportionaltoparent"		"1"

@@ -1,5 +1,5 @@
 # Every file an install of The Reaper HUD could hold before installs and builds listed their own (rk_installed.txt,
-# rk_built.txt): the paths the repository shipped from 1.0 to 1.4.6, from git (tools/build.py owned_files). Do not edit.
+# rk_built.txt): the paths the repository shipped from 1.0 to 1.4.7, from git (tools/build.py owned_files). Do not edit.
 LICENSE.txt
 README.txt
 cfg/rk_crosshair_default.cfg
@@ -433,6 +433,10 @@ materials/vgui/replay/thumbnails/rk/ig_health_glow.vmt
 materials/vgui/replay/thumbnails/rk/ig_health_glow.vtf
 materials/vgui/replay/thumbnails/rk/ig_health_tears.vmt
 materials/vgui/replay/thumbnails/rk/ig_health_tears.vtf
+materials/vgui/replay/thumbnails/rk/ig_overheal_down.vmt
+materials/vgui/replay/thumbnails/rk/ig_overheal_down.vtf
+materials/vgui/replay/thumbnails/rk/ig_overheal_up.vmt
+materials/vgui/replay/thumbnails/rk/ig_overheal_up.vtf
 materials/vgui/replay/thumbnails/rk/ig_photo_bg.vmt
 materials/vgui/replay/thumbnails/rk/ig_photo_bg.vtf
 materials/vgui/replay/thumbnails/rk/ig_photo_fx.vmt
@@ -965,6 +969,8 @@ materials/vgui/replay/thumbnails/rk/panel_blue_opaque.vmt
 materials/vgui/replay/thumbnails/rk/panel_blue_opaque.vtf
 materials/vgui/replay/thumbnails/rk/panel_clear.vmt
 materials/vgui/replay/thumbnails/rk/panel_clear.vtf
+materials/vgui/replay/thumbnails/rk/panel_glass.vmt
+materials/vgui/replay/thumbnails/rk/panel_glass.vtf
 materials/vgui/replay/thumbnails/rk/panel_opaque.vmt
 materials/vgui/replay/thumbnails/rk/panel_opaque.vtf
 materials/vgui/replay/thumbnails/rk/panel_red.vmt
@@ -1112,6 +1118,10 @@ resource/fonts/barlowsemicondensed-semibold.ttf
 resource/fonts/ofl.txt
 resource/fonts/rajdhani-bold.ttf
 resource/fonts/rajdhani-semibold.ttf
+resource/fonts/rk_barlow_bold.ttf
+resource/fonts/rk_barlow_italic.ttf
+resource/fonts/rk_barlow_regular.ttf
+resource/fonts/rk_barlow_semibold.ttf
 resource/fonts/sharetechmono-regular.ttf
 resource/fonts/tektur-semibold.ttf
 resource/game.ico
@@ -1518,6 +1528,7 @@ resource/ui/quests/questitemtrackerpanel_base.res
 resource/ui/quests/questitemtrackerpanel_ingame_base.res
 resource/ui/quests/questobjectivepanel_ingame_base.res
 resource/ui/quickplaydialog.res
+resource/ui/revivedialog.res
 resource/ui/saxxyawards_submitform.res
 resource/ui/scoreboard.res
 resource/ui/selectmosthelpfulfrienddialog.res

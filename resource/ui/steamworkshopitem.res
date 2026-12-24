@@ -59,7 +59,7 @@
 		"brighttext"		"0"
 		"wrap"		"0"
 		"font"		"HudFontSmallest"
-		"fgcolor_override"		"73 70 73 255"
+		"fgcolor_override"		"236 232 232 255"
 		"mouseinputenabled"		"0"
 	}
 }

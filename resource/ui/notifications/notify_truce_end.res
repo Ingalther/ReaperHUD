@@ -4,7 +4,7 @@
 {
 	"Notification_Background"
 	{
-		"image"		"../hud/notification_purple"
+		"image"		"replay/thumbnails/rk/notif_ink"
 	}
 	"Notification_Icon"
 	{

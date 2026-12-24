@@ -20,6 +20,9 @@ GAUGE_X = -130                  # the health gauge, on the health plate's inner 
 NUM_T = 32                      # the numbers' label height
 METER_Y = MM_Y + PLATE[1] + 4   # the first item meter row, under the ammo plate (more rows go down from it)
 STREAK_Y = MM_Y + PLATE[1] + 4  # the kill streak row under the health plate
+STREAK_IN = 4                   # its words from the strip's edge
+HEAD = 14                       # the plate's band with MAX and HP
+LIGHT = '196 191 196 255'       # the small texts' grey: the plates fade out, so the scene lights up behind them
 
 FONTS = {}
 
@@ -28,7 +31,7 @@ def fonts(font_block):
     FONTS.update({
         'RK_MMNum': font_block('Rajdhani', 30, 700),
         'RK_MMSplit': font_block('Rajdhani', 30, 700, additive=1),
-        'RK_MMRes': font_block('Rajdhani SemiBold', 11, 600),
+        'RK_MMRes': font_block('Rajdhani SemiBold', 11, 600, outline=1),
     })
     return FONTS
 
@@ -93,9 +96,12 @@ def plate(side, label, jp):
     p = G.Px(*PLATE)
     w, h = p.W, p.H
     ramp = np.linspace(0, 1, int(p.t.im.width)) if side == 'l' else np.linspace(1, 0, int(p.t.im.width))
-    a = (np.clip(ramp, 0, 1) ** 1.3 * 190).astype(np.uint8)
+    a = np.tile(np.clip(ramp, 0, 1) ** 1.3 * 190, (p.t.im.height, 1))
+    # the head's band dark to the outer end: MAX 200 stands there, over a bright scene it was lost
+    band = round(p.t.im.height * HEAD / PLATE[1])
+    a[:band] = np.maximum(a[:band], 150)
     shade = Image.new('RGBA', p.t.im.size, (7, 7, 9, 0))
-    shade.putalpha(Image.fromarray(np.tile(a, (p.t.im.height, 1))))
+    shade.putalpha(Image.fromarray(a.astype(np.uint8)))
     p.t.im.alpha_composite(shade)
     if side == 'l':
         p.text(w - 14, 10, label, ('mono', 12), G.c(G.RED), 'rm')
@@ -111,7 +117,19 @@ def plate(side, label, jp):
     return p.result()
 
 
+def streak():
+    """The streak row on a strip of the same ink, fading out past its number: here it stands straight over the scene."""
+    import ingame as G
+    p = G.Px(G.STREAK[2], G.STREAK[3])
+    a = np.clip((np.linspace(G.STREAK[2], 0, p.t.im.width) - 34) / 22, 0, 1) * 170      # gone 70 units in
+    shade = Image.new('RGBA', p.t.im.size, (7, 7, 9, 0))
+    shade.putalpha(Image.fromarray(np.tile(a.astype(np.uint8), (p.t.im.height, 1))))
+    p.t.im.alpha_composite(shade)
+    return G.tex_streak(p, STREAK_IN, G.LIGHT_GREY)
+
+
 def art(out):
+    out.thumb('mm_streak', streak(), team=True)
     out.thumb('mm_plate_h', plate('l', 'HP', '完全性'), team=True)
     out.thumb('mm_plate_a', plate('r', 'RDS', '弾薬'), team=True)
 
@@ -142,7 +160,8 @@ def _children(body):
 
 
 # ------------------------------------------------------------------ files
-HEALTH_HIDE = ('PlayerStatusHealthBonusImage', 'RK_HealthFlash', 'RK_HealthTears', 'RK_HealthDanger', 'RK_HealthGlow',
+HEALTH_HIDE = ('PlayerStatusHealthBonusImage', 'RK_OverLine', 'RK_OverFrame', 'RK_HealthFlash', 'RK_HealthTears',
+               'RK_HealthDanger', 'RK_HealthGlow',
                'RK_HealthGhost', 'RK_HealthHot', 'RK_DigitsAdd', 'RK_DigitsMul', 'RK_MaxSlash', 'RK_HealthKickR',
                'RK_HealthKickC', 'RK_BWGateCard')
 STATUS_ICONS = ('PlayerStatusBleedImage', 'PlayerStatusHookBleedImage', 'PlayerStatusMilkImage', 'PlayerStatusGasImage',
@@ -156,6 +175,8 @@ def health(root):
         blk = kv.find(body, name)
         if blk is not None:
             hide(blk)
+    # the game grows the overheal's image whatever its size (ingame.OVER_WIDE): not here, or it stood in the scene
+    mm(kv.find(body, 'HudPlayerHealth'), HealthBonusPosAdj=0)
     # the number, right-aligned to the plate's inner end; its cyan copy a unit to the right
     nx = PLATE[0] - 6 - 70    # from the health plate's left edge
     for name, dx, font in (('PlayerStatusHealthValue', 0, 'RK_MMNum'), ('RK_HealthSplit', 1, 'RK_MMSplit')):
@@ -167,12 +188,13 @@ def health(root):
     # the plain key, the same trap as the sticky count's %activepipes%)
     blk = kv.find(body, 'PlayerStatusMaxHealthValue')
     if blk is not None:
-        mm(blk, xpos=hx(26), ypos=MM_Y + 3, wide=40, tall=10, font='RK_StripLabel', textAlignment='west')
-    only_mm(body, 'RK_MMMax', G.lbl('RK_MMMax', 0, 0, 0, 0, 'MAX', 'RK_StripLabel', '138 132 138 255'),
-            (hx(4), MM_Y + 3, 22, 10))
+        mm(blk, xpos=hx(26), ypos=MM_Y + 2, wide=40, tall=10, font='RK_StripLabel', textAlignment='west',
+           fgcolor=LIGHT)
+    only_mm(body, 'RK_MMMax', G.lbl('RK_MMMax', 0, 0, 0, 0, 'MAX', 'RK_StripLabel', LIGHT),
+            (hx(4), MM_Y + 2, 22, 10))
     # no gauge column (the user's call): the number alone
     for name in ('PlayerStatusHealthImage', 'PlayerStatusHealthImageBG', 'RK_HealthMul', 'RK_GaugeSide_l',
-                 'RK_GaugeSide_r'):
+                 'RK_GaugeSide_r', 'RK_GaugeSide_t'):
         blk = kv.find(body, name)
         if blk is not None:
             hide(blk)
@@ -212,12 +234,12 @@ def ammo(root):
             mm(blk, xpos=x, ypos=7, wide=w, tall=NUM_T, font=font, textAlignment=align)
     blk = kv.find(body, 'AmmoInReserve')
     if blk is not None:
-        mm(blk, xpos=58, ypos=22, wide=70, tall=12, font='RK_MMRes', textAlignment='west')
+        mm(blk, xpos=58, ypos=22, wide=70, tall=12, font='RK_MMRes', textAlignment='west', fgcolor=LIGHT)
     # "/": the reserve's shadow carries the slash picture as its border and hides with the reserve; here at a fixed
     # small size (not sized to its text) right before the reserve. (labelText in a _minmode key would show raw)
     blk = kv.find(body, 'AmmoInReserveShadow')
     if blk is not None:
-        mm(blk, xpos=52, ypos=23, wide=5, tall=10, font='RK_MMRes', auto_wide_tocontents=0)
+        mm(blk, xpos=52, ypos=23, wide=5, tall=10, font='RK_MMRes', auto_wide_tocontents=0, border='RK_SlashMM')
     only_mm(body, 'RK_MMPlateA', G.timg('RK_MMPlateA', 0, 0, 0, 0, 'mm_plate_a', z=1), (0, 0, PLATE[0], PLATE[1]))
 
 
@@ -225,7 +247,11 @@ def killstreak(root):
     body = next(e[1] for e in root if isinstance(e[1], list))
     blk = kv.find(body, 'HudItemEffectMeter')
     if blk is not None:  # the 撃破 STREAK row under the health plate
-        mm(blk, xpos=hx(4), ypos=STREAK_Y)
+        mm(blk, xpos=hx(0), ypos=STREAK_Y)
+    import ingame as G
+    mm(kv.find(body, 'ItemEffectMeterBG'), **G.team_keys('mm_streak'))
+    count = kv.find(body, 'ItemEffectMeterCount')
+    mm(count, xpos=int(kv.get(count, 'xpos')) + STREAK_IN)
 
 
 def layout(root):

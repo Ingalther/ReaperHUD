@@ -67,11 +67,11 @@
 	{
 		"ControlName"		"CAvatarImagePanel"
 		"fieldName"		"BlueLeaderAvatar"
-		"xpos"		"16"
-		"ypos"		"16"
+		"xpos"		"123"
+		"ypos"		"18"
 		"zpos"		"5"
-		"wide"		"45"
-		"tall"		"45"
+		"wide"		"40"
+		"tall"		"40"
 		"visible"		"0"
 		"enabled"		"1"
 		"image"		""
@@ -82,11 +82,11 @@
 	{
 		"ControlName"		"EditablePanel"
 		"fieldName"		"BlueLeaderAvatarBG"
-		"xpos"		"14"
-		"ypos"		"14"
+		"xpos"		"122"
+		"ypos"		"17"
 		"zpos"		"4"
-		"wide"		"49"
-		"tall"		"49"
+		"wide"		"42"
+		"tall"		"42"
 		"visible"		"0"
 		"PaintBackgroundType"		"2"
 		"bgcolor_override"		"100 97 100 255"
@@ -133,11 +133,11 @@
 	{
 		"ControlName"		"CAvatarImagePanel"
 		"fieldName"		"RedLeaderAvatar"
-		"xpos"		"580"
-		"ypos"		"16"
+		"xpos"		"479"
+		"ypos"		"18"
 		"zpos"		"5"
-		"wide"		"45"
-		"tall"		"45"
+		"wide"		"40"
+		"tall"		"40"
 		"visible"		"0"
 		"enabled"		"1"
 		"image"		""
@@ -148,11 +148,11 @@
 	{
 		"ControlName"		"EditablePanel"
 		"fieldName"		"RedLeaderAvatarBG"
-		"xpos"		"578"
-		"ypos"		"14"
+		"xpos"		"478"
+		"ypos"		"17"
 		"zpos"		"4"
-		"wide"		"49"
-		"tall"		"49"
+		"wide"		"42"
+		"tall"		"42"
 		"visible"		"0"
 		"PaintBackgroundType"		"2"
 		"bgcolor_override"		"100 97 100 255"
@@ -162,19 +162,20 @@
 		"ControlName"		"EditablePanel"
 		"fieldName"		"MainBG"
 		"xpos"		"0"
-		"ypos"		"38"
+		"ypos"		"71"
 		"zpos"		"-1"
 		"wide"		"640"
-		"tall"		"410"
+		"tall"		"377"
 		"autoResize"		"0"
 		"pinCorner"		"0"
 		"visible"		"1"
 		"enabled"		"1"
-		"border"		"RK_ScoreMain"
+		"border"		"RK_ScorePage"
 		"if_mvm"
 		{
 			"ypos"		"0"
 			"tall"		"448"
+			"border"		"RK_ScoreMain"
 		}
 	}
 	"BlueTeamLabel"
@@ -374,22 +375,24 @@
 		{
 			"ypos"		"0"
 			"visible"		"1"
+			"xpos"		"14"
+			"wide"		"170"
 		}
 	}
 	"TimerBG"
 	{
 		"ControlName"		"EditablePanel"
 		"fieldName"		"TimerBG"
-		"xpos"		"280"
-		"ypos"		"4"
+		"xpos"		"284"
+		"ypos"		"-2"
 		"zpos"		"-1"
-		"wide"		"80"
-		"tall"		"48"
+		"wide"		"72"
+		"tall"		"73"
 		"autoResize"		"0"
 		"pinCorner"		"0"
 		"visible"		"1"
 		"enabled"		"1"
-		"border"		"RK_TornTag"
+		"border"		"RK_ScoreTime"
 		"if_mvm"
 		{
 			"visible"		"0"
@@ -421,10 +424,10 @@
 		"font"		"ScoreboardVerySmall"
 		"labelText"		"#Scoreboard_TimeLeftLabel"
 		"textAlignment"		"center"
-		"xpos"		"280"
-		"ypos"		"10"
+		"xpos"		"284"
+		"ypos"		"13"
 		"zpos"		"2"
-		"wide"		"80"
+		"wide"		"72"
 		"tall"		"10"
 		"autoResize"		"0"
 		"pinCorner"		"0"
@@ -443,11 +446,11 @@
 		"font"		"ScoreboardMediumSmall"
 		"labelText"		"%servertime%"
 		"textAlignment"		"center"
-		"xpos"		"280"
-		"ypos"		"22"
+		"xpos"		"286"
+		"ypos"		"26"
 		"zpos"		"2"
-		"wide"		"80"
-		"tall"		"24"
+		"wide"		"68"
+		"tall"		"30"
 		"autoResize"		"0"
 		"pinCorner"		"0"
 		"visible"		"1"
@@ -478,6 +481,8 @@
 		{
 			"ypos"		"0"
 			"visible"		"1"
+			"xpos"		"446"
+			"wide"		"180"
 		}
 	}
 	"BluePlayerList"
@@ -485,10 +490,10 @@
 		"ControlName"		"SectionedListPanel"
 		"fieldName"		"BluePlayerList"
 		"xpos"		"5"
-		"ypos"		"67"
+		"ypos"		"70"
 		"zpos"		"20"
 		"wide"		"310"
-		"tall"		"280"
+		"tall"		"277"
 		"pinCorner"		"0"
 		"visible"		"1"
 		"enabled"		"1"
@@ -507,10 +512,10 @@
 		"ControlName"		"SectionedListPanel"
 		"fieldName"		"RedPlayerList"
 		"xpos"		"325"
-		"ypos"		"67"
+		"ypos"		"70"
 		"zpos"		"20"
 		"wide"		"310"
-		"tall"		"280"
+		"tall"		"277"
 		"pinCorner"		"0"
 		"visible"		"1"
 		"enabled"		"1"
@@ -564,7 +569,7 @@
 		"enabled"		"1"
 		"if_mvm"
 		{
-			"ypos"		"428"
+			"ypos"		"430"
 		}
 	}
 	"SpectatorsInQueue"
@@ -593,20 +598,20 @@
 		"ControlName"		"ImagePanel"
 		"fieldName"		"ShadedBar"
 		"xpos"		"4"
-		"ypos"		"364"
+		"ypos"		"372"
 		"zpos"		"-2"
-		"wide"		"633"
-		"tall"		"72"
+		"wide"		"0"
+		"tall"		"0"
 		"autoResize"		"0"
 		"pinCorner"		"0"
-		"visible"		"1"
+		"visible"		"0"
 		"enabled"		"1"
 		"tabPosition"		"0"
 		"fillcolor"		"0 0 0 153"
 		"PaintBackgroundType"		"0"
 		"if_mvm"
 		{
-			"visible"		"1"
+			"visible"		"0"
 		}
 	}
 	"ClassImage"
@@ -625,6 +630,10 @@
 		"if_mvm"
 		{
 			"visible"		"1"
+			"xpos"		"6"
+			"ypos"		"352"
+			"wide"		"92"
+			"tall"		"92"
 		}
 	}
 	"classmodelpanel"
@@ -799,6 +808,7 @@
 		{
 			"visible"		"1"
 			"wide"		"175"
+			"ypos"		"366"
 		}
 	}
 	"ServerLabelNew"
@@ -863,6 +873,8 @@
 		"if_mvm"
 		{
 			"visible"		"1"
+			"ypos"		"387"
+			"wide"		"485"
 		}
 	}
 	"PlayerScoreLabel"
@@ -891,7 +903,7 @@
 		"ControlName"		"EditablePanel"
 		"fieldName"		"LocalPlayerDuelStatsPanel"
 		"xpos"		"0"
-		"ypos"		"387"
+		"ypos"		"391"
 		"zpos"		"3"
 		"wide"		"600"
 		"tall"		"53"
@@ -911,7 +923,7 @@
 			"labelText"		"#TF_ScoreBoard_Dueling"
 			"textAlignment"		"center"
 			"xpos"		"250"
-			"ypos"		"2	"
+			"ypos"		"0"
 			"zpos"		"3"
 			"wide"		"100"
 			"tall"		"20"
@@ -925,7 +937,7 @@
 			"ControlName"		"ImagePanel"
 			"fieldName"		"DuelingIcon"
 			"xpos"		"284"
-			"ypos"		"15"
+			"ypos"		"17"
 			"zpos"		"2"
 			"wide"		"32"
 			"tall"		"32"
@@ -1094,7 +1106,7 @@
 		"ControlName"		"EditablePanel"
 		"fieldName"		"LocalPlayerStatsPanel"
 		"xpos"		"0"
-		"ypos"		"387"
+		"ypos"		"391"
 		"zpos"		"3"
 		"wide"		"600"
 		"tall"		"448"
@@ -1105,6 +1117,7 @@
 		"if_mvm"
 		{
 			"visible"		"1"
+			"ypos"		"387"
 		}
 		"KillsLabel"
 		{
@@ -1827,22 +1840,27 @@
 		"if_mvm"
 		{
 			"visible"		"1"
+			"xpos"		"20"
 		}
 	}
 	"RK_BlueHead"
 	{
 		"ControlName"		"ImagePanel"
 		"fieldName"		"RK_BlueHead"
-		"xpos"		"-8"
+		"xpos"		"0"
 		"ypos"		"-2"
 		"zpos"		"0"
-		"wide"		"292"
+		"wide"		"284"
 		"tall"		"73"
 		"visible"		"1"
 		"enabled"		"1"
 		"scaleImage"		"1"
 		"image"		"replay/thumbnails/rk/score_blue"
 		"mouseinputenabled"		"0"
+		"if_mvm"
+		{
+			"visible"		"0"
+		}
 	}
 	"RK_RedHead"
 	{
@@ -1851,12 +1869,16 @@
 		"xpos"		"356"
 		"ypos"		"-2"
 		"zpos"		"0"
-		"wide"		"292"
+		"wide"		"284"
 		"tall"		"73"
 		"visible"		"1"
 		"enabled"		"1"
 		"scaleImage"		"1"
 		"image"		"replay/thumbnails/rk/score_red"
 		"mouseinputenabled"		"0"
+		"if_mvm"
+		{
+			"visible"		"0"
+		}
 	}
 }

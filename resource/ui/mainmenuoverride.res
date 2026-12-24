@@ -2725,7 +2725,7 @@
 				"tall"		"12"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"PILLAR: a wider bar with a scale, overheal rising over it."
+				"labelText"		"PILLAR: a wider bar with a scale; overheal fills it in white."
 				"textAlignment"		"west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -2957,8 +2957,8 @@
 				"tall"		"60"
 				"visible"		"1"
 				"enabled"		"1"
-				"labelText"		"GLASS: the cards, item meters, Uber, kill feed, match status, death and respawn cards, payload track and scoreboard let the scene show through. Pick one, close TF2 and run update.bat." [!$LINUX]
-				"labelText"		"GLASS: the cards, item meters, Uber, kill feed, match status, death and respawn cards, payload track and scoreboard let the scene show through. Pick one, close TF2 and run update.sh." [$LINUX]
+				"labelText"		"GLASS: everything the HUD shows while you play lets the scene show through: cards, meters, kill feed, notices, menus and the scoreboard. Pick one, close TF2 and run update.bat." [!$LINUX]
+				"labelText"		"GLASS: everything the HUD shows while you play lets the scene show through: cards, meters, kill feed, notices, menus and the scoreboard. Pick one, close TF2 and run update.sh." [$LINUX]
 				"textAlignment"		"north-west"
 				"font"		"RK_Small"
 				"fgcolor"		"128 124 130 255"
@@ -6013,11 +6013,11 @@
 	{
 		"ControlName"		"CExImageButton"
 		"fieldName"		"ShowPromoCodesButton"
-		"xpos"		"c30"
-		"ypos"		"385"
+		"xpos"		"r238"
+		"ypos"		"403"
 		"zpos"		"5"
-		"wide"		"250"
-		"tall"		"26"
+		"wide"		"213"
+		"tall"		"16"
 		"autoResize"		"0"
 		"pinCorner"		"0"
 		"visible"		"1"

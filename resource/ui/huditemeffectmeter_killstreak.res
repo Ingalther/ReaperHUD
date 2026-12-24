@@ -13,7 +13,7 @@
 		"MeterFG"		"White"
 		"MeterBG"		"Gray"
 		"zpos"		"3"
-		"xpos_minmode"		"c-266"
+		"xpos_minmode"		"c-270"
 		"ypos_minmode"		"366"
 	}
 	"ItemEffectMeterBG"
@@ -32,6 +32,10 @@
 		"teambg_2"		"replay/thumbnails/rk/ig_streak"
 		"teambg_3"		"replay/thumbnails/rk/b/ig_streak"
 		"teambg_1"		"replay/thumbnails/rk/ig_streak"
+		"image_minmode"		"replay/thumbnails/rk/mm_streak"
+		"teambg_1_minmode"		"replay/thumbnails/rk/mm_streak"
+		"teambg_2_minmode"		"replay/thumbnails/rk/mm_streak"
+		"teambg_3_minmode"		"replay/thumbnails/rk/b/mm_streak"
 	}
 	"ItemEffectMeterLabel"
 	{
@@ -91,5 +95,6 @@
 		"font"		"RK_StreakNum"
 		"fgcolor"		"RK_Text"
 		"textinsetx"		"0"
+		"xpos_minmode"		"35"
 	}
 }

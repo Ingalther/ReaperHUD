@@ -195,14 +195,31 @@ def apply(out, write):
         blk = kv.find(L, n)
         if blk is not None:
             shift(blk, strip_dx, a_top_d)
-    if picks.get('spread') == 'cornersplus':
-        blk = kv.find(L, 'DisguiseStatus')
+    dis = kv.find(L, 'DisguiseStatus')
+    if dis is not None and not str(kv.get(dis, 'ypos')).startswith('r'):      # over the card (ingame.patch_hudlayout)
+        shift(dis, 0, h_top_d)
+    # by the card's inner end: the microphone, and in CORNERS+ MvM's credits and the Halloween spell; over it: the
+    # health a hit gives you
+    low = picks.get('spread') == 'cornersplus'
+    aside = max(0, h_right_d) * low
+    mic = 2 if s < 1 else h_top_d * low      # LARGE in CORNERS+: under the status icons, over a LARGE payload track
+    for n, dx, dy in (('HudVoiceSelfStatus', h_right_d, mic), ('CHealthAccountPanel', 0, h_top_d),
+                      ('CurrencyStatusPanel', aside, 0), ('HudSpellMenu', 0, h_top_d * low)):
+        blk = kv.find(L, n)
         if blk is not None:
-            shift(blk, 0, h_top_d)
-    blk = kv.find(L, 'HudVoiceSelfStatus')
-    if blk is not None:
-        shift(blk, h_right_d, 0)
+            shift(blk, dx, dy)
+    blk = kv.find(L, 'HudVoiceStatus')      # its foot over the highest strip
+    if blk is not None and a_top_d < 0:
+        kv.set(blk, 'tall', round(num(kv.get(blk, 'tall')) + a_top_d))
     save(lay_rel, lay)
+    if s > 1 and picks.get('spread') == 'close':      # LARGE: the two cards closer: the notices' line smaller between them
+        rel = 'resource/ui/notifications/'
+        for fn in sorted(os.listdir(os.path.join(out, rel))):
+            root = load(rel + fn)
+            blk = kv.find(body(root), 'Notification_Label')
+            if blk is not None and str(kv.get(blk, 'font', '')).startswith('RK_NoticeL'):
+                set_plain(blk, 'font', 'RK_NoticeLineL' if kv.get(blk, 'font') == 'RK_NoticeLine' else 'RK_NoticeLongL')
+                save(rel + fn, root)
     amr = 'resource/ui/hudammoweapons.res'
     root = load(amr)
     for _, blk, _ in body(root):
@@ -276,24 +293,25 @@ def apply_tid(out, write):
                 if name in ('SpectatorGUIHealth', 'HealthIcon') and num(kv.get(blk, 'HealthBonusPosAdj', 'x')):
                     set_plain(blk, 'HealthBonusPosAdj', round(num(kv.get(blk, 'HealthBonusPosAdj')) * s))
         save(rel, root)
-    # a Spy's disguise card has the same tag, in a box 32 units wide with the names right of it: the box grows with the
-    # tag, and the names make room
+    # a Spy's disguise card has the same tag, the names right of it: the box grows with the tag about its middle, and
+    # the names make room
     rel = 'resource/ui/disguisestatuspanel.res'
     if os.path.isfile(os.path.join(out, rel)):
         root = load(rel)
         b = body(root)
         tag = kv.find(b, 'SpectatorGUIHealth')
         if tag is not None:
-            wide = num(kv.get(tag, 'wide', '0')) or 0
-            need = round(ingame.TAG[0] * s)
-            set_plain(tag, 'wide', max(round(wide), need))
-            set_plain(tag, 'tall', max(round(num(kv.get(tag, 'tall', '0')) or 0), round(ingame.TAG[1] * s)))
+            more = [round(v * s) - v for v in ingame.TAG]
+            set_plain(tag, 'wide', ingame.TAG[0] + more[0])
+            set_plain(tag, 'tall', ingame.TAG[1] + more[1])
+            set_plain(tag, 'ypos', round(num(kv.get(tag, 'ypos', '0')) or 0) - more[1] // 2)
             if num(kv.get(tag, 'HealthBonusPosAdj', 'x')):
                 set_plain(tag, 'HealthBonusPosAdj', round(num(kv.get(tag, 'HealthBonusPosAdj')) * s))
             for n in ('DisguiseNameLabel', 'WeaponNameLabel'):
                 blk = kv.find(b, n)
-                if blk is not None and num(kv.get(blk, 'xpos', 'x')) is not None:
-                    set_plain(blk, 'xpos', round(num(kv.get(blk, 'xpos'))) + need - ingame.TAG[0])
+                if blk is not None and None not in (num(kv.get(blk, k, 'x')) for k in ('xpos', 'wide')):
+                    set_plain(blk, 'xpos', round(num(kv.get(blk, 'xpos'))) + more[0])
+                    set_plain(blk, 'wide', round(num(kv.get(blk, 'wide'))) - more[0])
             save(rel, root)
     # a coach's view of the student's health is the tag too (its box, HealthPositioning, has room): its overheal
     rel = 'resource/ui/spectatorcoach.res'
@@ -319,22 +337,90 @@ def apply_tid(out, write):
             set_plain(blk, 'tall', str(round(h * s)))
         if n == 'CSecondaryTargetID' and main is not None:
             set_plain(blk, 'ypos', str(round(num(kv.get(main, 'ypos', '0')) + num(kv.get(main, 'tall', '0')) + 3)))
+            # the notices start at the patient's foot (ingame.patch_hudlayout): down with it, they lay on the name
+            note = kv.find(L, 'NotificationPanel')
+            if note is not None:
+                set_plain(note, 'ypos', str(round(num(kv.get(blk, 'ypos')) + num(kv.get(blk, 'tall', '0')))))
+            # MINMODE: the Über card starts higher: both up over it
+            over = num(kv.get(blk, 'ypos')) + num(kv.get(blk, 'tall', '0')) - (ingame.CENTER[1] - ingame.UBER_CARD[1] // 2)
+            if over >= 0:
+                for q in (main, blk):
+                    set_plain(q, 'ypos_minmode', str(round(num(kv.get(q, 'ypos')) - over - 1)))
     save(lay_rel, lay)
     copy_fonts(out, write, fonts, s, '_T')
     print(f'  target ID size: x{s} ({len(fonts)} fonts resized)')
 
 
 OBJ_SIZES = {'s': 0.8, 'm': 1.0, 'l': 1.2}
+TWO_CARTS = 'resource/ui/objectivestatusmultipleescort.res'
 OBJ_KEYS = re.compile(r'^(xpos|ypos|wide|tall|progress_xpos|progress_wide)(_minmode|_lodef|_hidef)?$', re.I)
 
 
-def _obj_scale(blk, s, fonts, top=False):
+# ---- the objective under the centre cards (the Medic's Über, the Demoman's stickies and charge bar): what the game
+# shows of the point or the cart you are at has the room between those cards' foot and the screen's
+CARD_TOP = ingame.CENTRE_LINE - ingame.UBER_CARD[1] // 2
+CARD_FOOT = CARD_TOP + ingame.UBER_CARD[1]
+CP_ROOM = 480 - ingame.CP_GAP - 33 - CARD_FOOT - 1      # over the points' icons (33 tall): the ring, or the note
+NOTE_FOOT = CARD_TOP - 2                                # the cart's note: over those cards
+NOTE_TOP_MM = ingame.CENTER[1] + ingame.STRIP[3] + 2 + ingame.CHARGE_H + 5      # MINMODE: under them, and the plates
+TWO_DOWN, TWO_LIFT = 12, 30                             # payload race (build.two_carts)
+TWO_TOPS = (304, 320)                                   # the stock's two tracks: their panels' top edges
+
+
+def cp_ring(body, room, note):
+    """The capture ring's panel, `room` units tall (the game stands it on the point's icon), the ring filling it, the
+    note (its box) across the ring. The middle is half a unit right of the panel's, as in the stock."""
+    own = body[0][1]
+    mid = num(kv.get(own, 'wide')) / 2 + 0.5
+    odd = lambda v: 2 * round((v - 1) / 2) + 1
+    rim = odd(room - 1)
+    pie = odd(rim * 0.8)
+    nw, nh = note[0], min(note[1], room)
+    y = max(0, (rim - nh) // 2)
+    kv.set(own, 'tall', room)
+    for name, x, top, w, h in (('RK_CpRim', mid - rim / 2, 0, rim, rim),
+                               ('ProgressBar', mid - pie / 2, (rim - pie) // 2, pie, pie),
+                               ('Blocked', mid - nw / 2, y, nw, nh), ('ProgressText', mid - nw / 2 + 1, y - 2, nw - 2, nh + 4)):
+        kv.setmany(kv.find(body, name), xpos=round(x), ypos=top, wide=w, tall=h)
+
+
+def hang_notes(body, tops=TWO_TOPS):
+    """Payload: the reason the cart does not move, over the centre cards whatever the track's size (in MINMODE, where
+    they stand higher, under them), and the arrow by the cart's badge. tops: the two tracks' panels in a race."""
+    item = kv.find(body, 'EscortItemPanel')
+    drop, badge = kv.find(item, 'EscortTeardrop'), kv.find(item, 'EscortItemImage')
+    get = lambda blk, key: int(num(kv.get(blk, key)))
+    sign, arrow = kv.find(drop, 'Blocked'), kv.find(drop, 'Capping')
+    top = 480 - int(str(kv.get(body[0][1], 'ypos')).lstrip('rR')) + get(item, 'ypos')
+    note = {'ypos': NOTE_FOOT - get(sign, 'tall') - top, 'ypos_minmode': NOTE_TOP_MM - top}
+    by = get(badge, 'ypos') + round(get(badge, 'tall') * 0.3) - get(arrow, 'tall') // 2      # the badge's head
+    kv.set(arrow, 'xpos', get(badge, 'xpos') + get(badge, 'wide') - 1)
+    for key, y in note.items():
+        kv.set(drop, key, y)
+        kv.set(arrow, key, by - y)
+    kv.set(drop, 'tall', by - note['ypos'] + get(arrow, 'tall'))
+    two = 'if_multiple_trains'
+    tall = get(kv.find(sign, two), 'tall')
+    kv.set(kv.find(drop, two), 'tall', tall)
+    kv.set(kv.find(arrow, two), 'ypos', 0)
+    for part, y0 in zip(('_top', '_bottom'), tops):
+        y0 += get(kv.find(item, two), 'ypos')
+        if kv.find(drop, two + part) is None:
+            drop.append([two + part, [], None])
+        kv.setmany(kv.find(drop, two + part), ypos=NOTE_FOOT - tall - y0, ypos_minmode=NOTE_TOP_MM - y0)
+
+
+def _obj_scale(blk, s, fonts, top=False, two=None, sx=None):
     """Every size and place in a panel times s, in its conditions (if_...) and children too; its fonts to their
-    copies. top: the file's own panel, placed on the screen: its centre ('c-') and bottom ('r') stay where they are."""
+    copies. top: the file's own panel, placed on the screen: its centre ('c-') and bottom ('r') stay where they are.
+    two: the scale in a payload race's conditions, their places along the track (sx) as the rest."""
     for e in blk:
         key, val = e[0], e[1]
         if isinstance(val, list):
-            _obj_scale(val, s, fonts, top and key.lower().startswith('if_'))
+            if two and key.lower().startswith('if_multiple_trains'):
+                _obj_scale(val, two, fonts, sx=s)
+            else:
+                _obj_scale(val, s, fonts, top and key.lower().startswith('if_'), two)
             continue
         if not OBJ_KEYS.match(key):
             if key.lower() in ('font', 'font_minmode'):
@@ -348,7 +434,8 @@ def _obj_scale(blk, s, fonts, top=False):
         base = key.lower().split('_')[0]
         if p and top and base == 'xpos' and p.lower() == 'c':
             continue       # set from the width below
-        e[1] = f'{p}{round(n * s)}' if p else str(round(n * s))
+        n = round(n * (sx if sx and base == 'xpos' else s))
+        e[1] = f'{p}{n}' if p else str(n)
     if top:            # centred: c minus half the new width
         w = num(kv.get(blk, 'wide', 'x'))
         x = str(kv.get(blk, 'xpos', ''))
@@ -359,28 +446,88 @@ def _obj_scale(blk, s, fonts, top=False):
 def apply_obj(out, write):
     """HUD Settings' OBJECTIVE SIZE: the payload track and the control points (their icons, the capture ring by them)
     smaller or larger. The track keeps its centre and its bottom edge; the game lines the points up at the bottom
-    centre itself, from the icons' size and the gaps between them (hudlayout's HudControlPointIcons)."""
+    centre itself, from the icons' size and the gaps between them (hudlayout's HudControlPointIcons).
+    LARGE: under the centre cards there is room for a track and points a fifth larger, but not for the cart's badge,
+    the race's two tracks and the capture ring: the first two grow by a tenth, the ring keeps to the room left."""
     s = OBJ_SIZES.get(picks.get('objsize'), 1.0)
     if s == 1.0:
         return
+    big = s > 1
+    s_in = 1.1 if big else s
     fonts = set()
-    for rel in ('resource/ui/objectivestatusescort.res', 'resource/ui/controlpointicon.res',
-                'resource/ui/controlpointprogressbar.res'):
-        path = os.path.join(out, rel)
-        if not os.path.isfile(path):
-            continue
-        root = kv.parse(open(path, encoding='utf-8').read())
-        for i, (_, blk, _) in enumerate(body(root)):
+    load = lambda rel: kv.parse(open(os.path.join(out, rel), encoding='utf-8').read())
+    save = lambda rel, root: write(os.path.join(out, rel), kv.dump(root) + '\n')
+    have = lambda rel: os.path.isfile(os.path.join(out, rel))
+
+    tops = TWO_TOPS
+    if have(TWO_CARTS):      # the first panel is the screen itself, the two tracks on it are placed by this file
+        root = load(TWO_CARTS)
+        # the lowest thing, the lower badge, stays; LARGE: it goes down to the screen's foot
+        foot = lambda y0, k: y0 + (48 + TWO_DOWN + 71 + 24) * k
+        low = 478 if big else foot(TWO_TOPS[1], 1)
+        b = round(low - foot(0, s_in))
+        tops = (b - round((TWO_TOPS[1] - TWO_TOPS[0]) * s_in), b)
+        for _, blk, _ in body(root)[1:]:
             if isinstance(blk, list):
-                _obj_scale(blk, s, fonts, top=(i == 0 and rel.endswith('escort.res')))
-        write(path, kv.dump(root) + '\n')
+                _obj_scale(blk, s, fonts, top=True)
+                kv.set(blk, 'ypos', 'r%d' % (480 - tops[1]))
+                kv.set(blk, 'tall', round(200 * s_in))
+                for cond, sub, _ in blk:
+                    if isinstance(sub, list) and cond.lower().endswith('_is_top'):
+                        kv.set(sub, 'ypos', 'r%d' % (480 - tops[0]))
+        save(TWO_CARTS, root)
+
+    rel = 'resource/ui/objectivestatusescort.res'
+    if have(rel):
+        root = load(rel)
+        b = body(root)
+        own, item = b[0][1], kv.find(b, 'EscortItemPanel')
+        for _, blk, _ in b:
+            if isinstance(blk, list):
+                _obj_scale(blk, s_in if blk is item else s, fonts, top=blk is own, two=None if blk is item else s_in)
+        if big:      # the strip 10 units lower, the badge's tip on the track again
+            tip = 6
+            kv.set(own, 'ypos', 'r%d' % (round(150 * s) - 10))
+            kv.set(item, 'ypos', round(125 * s - tip * s_in - (77 + 40) * s_in))
+        hang_notes(b, tops)
+        save(rel, root)
+
+    rel = 'resource/ui/controlpointicon.res'
+    if have(rel):
+        root = load(rel)
+        for _, blk, _ in body(root):
+            if isinstance(blk, list):
+                _obj_scale(blk, s, fonts)
+        save(rel, root)
+
     lay_rel = 'scripts/hudlayout.res'
-    lay = kv.parse(open(os.path.join(out, lay_rel), encoding='utf-8').read())
+    lay = load(lay_rel)
     icons = kv.find(kv.find(lay, 'Resource/HudLayout.res'), 'HudControlPointIcons')
+    gap = 2
     if icons is not None:
         for e in icons:
-            if e[0].lower() in ('separator_width', 'separator_height', 'height_offset') and num(e[1]) is not None:
+            if e[0].lower() in ('separator_width', 'height_offset') and num(e[1]) is not None:
                 e[1] = str(round(num(e[1]) * s))
-    write(os.path.join(out, lay_rel), kv.dump(lay) + '\n')
+            elif e[0].lower() == 'separator_height':
+                e[1] = str(gap)
+    save(lay_rel, lay)
+
+    rel = 'resource/ui/controlpointprogressbar.res'
+    if have(rel):
+        root = load(rel)
+        b = body(root)
+        import build_art
+        note = build_art.CP_NOTE
+        if big:      # the note's text as it was
+            for n in (b[0][0], 'Teardrop', 'TeardropSide'):
+                blk = kv.find(b, n)
+                kv.set(blk, 'wide', round(num(kv.get(blk, 'wide')) * s))
+            cp_ring(b, 480 - gap - round(33 * s) - CARD_FOOT - 1, note)
+        else:
+            for _, blk, _ in b:
+                if isinstance(blk, list):
+                    _obj_scale(blk, s, fonts)
+            cp_ring(b, round(CP_ROOM * s), (round(note[0] * s), round(note[1] * s)))
+        save(rel, root)
     copy_fonts(out, write, fonts, s, '_O')
     print(f'  objective size: x{s} ({len(fonts)} fonts resized)')

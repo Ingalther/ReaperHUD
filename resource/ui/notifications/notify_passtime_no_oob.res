@@ -13,5 +13,7 @@
 	"Notification_Label"
 	{
 		"labelText"		"#TF_Passtime_No_Oob"
+		"font"		"RK_NoticeLong"
+		"font_minmode"		"RK_NoticeLong"
 	}
 }

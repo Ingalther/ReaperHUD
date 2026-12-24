@@ -25,6 +25,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 import kv
 import ingame as G
+import picks
 from build_art import Tex, c, chamfer, linear_alpha
 from vtf import write_vtf
 
@@ -960,14 +961,14 @@ def ms_seal(team):
     return t.result()
 
 
-def ms_list(team):
+def ms_list(team, fill_a=236):
     """The player list's page: black glass, a hairline in the team's colour, a dot grid, the bottom outer corner cut
     (9-slice: 128 px, 16 px corners)."""
     p = _px(32, 32, 128)
     w, h = p.W, p.H
     mirror = team == 'red'
     shape = chamfer(0, 0, w, h, bl=10) if mirror else chamfer(0, 0, w, h, br=10)
-    p.poly(shape, c(PANEL, 236))
+    p.poly(shape, c(PANEL, fill_a))
     p.dots(4, 4, w - 4, h - 4, WHITE, 16, step=5)
     edge = chamfer(0.5, 0.5, w - 0.5, h - 0.5, bl=9.5) if mirror else chamfer(0.5, 0.5, w - 0.5, h - 0.5, br=9.5)
     p.outline(edge, c(TEAM_COL[team], 110), 1)
@@ -975,6 +976,7 @@ def ms_list(team):
 
 
 _MS_SRC_W = round(MS_BAR_CW * 1024 / MS_BAR[0])
+BORDERS['RK_VoteGlass'] = _border('vote_glass', 4, 4, 16, 16)
 for _t in ('blue', 'red'):
     BORDERS[f'RK_MSBar_{_t}'] = _border(f'ms_bar_{_t}', MS_BAR_CW, MS_BAR[1] // 2, _MS_SRC_W, 128)
     BORDERS[f'RK_MSList_{_t}'] = _border(f'ms_list_{_t}', 4, 4, 16, 16)
@@ -1036,16 +1038,21 @@ def vote(root):
     option the player took marked crimson, the dialog's buttons in flat ink."""
     import screens
     body = _body(root)
+    glass = picks.get('panels') == 'glass'
+    small = '206 202 206 255' if glass else '224 26 46 255'      # crimson fades into the glass over a bright scene
     for name in ('VotePassed', 'VoteActive', 'CallVoteFailed', 'VoteFailed', 'VoteSetupDialog'):
         blk = _deep(body, name)
         if blk is None:
             continue
-        kv.setmany(blk, border='RK_MSList_red', paintbackground=0, PaintBackgroundType=0)
+        # PANELS: GLASS: glass of its own (the same page is a dialog's card in the menus, solid there)
+        kv.setmany(blk, border='RK_VoteGlass' if glass else 'RK_MSList_red', paintbackground=0, PaintBackgroundType=0)
         for key, val, _ in blk:
             if not isinstance(val, list):
                 continue
             if key in ('Header', 'VoteCountLabel', 'ComboLabel'):
-                kv.setmany(val, font='RK_Small', fgcolor='224 26 46 255', fgcolor_override='224 26 46 255', allcaps=1)
+                kv.setmany(val, font='RK_Small', fgcolor=small, fgcolor_override=small, allcaps=1)
+                if key == 'VoteCountLabel':
+                    kv.set(val, 'ypos', 102)      # the divider's line ran along the top of its letters
             elif key in ('Issue', 'PassedTitle', 'FailedTitle', 'TitleLabel'):
                 kv.setmany(val, font='RK_FootText', fgcolor='236 232 232 255', fgcolor_override='236 232 232 255')
             elif key.startswith('LabelOption') or key in ('PassedResult', 'FailedReason'):
@@ -1053,11 +1060,53 @@ def vote(root):
             elif key.endswith('CountLabel'):
                 kv.setmany(val, font='RK_FootText', fgcolor='236 232 232 255', fgcolor_override='236 232 232 255')
             elif key.endswith('Background_Selected'):
-                kv.setmany(val, fillcolor='224 26 46 150', image=T + 'blank')
+                kv.setmany(val, fillcolor='224 26 46 150', image=T + 'blank', xpos=6, wide=138)     # past its text
             elif key.startswith('Divider'):
                 kv.setmany(val, fillcolor='224 26 46 120', image=T + 'blank')
             elif key in ('CallVoteButton', 'Button1'):
                 screens.ink_button(val, font='RK_FootText', main=key == 'CallVoteButton')
+
+
+def queue_status(root):
+    """"Searching for a match" in the top right corner of a game: small, faint and straight over the sky: outlined, at
+    full strength."""
+    body = _body(root)
+    _set(body, 'QueueHUDStatus', alpha=255)
+    _set(body, 'QueueText', font='RK_QueueLine', fgcolor_override='236 232 232 255')
+
+
+def tournament_setup(root):
+    """The F4 box before a tournament match: "Not Ready" was the stock's dark red, next to lost on the dark box."""
+    _set(_body(root), 'TournamentNotReadyButton', fgcolor='RK_Hot')
+
+
+def arena_notice(root):
+    """Arena's notice (teams balanced, sitting out): the framed card was one stretched picture, its frame a blur and
+    its foot under the panel's edge."""
+    _set(_body(root), 'HudArenaNotificationBG', tall=112, src_corner_width=23, src_corner_height=23, draw_corner_width=5,
+         draw_corner_height=5)
+
+
+def achievement_row(root):
+    """A tracked achievement's progress, straight over the scene: the bar's ground was a faint light one, lost over a
+    bright scene together with the light bar on it."""
+    _set(_body(root), 'ProgressBarBG', fillcolor='58 54 60 200')
+
+
+def sudden_death(root):
+    """Sudden death's card: it kept the stock's black picture, its foot under the panel's edge, and the title's foot
+    stood in the line below."""
+    body = _body(root)
+    _set(body, 'HudStalemateBG', tall=76, src_corner_width=23, src_corner_height=23, draw_corner_width=5,
+         draw_corner_height=5)
+    _set(body, 'StalemateLabel', ypos=11, tall=24)
+    _set(body, 'ReasonLabel', ypos=37, tall=32)
+
+
+def arena_over_scene(root):
+    """Arena's "VS" between the leaders' cards and the point's countdown stand straight over the scene: outlined."""
+    for n in ('vslabel', 'CapCountdownLabel'):
+        _set(_body(root), n, font='RK_DamageBig')
 
 
 # ------------------------------------------------------------------ Mann vs. Machine
@@ -1079,7 +1128,7 @@ def mvm_glass():
     p = _px(32, 32, 128)
     w, h = p.W, p.H
     shape = chamfer(0, 0, w, h, br=9)
-    p.poly(shape, c(PANEL, 238))
+    p.poly(shape, c(PANEL, picks.panel_a(238)))
     p.dots(4, 4, w - 4, h - 4, WHITE, 14, step=5)
     G.scan_in(p, shape, WHITE, 8)
     G.torn(p, chamfer(0.5, 0.5, w - 0.5, h - 0.5, br=8.5), seed=21, a=160, gaps=0.12, seg=26, node=1.5)
@@ -1114,7 +1163,7 @@ def mvm_credits():
     p = _px(wu, hu, 512)
     w, h = p.W, p.H
     shape = chamfer(0, 0, w, h, br=8)
-    p.poly(shape, c(PANEL, 244))
+    p.poly(shape, c(PANEL, picks.panel_a(244)))
     G.scan_in(p, shape, WHITE, 10)
     tag = CREDITS_TAG * PX
     p.rect(0, 0, tag, h, c(RED, 250))
@@ -1133,7 +1182,7 @@ def mvm_splash():
     p = _px(wu, hu, 1024)
     w = p.W
     y0, y1 = 16 * PX, 58 * PX
-    p.rect(0, y0, w, y1, c(INK, 232))
+    p.rect(0, y0, w, y1, c(INK, picks.panel_a(232)))
     G.scan_in(p, [(0, y0), (w, y0), (w, y1), (0, y1)], RED, 18)
     for y in (y0, y1 - 2):
         for dx, col, a in ((-3, SPLIT_R, 120), (3, SPLIT_C, 90)):
@@ -1189,9 +1238,16 @@ def _mvm_greys(root):
             ent[1] = T + 'notice_rule'
 
 
+# the money's green and the lost money's red, dark ones for the stock's tan pages: too dark on glass
+MVM_SUMS = {'creditsgreen': '132 204 96 255', 'redsolid': 'RK_Hot'}
+
+
 def mvm_generic(root):
     _mvm_images(root)
     _mvm_greys(root)
+    for ent in kv.walk(root):
+        if not isinstance(ent[1], list) and ent[0].lower() == 'fgcolor' and ent[1].lower() in MVM_SUMS:
+            ent[1] = MVM_SUMS[ent[1].lower()]
 
 
 def mvm_currency(root):
@@ -1242,14 +1298,34 @@ def mvm_victory_splash(root):
     _set(body, 'SplashLabelShadow', fgcolor='224 26 46 200')
 
 
+def mvm_scoreboard(root):
+    """The scoreboard's MvM part: the mission's name on the line of the player's (screens.scoreboard)."""
+    mvm_generic(root)
+    _set(_body(root), 'PopFileLabel', ypos=366)
+
+
 def mvm_loss(root):
-    """Wave lost: the HUD's glass, a crimson rule under the header."""
+    """Wave lost: the HUD's glass, a crimson rule under the header. The stock's page is light tan with dark texts:
+    light ones on ours."""
     mvm_generic(root)
     body = _body(root)
     _set(body, 'HeaderDivider', bgcolor_override='224 26 46 140')
+    for name, blk in [(e[0], e[1]) for e in kv.walk(body) if isinstance(e[1], list)]:
+        ink = {'black': '236 232 232 255', 'tandarker': '206 202 206 255'}.get((kv.get(blk, 'fgcolor') or '').lower())
+        if ink and not name.lower().endswith('shadow'):
+            kv.set(blk, 'fgcolor', ink)
+        if (kv.get(blk, 'font') or '').lower() == 'fontstorepricesmall':      # 6 units of our face: too small to read
+            kv.set(blk, 'font', 'HudFontSmallest')
 
 
 RES = {
+    'resource/ui/ingamequeuestatus.res': queue_status,
+    'resource/ui/hudarenanotification.res': arena_notice,
+    'resource/ui/hudstalemate.res': sudden_death,
+    'resource/ui/hudachievementtrackeritem.res': achievement_row,
+    'resource/ui/hudtournamentsetup.res': tournament_setup,
+    'resource/ui/hudarenavspanel.res': arena_over_scene,
+    'resource/ui/hudarenacappointcountdown.res': arena_over_scene,
     'resource/ui/econ/notificationtoastcontrol.res': toast_control,
     'resource/ui/econ/notificationtoastcontainer.res': toast_container,
     'resource/ui/econ/genericnotificationtoast.res': lambda root: toast_body(root, IG_W),
@@ -1267,7 +1343,7 @@ RES = {
     'resource/ui/mvmvictorymannuppanel.res': mvm_generic,
     'resource/ui/mvmvictorymannupentry.res': mvm_generic,
     'resource/ui/mvmvictorymannuptab.res': mvm_generic,
-    'resource/ui/mvmscoreboard.res': mvm_generic,
+    'resource/ui/mvmscoreboard.res': mvm_scoreboard,
     'resource/ui/hudupgradepanel.res': mvm_generic,
     'resource/ui/upgradebuypanel.res': mvm_generic,
     'resource/ui/tankstatuspanel.res': mvm_generic,
@@ -1301,6 +1377,7 @@ def art(out):
         out.thumb(f'ms_head_{team}', ms_head(team), mips=False)
         out.thumb(f'ms_seal_{team}', ms_seal(team))
         out.thumb(f'ms_list_{team}', ms_list(team), mips=False)
+    out.thumb('vote_glass', ms_list('red', picks.GLASS_A), mips=False)   # PANELS: GLASS (vote)
     out.thumb('mvm_glass', mvm_glass(), mips=False)
     out.thumb('mvm_fill', mvm_fill(), mips=False)
     out.thumb('mvm_track', mvm_track(), mips=False)

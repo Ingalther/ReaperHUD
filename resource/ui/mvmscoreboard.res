@@ -22,7 +22,7 @@
 		"labelText"		"%popfile%"
 		"textAlignment"		"east"
 		"xpos"		"290"
-		"ypos"		"375"
+		"ypos"		"366"
 		"wide"		"290"
 		"tall"		"20"
 		"fgcolor"		"tanlight"

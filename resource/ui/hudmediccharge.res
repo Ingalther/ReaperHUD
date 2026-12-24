@@ -25,7 +25,7 @@
 		"xpos"		"78"
 		"ypos"		"3"
 		"zpos"		"4"
-		"wide"		"32"
+		"wide"		"40"
 		"tall"		"20"
 		"autoResize"		"1"
 		"pinCorner"		"2"
@@ -38,7 +38,11 @@
 		"brighttext"		"0"
 		"font"		"RK_UberNum"
 		"fgcolor"		"RK_Text"
-		"textinsetx"		"0"
+		"textinsetx"		"8"
+		"use_proportional_insets"		"1"
+		"border"		"RK_UberPct"
+		"paintborder"		"1"
+		"paintbackground"		"0"
 	}
 	"IndividualChargesLabel"
 	{
@@ -189,24 +193,6 @@
 		"scaleImage"		"1"
 		"zpos"		"8"
 	}
-	"RK_UberPct"
-	{
-		"ControlName"		"CExLabel"
-		"fieldName"		"RK_UberPct"
-		"xpos"		"110"
-		"ypos"		"9"
-		"zpos"		"4"
-		"wide"		"8"
-		"tall"		"10"
-		"visible"		"1"
-		"enabled"		"1"
-		"labelText"		"%"
-		"font"		"RK_StreakNum"
-		"fgcolor"		"138 132 138 255"
-		"textAlignment"		"west"
-		"textinsetx"		"0"
-		"mouseinputenabled"		"0"
-	}
 	"RK_UberMul"
 	{
 		"ControlName"		"CTFImagePanel"
@@ -224,6 +210,25 @@
 		"teambg_1"		"replay/thumbnails/rk/ig_uber_mul"
 		"teambg_2"		"replay/thumbnails/rk/ig_uber_mul"
 		"teambg_3"		"replay/thumbnails/rk/b/ig_uber_mul"
+	}
+	"RK_UberName"
+	{
+		"ControlName"		"CTFImagePanel"
+		"fieldName"		"RK_UberName"
+		"xpos"		"0"
+		"ypos"		"0"
+		"zpos"		"1"
+		"wide"		"120"
+		"tall"		"26"
+		"visible"		"1"
+		"enabled"		"1"
+		"scaleImage"		"1"
+		"image"		"replay/thumbnails/rk/ig_uber_name"
+		"mouseinputenabled"		"0"
+		"alpha"		"255"
+		"teambg_1"		"replay/thumbnails/rk/ig_uber_name"
+		"teambg_2"		"replay/thumbnails/rk/ig_uber_name"
+		"teambg_3"		"replay/thumbnails/rk/b/ig_uber_name"
 	}
 	"RK_UberReady"
 	{

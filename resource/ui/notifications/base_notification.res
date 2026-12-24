@@ -9,7 +9,7 @@
 		"ypos"		"0"
 		"zpos"		"-1"
 		"wide"		"140"
-		"tall"		"44"
+		"tall"		"38"
 		"autoResize"		"0"
 		"pinCorner"		"0"
 		"visible"		"1"
@@ -37,7 +37,7 @@
 	{
 		"ControlName"		"CExLabel"
 		"fieldName"		"Notification_Label"
-		"font"		"RK_NoticeTitle"
+		"font"		"RK_NoticeLine"
 		"xpos"		"30"
 		"ypos"		"9"
 		"wide"		"200"
@@ -50,6 +50,7 @@
 		"textAlignment"		"West"
 		"dulltext"		"0"
 		"brighttext"		"0"
+		"font_minmode"		"RK_NoticeLineMM"
 		"fgcolor"		"RK_Text"
 	}
 }

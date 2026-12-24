@@ -195,7 +195,7 @@ def hud_settings_popup(motd):
         name = f'RK_HpBar_{value}' if setting == 'hpbar' else f'RK_LowHp_{value}'
         preview_card(motd, name, f'{setting}_{value}', 22 + i * 152, HB_Y + 16, 144, 81, title,
                      picks.command(setting, value))
-    note(motd, 'RK_PopupNote10', HB_Y + 116, 'PILLAR: a wider bar with a scale, overheal rising over it.', w=half - 10)
+    note(motd, 'RK_PopupNote10', HB_Y + 116, 'PILLAR: a wider bar with a scale; overheal fills it in white.', w=half - 10)
     note(motd, 'RK_PopupNote11', HB_Y + 116, 'OFF: the health card only turns red, no screen glitch or sound.',
          w=half - 10, x=22 + half)
     note(motd, 'RK_PopupNote12', HB_Y + 128, 'Pick one, close TF2 and run update.bat.', w=POPUP_W - 44)
@@ -208,9 +208,9 @@ def hud_settings_popup(motd):
     for i, (value, title) in enumerate((('solid', 'SOLID'), ('glass', 'GLASS'))):
         preview_card(motd, f'RK_Panels_{value}', f'panels_{value}', 22 + i * 168, PL_Y + 16, 160, 90, title,
                      picks.command('panels', value))
-    blk = label_block('RK_PopupNote13', tx, PL_Y + 16, POPUP_W - tx - 22, 60, 'GLASS: the cards, item meters, '
-                      'Uber, kill feed, match status, death and respawn cards, payload track and scoreboard let '
-                      'the scene show through. Pick one, close TF2 and run update.bat.', 'RK_Small', '128 124 130 255')
+    blk = label_block('RK_PopupNote13', tx, PL_Y + 16, POPUP_W - tx - 22, 60, 'GLASS: everything the HUD shows '
+                      'while you play lets the scene show through: cards, meters, kill feed, notices, menus and the '
+                      'scoreboard. Pick one, close TF2 and run update.bat.', 'RK_Small', '128 124 130 255')
     blk.update(wrap=1, textAlignment='north-west')
     add(motd, 'RK_PopupNote13', blk)
     # CROSSHAIR: the HUD's own crosshairs (extras.py) and their size
@@ -744,12 +744,16 @@ def scoreboard(root):
     body = _root(root)
     # our header font is wider than TF2 Secondary: give "Ping" room so it is not cut to "Pi..."
     kv.setmany(kv.find(body, 'scores'), ping_width=26, name_width=107)
-    # one page for the body (dot grid, faint 死神 between the teams)
-    kv.setmany(kv.find(body, 'MainBG'), border='RK_ScoreMain')
+    # the team heads side by side, the time box between them, the page under them: nothing over another panel (on GLASS
+    # that was a darker strip). MvM has no team heads: the page alone, whole
+    main = kv.find(body, 'MainBG')
+    kv.setmany(main, border='RK_ScorePage', ypos=71, tall=377)
+    kv.setmany(kv.find(main, 'if_mvm'), border='RK_ScoreMain', ypos=0, tall=448)
     for n in ('BlueScoreBG', 'RedScoreBG', 'BlueTeamImage', 'RedTeamImage'):
         kv.setmany(kv.find(body, n), wide=0, tall=0, image=T + 'blank')
-    add(body, 'RK_BlueHead', image('RK_BlueHead', -8, -2, 292, 73, T + 'score_blue', z=0))
-    add(body, 'RK_RedHead', image('RK_RedHead', 356, -2, 292, 73, T + 'score_red', z=0))
+    for n, x, art in (('RK_BlueHead', 0, 'score_blue'), ('RK_RedHead', 356, 'score_red')):
+        add(body, n, image(n, x, -2, 284, 73, T + art, z=0))
+        kv.add_block(kv.find(body, n), 'if_mvm', dict(visible=0))
 
     # the game only shows the team names in tournament mode (small, under the count then); the player count takes
     # the name's place, big, beside the 青 / 赤 stamp. zpos above the banner art (same zpos drew them under it)
@@ -770,26 +774,46 @@ def scoreboard(root):
     kv.setmany(kv.find(body, 'RedTeamScoreDropshadow'), xpos=375, ypos=7, wide=96, tall=56, font='RK_ScoreBig',
                textAlignment='west', fgcolor='0 0 0 200')
 
-    kv.setmany(kv.find(body, 'TimerBG'), xpos=280, ypos=4, wide=80, tall=48, border='RK_TornTag')
+    # two premade parties: their leaders' pictures, between the count and the score (they stood on the count)
+    for t, x in (('Blue', 122), ('Red', 478)):
+        kv.setmany(kv.find(body, t + 'LeaderAvatarBG'), xpos=x, ypos=17, wide=42, tall=42)
+        kv.setmany(kv.find(body, t + 'LeaderAvatar'), xpos=x + 1, ypos=18, wide=40, tall=40)
+
+    kv.setmany(kv.find(body, 'TimerBG'), xpos=284, ypos=-2, wide=72, tall=73, border='RK_ScoreTime')
     kv.setmany(kv.find(body, 'ServerTimeLeftInsetBG'), wide=0, tall=0)
-    kv.setmany(kv.find(body, 'ServerTimeLeftLabel'), xpos=280, ypos=10, wide=80, tall=10, fgcolor='128 124 130 255')
-    kv.setmany(kv.find(body, 'ServerTimeLeftValue'), xpos=280, ypos=22, wide=80, tall=24,
+    kv.setmany(kv.find(body, 'ServerTimeLeftLabel'), xpos=284, ypos=13, wide=72, tall=10, fgcolor='128 124 130 255')
+    kv.setmany(kv.find(body, 'ServerTimeLeftValue'), xpos=286, ypos=26, wide=68, tall=30,
                fgcolor='236 232 232 255')
     line = kv.find(body, 'VerticalLine')  # crimson hairline between the teams
     kv.remove(line, 'fillcolor')
     kv.setmany(line, visible=1, image=T + 'rule_v', scaleImage=1, xpos=313, wide=14, ypos=72, tall=276)
     kv.setmany(kv.find(body, 'PlayerNameBG'), border='RK_TornTag')
-    # tighter rows: 12 players per team fit without the stock grey scroll bar
+    # tighter rows: 12 players per team fit without the stock grey scroll bar; the column names clear of the heads
     for n in ('BluePlayerList', 'RedPlayerList'):
-        kv.set(kv.find(body, n), 'linespacing', 16)
+        kv.setmany(kv.find(body, n), linespacing=16, ypos=70, tall=277)
     # the local player block moves up 8 so the 4th stats row clears the page's bottom edge; the server / map
     # text ends before the tag's slanted right end; the class model sits lower, clear of the last list row
     for n, y in (('PlayerNameBG', 364), ('PlayerNameLabel', 369), ('ServerLabelNew', 367), ('MapName', 377),
-                 ('LocalPlayerStatsPanel', 387), ('LocalPlayerDuelStatsPanel', 387), ('ShadedBar', 364),
+                 ('LocalPlayerStatsPanel', 391), ('LocalPlayerDuelStatsPanel', 391),
                  ('Spectators', 345), ('SpectatorsInQueue', 337)):
         blk = kv.find(body, n)
         if blk is not None:
             kv.set(blk, 'ypos', y)
+    duel = kv.find(body, 'LocalPlayerDuelStatsPanel')       # its word stood on the icon's top edge
+    kv.set(kv.find(duel, 'DuelingLabel'), 'ypos', 0)
+    kv.set(kv.find(duel, 'DuelingIcon'), 'ypos', 17)
+    # the stock's black bar behind them shows through the glass
+    bar = kv.find(body, 'ShadedBar')
+    kv.setmany(bar, visible=0, wide=0, tall=0)
+    kv.setmany(kv.find(bar, 'if_mvm'), visible=0)
+    # MvM's own rows: the name (the mission's beside it, mvm_scoreboard), the line under them, the numbers, the
+    # spectators; the server's texts end before the wave's card
+    for n, kw in (('PlayerNameLabel', dict(ypos=366)), ('HorizontalLine', dict(ypos=387, wide=485)),
+                  ('LocalPlayerStatsPanel', dict(ypos=387)), ('Spectators', dict(ypos=430)),
+                  ('ClassImage', dict(xpos=6, ypos=352, wide=92, tall=92)), ('ServerLabel', dict(xpos=14, wide=170)),
+                  ('ServerTimeLeft', dict(xpos=446, wide=180)), ('MvMScoreboard', dict(xpos=20))):
+        blk = kv.find(body, n)
+        kv.setmany(kv.find(blk, 'if_mvm'), **kw)
     for n in ('ServerLabelNew', 'MapName'):
         kv.set(kv.find(body, n), 'wide', 245)
     kv.setmany(kv.find(body, 'classmodelpanel'), xpos=-6, ypos=205, wide=118, tall=240)
@@ -807,9 +831,15 @@ def winpanel(root):
     kv.setmany(kv.find(body, 'WinPanelBGBorder'), zpos=-1, wide=0, tall=0)  # the page is see-through: no stock box
     add(body, 'RK_WinPage', image('RK_WinPage', 7, 66, 286, 190, T + 'win_page', z=0))
     scores = kv.find(body, 'TeamScoresPanel')
-    for n, img, x in (('BlueScoreBG', 'score_blue', 46), ('RedScoreBG', 'score_red', 193)):
-        kv.setmany(kv.find(scores, n), zpos=-1, wide=0, tall=0)
-        add(scores, 'RK_' + n, image('RK_' + n, x, 11, 143, 48, T + img, z=0))
+    # the two heads as wide as the page, a gap over it; the digits inside them (they rose over the heads' top) and the
+    # party leaders' pictures, in place of the names, under the heads' marks
+    for t, img, x, pic in (('Blue', 'win_blue', 48, 54), ('Red', 'win_red', 193, 302)):
+        kv.setmany(kv.find(scores, t + 'ScoreBG'), zpos=-1, wide=0, tall=0)
+        add(scores, 'RK_%sScoreBG' % t, image('RK_%sScoreBG' % t, x, 11, 141, 38, T + img, z=0))
+        kv.setmany(kv.find(scores, t + 'TeamScore'), font='RK_ScoreBig', ypos=5, tall=50)
+        kv.setmany(kv.find(scores, t + 'TeamScoreDropshadow'), font='RK_ScoreBig', ypos=6, tall=50)
+        kv.setmany(kv.find(scores, t + 'LeaderAvatarBG'), xpos=pic, ypos=21, wide=26, tall=26)
+        kv.setmany(kv.find(scores, t + 'LeaderAvatar'), xpos=pic + 1, ypos=22, wide=24, tall=24)
     for n in ('HorizontalLine', 'HorizontalLine2'):
         blk = kv.find(body, n)
         if blk is None:
@@ -820,13 +850,60 @@ def winpanel(root):
     # a light shade on purpose: solid ink here turned the lower half of the see-through page into a black box (and
     # the bottom-center cards still showed through it, only darker)
     kv.set(kv.find(body, 'ShadedBar'), 'fillcolor', '0 0 0 70')
-    # 0.9: RED WINS large, the reason and details under it
+    # 0.9: RED WINS large, the reason and details under it. The title under the page's own ROUND OVER (it ran across
+    # it), the details a full line under the reason, the lists the same step down into the page's empty foot
     for n in ('WinningTeamLabel', 'AdvancingTeamLabel'):
-        kv.setmany(kv.find(body, n), font='RK_WinBig', ypos=68, tall=30)
+        kv.setmany(kv.find(body, n), font='RK_WinBig', ypos=76, tall=30)
     for n in ('WinningTeamLabelDropshadow', 'AdvancingTeamLabelDropshadow'):
-        kv.setmany(kv.find(body, n), font='RK_WinBig', ypos=69, tall=30, fgcolor='224 26 46 200')
-    kv.setmany(kv.find(body, 'WinReasonLabel'), ypos=95)
-    kv.setmany(kv.find(body, 'DetailsLabel'), ypos=105)
+        kv.setmany(kv.find(body, n), font='RK_WinBig', ypos=77, tall=30, fgcolor='224 26 46 200')
+    kv.setmany(kv.find(body, 'WinReasonLabel'), ypos=104, textAlignment='north')
+    kv.setmany(kv.find(body, 'DetailsLabel'), ypos=110)
+    down = ['ShadedBar', 'TopPlayersLabel', 'PointsThisRoundLabel', 'HorizontalLine', 'KillStreakLeaderLabel',
+            'KillStreakMaxCountLabel', 'HorizontalLine2']
+    for who in ('Player1', 'Player2', 'Player3', 'KillStreakPlayer1'):
+        down += [who + part for part in ('Badge', 'Avatar', 'Name', 'Class', 'Score')]
+    for n in down:
+        blk = kv.find(body, n)
+        if blk is None:
+            kv.missing(n)
+            continue
+        kv.set(blk, 'ypos', int(kv.get(blk, 'ypos')) + 8)
+
+
+def arena_winpanel(root):
+    """Arena's end of the round (VS Saxton Hale and Freak Fortress show it too), in the win panel's art. The game puts a
+    stock picture of the winners' colour on its page every round, so that one goes to no size; "Playing to 3 wins in a
+    row" on the timer's plate, over the gap between the heads and the page."""
+    body = _root(root)
+    kv.setmany(kv.find(body, 'WinPanelBG'), zpos=-1, wide=0, tall=0)
+    add(body, 'RK_WinPage', image('RK_WinPage', 22, 66, 406, 150, T + 'win_page_wide', z=0))
+    scores = kv.find(body, 'ArenaWinPanelScores')
+    kv.setmany(scores, xpos=22, wide=406, zpos=1)
+    for t, img, x, score, name in (('Blue', 'win_blue', 0, 92, 10), ('Red', 'win_red', 205, 214, 296)):
+        kv.setmany(kv.find(scores, t + 'ScoreBG'), xpos=x, ypos=3, zpos=0, wide=201, tall=38, image=T + img, scaleImage=1)
+        kv.setmany(kv.find(scores, t + 'TeamScore'), font='RK_ScoreBig', xpos=score, ypos=-3, wide=100, tall=50)
+        kv.setmany(kv.find(scores, t + 'TeamScoreDropshadow'), font='RK_ScoreBig', xpos=score + 1, ypos=-2, wide=100, tall=50)
+        kv.setmany(kv.find(scores, t + 'TeamLabel'), xpos=name, ypos=16)
+    kv.setmany(kv.find(scores, 'ArenaStreaksBG'), xpos=113, ypos=38, wide=180, tall=12, image=T + 'ig_timer_state',
+               src_corner_width=0, src_corner_height=0, draw_corner_width=0, draw_corner_height=0)
+    kv.setmany(kv.find(scores, 'ArenaStreakLabel'), xpos=113, ypos=38, wide=180, tall=12, font='RK_StripLabel', allcaps=1,
+               fgcolor='RK_Text')
+    for n in ('WinningTeamLabel', 'LosingTeamLabel'):
+        kv.setmany(kv.find(body, n), font='RK_WinBig', ypos=76, tall=30)
+        kv.setmany(kv.find(body, n + 'Dropshadow'), font='RK_WinBig', ypos=77, tall=30, fgcolor='224 26 46 200')
+    kv.setmany(kv.find(body, 'WinReasonLabel'), ypos=101)
+    kv.setmany(kv.find(body, 'DetailsLabel'), ypos=111)
+    # the list: a light shade as on the win panel, the crimson rule, a step down with the title over it
+    kv.setmany(kv.find(body, 'ShadedBar'), fillcolor='0 0 0 70', xpos=34, ypos=131, wide=382, tall=80)
+    line = kv.find(body, 'HorizontalLine')
+    if line is not None:
+        kv.remove(line, 'fillcolor')
+        kv.setmany(line, image=T + 'notice_rule', scaleImage=1, ypos=141, tall=5)
+    for n in ('TopPlayersLabel', 'DamageThisRoundLabel', 'HealingThisRoundLabel', 'LifetimeThisRoundLabel',
+              'KillingBlowsThisRoundLabel'):
+        kv.setmany(kv.find(body, n), ypos=128)
+    for n in ('ArenaWinPanelWinnersPanel', 'ArenaWinPanelLosersPanel'):
+        kv.setmany(kv.find(body, n), ypos=8)
 
 
 # ------------------------------------------------------------------ loading screen

@@ -9,7 +9,7 @@
 		"PositiveColor"		"236 232 232 255"
 		"NegativeColor"		"255 52 76 255"
 		"delta_lifetime"		"1.5"
-		"delta_item_font"		"RK_StripNum"
+		"delta_item_font"		"RK_FloatNum"
 	}
 	"AccountBG"
 	{

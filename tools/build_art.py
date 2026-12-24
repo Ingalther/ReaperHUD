@@ -479,7 +479,10 @@ def generic(out):
     out.thumb('blank', Image.new('RGBA', (16, 16), (0, 0, 0, 0)), mips=False)
     out.thumb('panel', slice_panel(PANEL, RED, fill_a=236), mips=False)
     import picks
-    out.thumb('panel_glass', slice_panel(PANEL, RED, fill_a=picks.GLASS_A), mips=False)   # RK_ItemGlass
+    # PANELS: GLASS (build.glass_panels, RK_ItemGlass); a SOLID build uses none of them (prune_textures)
+    out.thumb('panel_glass', slice_panel(PANEL, RED, fill_a=picks.GLASS_A), mips=False)
+    out.thumb('panel_red_glass', slice_panel((38, 8, 12), TEAM['red'], edge_a=120, fill_a=picks.GLASS_A), mips=False)
+    out.thumb('panel_blue_glass', slice_panel((10, 16, 30), TEAM['blue'], edge_a=120, fill_a=picks.GLASS_A), mips=False)
     out.thumb('panel_opaque', slice_panel(PANEL, RED, fill_a=255), mips=False)
     out.thumb('panel_thin', slice_panel(PANEL, GREY_D, edge_a=200, fill_a=170, cut=False), mips=False)
     out.thumb('panel_clear', slice_panel(INK, None, fill_a=140, cut=False), mips=False)
@@ -617,25 +620,57 @@ def sticky_icon(team, size=256):
     return t.result()
 
 
+def tone(t, pts, col):
+    """A card's toned part, `col` over its glass. PANELS: GLASS: in the glass's place there, at its alpha (laid over
+    the glass the two would add up to near solid)."""
+    import picks
+    a = picks.panel_a(255)
+    if a == 255:
+        t.poly(pts, c(col, 255))
+    else:
+        ImageDraw.Draw(t.im).polygon(t._p(pts), fill=c(col, a))
+
+
 def streak_card():
-    """Killstreak splash ("... is GODLIKE!"): nine-slice border (40 px corners), black glass, crimson tab."""
-    t = glass(512, 128, cuts={'tr': 26}, fill_a=232, edge_a=140, ss=2)
+    """Killstreak splash ("... is GODLIKE!"): nine-slice border (40 px corners), black glass, crimson tab. Open at the
+    right: the game ends the card right behind the last digit and draws the streak's icon there, so a cut corner and an
+    edge line lay on the digit."""
+    import picks
+    t = glass(560, 128, fill_a=picks.panel_a(232), edge_a=140, ss=2)
     t.rect(0, 0, 6, 128, c(RED))
-    return t.result()
+    return t.result().crop((0, 0, 512, 128))
 
 
 def notice_card(team, w=1024, h=262):
     """Team goal / team switch / alert notice: black glass, the team colour down its left end behind the seal."""
-    t = glass(w, h, cuts={'tr': h * 0.16, 'bl': h * 0.16}, fill_a=238, edge_a=110)
-    t.poly(chamfer(0, 0, h * 0.86, h, bl=h * 0.16), c(TEAM_DEEP[team], 255))
+    import picks
+    t = glass(w, h, cuts={'tr': h * 0.16, 'bl': h * 0.16}, fill_a=picks.panel_a(238), edge_a=110)
+    tone(t, chamfer(0, 0, h * 0.86, h, bl=h * 0.16), TEAM_DEEP[team])
     t.rect(0, 0, 8, h - h * 0.16, c(TEAM[team]))
     return t.result()
 
 
 def notif_card(team, w=1024, h=176):
-    t = glass(w, h, cuts={'tr': h * 0.2}, fill_a=238, edge_a=110)
+    import picks
+    t = glass(w, h, cuts={'tr': h * 0.2}, fill_a=picks.panel_a(238), edge_a=110)
     t.rect(0, 0, 10, h, c(TEAM[team]))
     return t.result()
+
+
+def disguise_card(team, w=1024, h=164):
+    """A Spy's "disguised as" card in the colour of the team he is disguised as: its stripe, a deep tone that fades
+    into the glass from the health tag's end, 変 (as in 変装, a disguise) faint at the other end like the building
+    cards' kanji."""
+    import picks
+    t = glass(w, h, cuts={'tr': h * 0.2}, fill_a=picks.panel_a(238), edge_a=110)
+    a = np.asarray(t.im, np.float32).copy()
+    k = np.clip(1 - np.linspace(0, 1, a.shape[1]) / 0.45, 0, 1)[None, :, None] * 0.9
+    a[..., :3] += (np.array(TEAM_DEEP[team], np.float32) * 1.25 - a[..., :3]) * k
+    t.im = Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
+    t.text(w - h * 0.62, h / 2, '変', ('jp9', h * 0.78), c(WHITE, 34), 'mm')
+    im = to_blue(t.result()) if team == 'blue' else t.result()
+    ImageDraw.Draw(im).rectangle([0, 0, 7, h - 1], fill=TEAM[team] + (255,))
+    return im
 
 
 def tid_card(team):
@@ -651,7 +686,9 @@ def freeze_card(team, w=1024, h=168):
     if picks.get('panels') != 'glass':
         t.rect(0, 0, h * 0.9, h, c(TEAM_DEEP[team], 255))
         t.rect(0, 0, 8, h, c(TEAM[team]))
-    t.text(w - 14, h - 14, 'TERMINATED', ('mono', h * 0.13), c(RED, 170), 'rs', spacing=2)
+    # level with FLATLINED BY, clear of the cut corner: at the foot a long name ran over it
+    t.text(w - h * 0.22 - 10, h * 0.23, 'TERMINATED', ('mono', h * 0.13),
+           c(RED, 170) if picks.get('panels') != 'glass' else c((255, 120, 104), 200), 'rm', spacing=2)
     im = t.result()
     if picks.get('panels') == 'glass':   # PANELS: GLASS: the toned end set to the glass alpha (not laid over the glass,
         d = ImageDraw.Draw(im)           # which would add up to near solid), the team's stripe solid as before
@@ -661,8 +698,9 @@ def freeze_card(team, w=1024, h=168):
 
 
 def stat_card(team, w=1024, h=354):
-    t = glass(w, h, cuts={'tr': h * 0.1}, fill_a=240, edge_a=120)
-    t.rect(0, 0, h * 0.84, h, c(TEAM_DEEP[team], 255))
+    import picks
+    t = glass(w, h, cuts={'tr': h * 0.1}, fill_a=picks.panel_a(240), edge_a=120)
+    tone(t, [(0, 0), (h * 0.84, 0), (h * 0.84, h), (0, h)], TEAM_DEEP[team])
     t.rect(0, 0, 8, h, c(TEAM[team]))
     return t.result()
 
@@ -670,7 +708,8 @@ def stat_card(team, w=1024, h=354):
 def countdown_card(size=256):
     """The match-start countdown's card. The game makes its panel itself (a plain scalable image), so it cannot follow
     the team: a white hairline, no team's colour."""
-    t = glass(size, size, cuts={'tr': 40, 'bl': 40}, fill_a=236, edge=WHITE, edge_a=110, ss=2, line=2)
+    import picks
+    t = glass(size, size, cuts={'tr': 40, 'bl': 40}, fill_a=picks.panel_a(236), edge=WHITE, edge_a=110, ss=2, line=2)
     t.brackets(10, 10, size - 10, size - 10, 30, c(WHITE, 200), 3)
     return t.result()
 
@@ -767,9 +806,18 @@ def popup_head(w=2048, h=80):
     return im
 
 
-def menu_bg(w=1024, h=384, header=0.27):
-    t = glass(w, h, cuts={'tr': h * 0.08}, fill_a=236, edge_a=120)
-    t.rect(0, 0, w, h * header, c(RED_DEEP, 200))
+def menu_bg(wide, tall, head):
+    """The card of the engineer's, the Spy's and the taunt menus: its size and its head's height in units
+    (build.MENU_CARDS). The head ends in the card's one line, over the slots."""
+    import picks
+    h = 384
+    w, header = round(h * wide / tall), head / tall
+    t = glass(w, h, cuts={'tr': h * 0.08}, fill_a=picks.panel_a(236), edge_a=120)
+    head = chamfer(0, 0, w, h * header, tr=h * 0.08)   # inside the card's cut corner
+    if picks.panel_a(236) == 236:
+        t.poly(head, c(RED_DEEP, 200))
+    else:
+        tone(t, head, RED_DEEP)
     t.line([(0, h * header), (w, h * header)], c(RED, 160), 2)
     return t.result()
 
@@ -780,8 +828,10 @@ MENU_TONES = {'on': (RED, WHITE), 'dim': (GREY_D, GREY), 'red': (RED_DEEP, (200,
 def menu_item(state, w=256, h=272):
     """One building / class slot of the build and disguise menus, toned by its state (crimson = ready, grey = built
     or unavailable, deep red = not enough metal)."""
+    import picks
     tone, edge = MENU_TONES[state]
-    t = glass(w, h, cuts={'tr': 22}, fill_a=236, edge=edge, edge_a=150)
+    # PANELS: GLASS: thin, as it lies on the menu's own glass (menu_bg)
+    t = glass(w, h, cuts={'tr': 22}, fill_a=236 if picks.panel_a(236) == 236 else 60, edge=edge, edge_a=150)
     yy = np.linspace(0, 1, t.im.height)[:, None]
     a = np.clip((yy - 0.45) / 0.55, 0, 1) ** 1.5 * (150 if state == 'on' else 110)
     g = Image.new('RGBA', t.im.size, c(tone, 0))
@@ -799,11 +849,12 @@ def menu_key(size=128):
 
 
 def escort_strip(w=1024, h=128):
-    """0.9 (preview 11): the payload track as a slim ink rail through the middle of the strip, crimson hairlines on
-    its edges and hot square ends; the rest is clear, so the game's track, cart and checkpoints sit on the map."""
+    """0.9 (preview 11): the payload track as a slim ink rail, crimson hairlines on its edges and hot square ends; the
+    rest is clear, so the cart and checkpoints sit on the map. The game's track (its middle 19 units down in the
+    strip's 40) runs along the rail's middle; the rail lay under it before, a second line across the checkpoints."""
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    y0, y1 = int(h * 0.62), int(h * 0.80)
+    y0, y1 = round(h * 15 / 40), round(h * 23 / 40)
     import picks
     d.rectangle([0, y0, w, y1], fill=INK + (picks.panel_a(225),))
     d.rectangle([0, y0, w, y0 + 1], fill=RED + (200,))
@@ -814,8 +865,11 @@ def escort_strip(w=1024, h=128):
 
 
 def cp_rim(size=256):
+    """The capture ring's rim on a dark disc: the game's pie lies on it, and the scene no longer shows between them."""
+    import picks
     t = Tex(size, size, 2)
     m = size / 2
+    t.ellipse(m, m, size * 0.44, size * 0.44, fill=c(INK, picks.panel_a(200)))
     t.ellipse(m, m, size * 0.46, size * 0.46, outline=c(INK, 230), width=size * 0.06)
     t.ellipse(m, m, size * 0.44, size * 0.44, outline=c(RED), width=size * 0.015)
     for i in range(24):
@@ -823,6 +877,54 @@ def cp_rim(size=256):
         r0, r1 = size * 0.47, size * (0.5 if i % 6 == 0 else 0.49)
         t.line([(m + np.cos(a) * r0, m + np.sin(a) * r0), (m + np.cos(a) * r1, m + np.sin(a) * r1)], c(RED, 200),
                size * 0.01)
+    return t.result()
+
+
+CP_NOTE = (68, 30)           # units: the card with the reason a point cannot be taken, in the capture ring's place
+
+
+def cp_note(k=8):
+    """'Defend this point.', 'Capture blocked by enemy'...: the game writes them straight over the scene. A card of
+    their own, solid on PANELS: GLASS too (the ring passes under it), its line grey: a border has no team colours."""
+    w, h = CP_NOTE[0] * k, CP_NOTE[1] * k
+    t = Tex(w, h, 2)
+    t.poly(chamfer(1, 1, w - 1, h - 1, tr=30, bl=30), c(INK))
+    t.outline(chamfer(2, 2, w - 2, h - 2, tr=30, bl=30), c(WHITE, 110), 3)
+    return t.result()
+
+
+CP_CAPPER = (12, 17)         # units: the figure of the player on the point, its box in controlpointicon.res
+
+
+def cp_capper(k=16):
+    """A player taking the point: black on a light plate. The game's own black figure and count vanish on our dark
+    icons until the arrow passes behind them."""
+    w, h = CP_CAPPER[0] * k, CP_CAPPER[1] * k
+    t = Tex(w, h, 2)
+    t.rect(0, 0, w, h, c((255, 255, 255)))       # as the count's plate (ig_white)
+    m, u = w / 2, h / 17
+    t.ellipse(m, u * 4.1, u * 1.75, u * 1.75, fill=c(INK))
+    t.poly(chamfer(m - u * 3, u * 6.4, m + u * 3, u * 11.3, tl=u * 1.2, tr=u * 1.2), c(INK))
+    t.rect(m - u * 1.9, u * 10, m - u * 0.25, u * 15.4, c(INK))
+    t.rect(m + u * 0.25, u * 10, m + u * 1.9, u * 15.4, c(INK))
+    return t.result()
+
+
+def cp_timer(k=8):
+    """The seconds a point's own timer gives (some community maps): a plate that comes out from under the icon."""
+    w, h = 66 * k, 33 * k
+    t = Tex(w, h, 2)
+    x0, x1, y0, y1 = 20 * k, 45 * k, 7 * k, 26 * k
+    t.poly(chamfer(x0, y0, x1, y1, br=4 * k), c(INK, 232))
+    t.outline(chamfer(x0, y0, x1, y1, br=4 * k), c(WHITE, 110), k * 0.45)
+    return t.result()
+
+
+def cp_disc(size=128):
+    """What the game lays over a point's icon while it is taken (a white flash) and cuts its arrow to (the mask):
+    round like our icons. The stock ones are rounded squares, whose corners came out past the ring."""
+    t = Tex(size, size, 2)
+    t.ellipse(size / 2, size / 2, size * 0.485, size * 0.485, fill=c((255, 255, 255)))
     return t.result()
 
 
@@ -934,7 +1036,7 @@ def cart_home(team, square=False, opaque=False, size=128):
 def cart_badge(team, bottom=False, size=128):
     """The cart on the track: a pin in the team's colour, its point on the track, the cart drawn in its lower half
     (the game lays its arrows, the pushers' count and the recede timer over the upper half). The bottom variant
-    (payload race's lower track) points up."""
+    (payload race's lower track) points up, the cart still upright and under what the game lays on it."""
     t = Tex(size, size, 2)
     col = _team_col(team)
     dark = tuple(round(i * 0.78 + v * 0.22) for i, v in zip(INK, col))
@@ -949,25 +1051,27 @@ def cart_badge(team, bottom=False, size=128):
              (size * 0.57, y1 - e), (size * 0.5, size * 0.84), (size * 0.43, y1 - e), (x0 + e, y1 - e)]
     import picks
     t.poly(inset, c(dark, picks.panel_a(240)))
+    if bottom:
+        t.im = t.im.transpose(Image.FLIP_TOP_BOTTOM)
     # the cart: a tub on two wheels
-    cy = size * 0.5
+    cy = size * (0.74 if bottom else 0.5)
     t.poly([(size * 0.3, cy - size * 0.07), (size * 0.7, cy - size * 0.07), (size * 0.65, cy + size * 0.06),
             (size * 0.35, cy + size * 0.06)], c(WHITE))
     for wx in (size * 0.4, size * 0.6):
         t.ellipse(wx, cy + size * 0.1, size * 0.045, size * 0.045, fill=c(WHITE))
-    im = t.result()
-    return im.transpose(Image.FLIP_TOP_BOTTOM) if bottom else im
+    return t.result()
 
 
 def cart_alert(w=256, h=128):
-    """Over the cart when it is about to roll back: a hot crimson warning sign with a soft glow."""
+    """Payload race's alarm, pulsing behind the cart's badge, which covers the middle half of it: a warning sign on
+    either side of the badge and a glow along its edges (one large sign in the middle showed only its corners)."""
     t = Tex(w, h, 2)
-    m = w / 2
-    t.poly([(m, h * 0.08), (m + h * 0.48, h * 0.9), (m - h * 0.48, h * 0.9)], c(HOT))
-    t.glow(h * 0.06, HOT, 1.4)
-    t.poly([(m, h * 0.22), (m + h * 0.34, h * 0.82), (m - h * 0.34, h * 0.82)], c(INK, 235))
-    t.rect(m - h * 0.035, h * 0.38, m + h * 0.035, h * 0.64, c(WHITE))
-    t.rect(m - h * 0.035, h * 0.7, m + h * 0.035, h * 0.76, c(WHITE))
+    t.rect(w * 0.29, h * 0.17, w * 0.71, h * 0.83, c(HOT))
+    t.glow(h * 0.07, HOT, 1.6)
+    for m in (w * 0.125, w * 0.875):
+        t.poly([(m, h * 0.26), (m + h * 0.24, h * 0.71), (m - h * 0.24, h * 0.71)], c(HOT))
+        t.rect(m - h * 0.026, h * 0.42, m + h * 0.026, h * 0.565, c(WHITE))
+        t.rect(m - h * 0.026, h * 0.6, m + h * 0.026, h * 0.65, c(WHITE))
     return t.result()
 
 
@@ -1072,13 +1176,12 @@ def portrait_frame(w=128, h=100):
     return t.result()
 
 
-def banner(team, mirror=False, w=1024, h=256):
+def banner(team, mirror=False, w=1024, h=256, hatch=True):
     """Scoreboard / win panel team head, the friends panel's header in the team's colour: black glass, the team tab
-    on the outer end, ■ 青 // BLU in mono and a hatch toward the middle."""
+    on the outer end, ■ 青 // BLU in mono and a hatch toward the middle (none on the win panel, where it was under the
+    score's digits)."""
     col = TEAM[team]
-    import picks
-    t = glass(w, h, cuts={'tr' if mirror else 'tl': h * 0.16},
-              fill_a=picks.GLASS_A + 20 if picks.get('panels') == 'glass' else 232, edge=col, edge_a=150)
+    t = glass(w, h, cuts={'tr' if mirror else 'tl': h * 0.16}, fill_a=page_a(232), edge=col, edge_a=150)
     jp, en = ('青', 'BLU') if team == 'blue' else ('赤', 'RED')
     if mirror:
         t.rect(w - 10, 0, w, h, c(col))
@@ -1087,31 +1190,58 @@ def banner(team, mirror=False, w=1024, h=256):
         t.rect(w - 34 - t.width('  //  ', ('mono', 34)) - t.width(jp, ('jp5', 34)) - t.width(en, ('mono', 38)) - 30,
                h * 0.15 - 10, w - 34 - t.width('  //  ', ('mono', 34)) - t.width(jp, ('jp5', 34))
                - t.width(en, ('mono', 38)) - 10, h * 0.15 + 10, c(col))
-        t.hatch(w * 0.06, h * 0.12, w * 0.26, h * 0.26, RED_DIM, 255, step=14, width=4)
+        if hatch:
+            t.hatch(w * 0.06, h * 0.12, w * 0.26, h * 0.26, RED_DIM, 255, step=14, width=4)
     else:
         t.rect(0, 0, 10, h, c(col))
         t.rect(34, h * 0.15 - 10, 54, h * 0.15 + 10, c(col))
         t.mixed(64, h * 0.15, [(jp, ('jp5', 34), c(col)), ('  //  ', ('mono', 34), c(col, 150)),
                               (en, ('mono', 38), c(col))], 'lm')
-        t.hatch(w * 0.74, h * 0.12, w * 0.94, h * 0.26, RED_DIM, 255, step=14, width=4)
+        if hatch:
+            t.hatch(w * 0.74, h * 0.12, w * 0.94, h * 0.26, RED_DIM, 255, step=14, width=4)
     t.line([(0, h - 3), (w, h - 3)], c(col, 120), 3)
     return t.result()
 
 
-def score_main(w=1024, h=656):
-    """The scoreboard's page: black glass with two cut corners and the crimson hairline."""
+def page_a(solid):
+    """The alpha of the pages full of small text in the game's own colours (the scoreboard): on PANELS: GLASS denser
+    than a card, so the dark blue and dark red of the dead stay readable over a bright scene."""
     import picks
-    t = glass(w, h, cuts={'tl': 24, 'br': 24}, fill_a=picks.GLASS_A if picks.get('panels') == 'glass' else 232,
-              edge_a=120)
+    return picks.GLASS_A + 45 if picks.get('panels') == 'glass' else solid
+
+
+def score_main(w=1024, h=717):
+    """The scoreboard's page in MvM: black glass with two cut corners and the crimson hairline."""
+    return glass(w, h, cuts={'tl': 24, 'br': 24}, fill_a=page_a(232), edge_a=120).result()
+
+
+def score_page(w=1024, h=603):
+    """The scoreboard's page under the team heads: their foot lines are its top edge, its other sides a crimson
+    hairline, the bottom right corner cut."""
+    k = 24
+    t = glass(w, h, cuts={'br': k}, fill_a=page_a(232), edge=None)
+    t.line([(0.6, 0), (0.6, h - 0.6), (w - k, h - 0.6), (w - 0.6, h - k), (w - 0.6, 0)], c(RED, 180), 1.2)
+    arm = 98
+    t.line([(w - k - arm, h - 0.6), (w - k, h - 0.6), (w - 0.6, h - k), (w - 0.6, h - k - arm)], c(HOT, 255), 1.8)
     return t.result()
 
 
-def win_page(w=1024, h=672):
+def score_time(w=288, h=292):
+    """The time box between the team heads: the same glass, a hairline at the top and one at the foot (the heads' own
+    edges stand left and right of it)."""
+    t = glass(w, h, fill_a=page_a(232), edge=None, wall=None)
+    t.rect(0, 0, w, 3, c(RED, 200))
+    t.rect(0, h - 3, w, h, c(RED, 200))
+    t.rect(w / 2 - 22, 0, w / 2 + 22, 6, c(RED))
+    return t.result()
+
+
+def win_page(w=1024, h=672, k=1.0):
     """End-of-round page: black glass, ■ 勝負 // ROUND OVER in the top right corner. Near solid: the centre strip
     (stickies, ÜberCharge, metal) sits under its list of top players."""
-    t = glass(w, h, cuts={'tr': 40, 'bl': 40}, fill_a=246, edge_a=150)
-    t.mixed(w - 64, 30, [('勝負', ('jp5', 26), c(RED)), ('  //  ', ('mono', 26), c(RED, 150)),
-                         ('ROUND OVER', ('mono', 28), c(RED))], 'rm')
+    t = glass(w, h, cuts={'tr': 40 * k, 'bl': 40 * k}, fill_a=246, edge_a=150)
+    t.mixed(w - 64 * k, 30 * k, [('勝負', ('jp5', round(26 * k)), c(RED)), ('  //  ', ('mono', round(26 * k)), c(RED, 150)),
+                                 ('ROUND OVER', ('mono', round(28 * k)), c(RED))], 'rm')
     return t.result()
 
 
@@ -1846,13 +1976,19 @@ def hud_cards(out):
     out.thumb('spec_bar_top', spec_bar('bottom'))
     out.thumb('popup_head', popup_head())
     out.thumb('spec_bar_bot', spec_bar('top'))
-    out.thumb('menu_bg', menu_bg(), team=True)
+    import build
+    for name, size in build.MENU_CARDS.items():
+        out.thumb(name, menu_bg(*size), team=True)
     for state in MENU_TONES:
         out.thumb('menu_item_' + state, menu_item(state), team=True)
     out.thumb('menu_key', menu_key())
-    out.thumb('disguise_card', notif_card('ink'))
+    for team in ('red', 'blue'):
+        out.thumb(f'disguise_{team}', disguise_card(team))
     out.thumb('escort_strip', escort_strip(), team=True)
     out.thumb('cp_rim', cp_rim(), team=True)
+    out.thumb('cp_note', cp_note())
+    out.thumb('cp_capper', cp_capper())
+    out.thumb('cp_timer', cp_timer())
     out.thumb('intel_card', intel_card())
     out.thumb('ctf_bar', ctf_bar())
     out.thumb('top_band', top_band())
@@ -1869,6 +2005,12 @@ def objective_icons(out, pdir):
             continue
         team = 'blue' if '_blu' in name else 'red' if '_red' in name else 'neutral'
         out.thumb('obj/' + name, cp_icon(read_vtf(f), team))
+    # the flash and the arrow's mask: round. The mask is a second texture of the game's own arrow material, so it goes
+    # in the stock one's place itself
+    out.thumb('obj/icon_obj_white', cp_disc())
+    p = os.path.join(out.root, 'materials', 'sprites', 'obj_icons')
+    os.makedirs(p, exist_ok=True)
+    write_vtf(os.path.join(p, 'icon_obj_cap_mask.vtf'), cp_disc(), alpha=True)
     hud = os.path.join(pdir, 'materials', 'hud')
     for name in ('blue', 'red', 'grey', 'grey_with_red'):
         team = name if name in ('blue', 'red') else ('ink' if name == 'grey' else 'red')
@@ -1942,6 +2084,25 @@ def portrait_cards(out, pdir):
         out.thumb(f'team_tag_{name}_h', team_tag(team, hover=True))
 
 
+def page_cards(out):
+    """The cards of the scoreboard, the win panel, the loadout's search and the crafting page."""
+    out.thumb('score_blue', banner('blue', h=263))
+    out.thumb('score_red', banner('red', mirror=True, h=263))
+    out.thumb('score_main', score_main())
+    out.thumb('score_page', score_page())
+    out.thumb('score_time', score_time(), mips=False)
+    out.thumb('rule_v', rule_v(), mips=False)
+    out.thumb('win_blue', banner('blue', h=276, hatch=False))
+    out.thumb('win_red', banner('red', mirror=True, h=276, hatch=False))
+    out.thumb('win_page', win_page())
+    out.thumb('win_page_wide', win_page(1024, 378, 0.72))      # arena's (screens.arena_winpanel): 406 x 150 units
+    out.thumb('search_bar', search_bar())
+    out.thumb('search_field', search_bar(chip=False))
+    out.thumb('craft_list', craft_card(512, 614))
+    out.thumb('craft_recipe', craft_card(512, 586, band=0.14))
+    out.thumb('craft_chip', craft_chip())
+
+
 def menu_art(out, portraits=None):
     import screens
     scene = menu_background()
@@ -1966,16 +2127,7 @@ def menu_art(out, portraits=None):
         out.thumb(name, layout_preview(scene, alt, cards))
         out.thumb(name + '_h', layout_preview(scene, alt, cards, hover=True))
     settings_previews(out, scene, cards, portraits)
-    out.thumb('score_blue', banner('blue'))
-    out.thumb('score_red', banner('red', mirror=True))
-    out.thumb('score_main', score_main())
-    out.thumb('rule_v', rule_v(), mips=False)
-    out.thumb('win_page', win_page())
-    out.thumb('search_bar', search_bar())
-    out.thumb('search_field', search_bar(chip=False))
-    out.thumb('craft_list', craft_card(512, 614))
-    out.thumb('craft_recipe', craft_card(512, 586, band=0.14))
-    out.thumb('craft_chip', craft_chip())
+    page_cards(out)
 
 
 def build(root, preview=None, portraits=None):

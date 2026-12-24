@@ -162,7 +162,7 @@
 			"ypos"		"3"
 			"wide"		"30"
 			"tall"		"20"
-			"fgcolor"		"CreditsGreen"
+			"fgcolor"		"132 204 96 255"
 		}
 	}
 }

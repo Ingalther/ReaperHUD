@@ -21,7 +21,7 @@
 		"playerpanels_kv"
 		{
 			"visible"		"0"
-			"wide"		"50"
+			"wide"		"46"
 			"tall"		"33"
 			"zpos"		"1"
 			"color_ready"		"0 255 0 220"
@@ -31,10 +31,10 @@
 				"ControlName"		"CExLabel"
 				"fieldName"		"playername"
 				"font"		"DefaultVerySmall"
-				"xpos"		"5"
-				"ypos"		"24"
+				"xpos"		"4"
+				"ypos"		"23"
 				"zpos"		"5"
-				"wide"		"50"
+				"wide"		"40"
 				"tall"		"8"
 				"autoResize"		"0"
 				"pinCorner"		"0"
@@ -43,9 +43,9 @@
 				"textAlignment"		"north-west"
 				"if_mvm"
 				{
-					"xpos"		"0"
+					"xpos"		"2"
 					"ypos"		"25"
-					"wide"		"55"
+					"wide"		"47"
 					"textAlignment"		"center"
 					"font"		"PlayerPanelPlayerName"
 				}
@@ -55,17 +55,17 @@
 				"ControlName"		"CTFClassImage"
 				"fieldName"		"classimage"
 				"xpos"		"2"
-				"ypos"		"2"
+				"ypos"		"3"
 				"zpos"		"2"
-				"wide"		"22"
-				"tall"		"22"
+				"wide"		"18"
+				"tall"		"18"
 				"visible"		"1"
 				"enabled"		"1"
 				"image"		"../hud/class_scoutred"
 				"scaleImage"		"1"
 				"if_mvm"
 				{
-					"xpos"		"5"
+					"xpos"		"4"
 					"ypos"		"4"
 					"wide"		"20"
 					"tall"		"20"
@@ -76,11 +76,11 @@
 			{
 				"ControlName"		"Panel"
 				"fieldName"		"classimagebg"
-				"xpos"		"5"
-				"ypos"		"4"
+				"xpos"		"2"
+				"ypos"		"3"
 				"zpos"		"2"
-				"wide"		"20"
-				"tall"		"20"
+				"wide"		"18"
+				"tall"		"18"
 				"visible"		"0"
 				"enabled"		"1"
 				"bgcolor_override"		"Black"
@@ -88,17 +88,21 @@
 				"if_mvm"
 				{
 					"visible"		"1"
+					"xpos"		"4"
+					"ypos"		"4"
+					"wide"		"20"
+					"tall"		"20"
 				}
 			}
 			"HealthIcon"
 			{
 				"ControlName"		"EditablePanel"
 				"fieldName"		"HealthIcon"
-				"xpos"		"22"
-				"ypos"		"-3"
+				"xpos"		"21"
+				"ypos"		"3"
 				"zpos"		"3"
-				"wide"		"32"
-				"tall"		"32"
+				"wide"		"24"
+				"tall"		"13"
 				"visible"		"1"
 				"enabled"		"1"
 				"HealthBonusPosAdj"		"10"
@@ -106,12 +110,19 @@
 				"TFFont"		"HudFontSmallest"
 				"HealthDeathWarningColor"		"HUDDeathWarning"
 				"TextColor"		"HudOffWhite"
+				"if_mvm"
+				{
+					"xpos"		"26"
+					"ypos"		"4"
+					"wide"		"24"
+					"tall"		"13"
+				}
 			}
 			"ReadyBG"
 			{
 				"ControlName"		"ScalableImagePanel"
 				"fieldName"		"ReadyBG"
-				"xpos"		"30"
+				"xpos"		"25"
 				"ypos"		"6"
 				"zpos"		"-1"
 				"wide"		"16"
@@ -128,13 +139,14 @@
 				"if_mvm"
 				{
 					"visible"		"1"
+					"xpos"		"30"
 				}
 			}
 			"ReadyImage"
 			{
 				"ControlName"		"ImagePanel"
 				"fieldName"		"ReadyImage"
-				"xpos"		"32"
+				"xpos"		"27"
 				"ypos"		"8"
 				"zpos"		"0"
 				"wide"		"12"
@@ -148,6 +160,7 @@
 				"if_mvm"
 				{
 					"visible"		"1"
+					"xpos"		"32"
 				}
 			}
 			"respawntime"
@@ -155,19 +168,23 @@
 				"ControlName"		"CExLabel"
 				"fieldName"		"respawntime"
 				"font"		"DefaultSmall"
-				"xpos"		"30"
-				"ypos"		"18"
+				"xpos"		"21"
+				"ypos"		"3"
 				"zpos"		"5"
-				"wide"		"23"
-				"tall"		"10"
+				"wide"		"19"
+				"tall"		"13"
 				"autoResize"		"0"
 				"pinCorner"		"0"
 				"visible"		"1"
 				"labelText"		"%respawntime%"
-				"textAlignment"		"west"
+				"textAlignment"		"center"
 				"if_mvm"
 				{
-					"ypos"		"17"
+					"ypos"		"4"
+					"xpos"		"26"
+					"textAlignment"		"center"
+					"wide"		"19"
+					"tall"		"13"
 				}
 			}
 			"chargeamount"
@@ -175,17 +192,25 @@
 				"ControlName"		"CExLabel"
 				"fieldName"		"chargeamount"
 				"font"		"DefaultSmall"
-				"xpos"		"25"
-				"ypos"		"17"
+				"xpos"		"21"
+				"ypos"		"16"
 				"zpos"		"6"
-				"wide"		"25"
-				"tall"		"15"
+				"wide"		"24"
+				"tall"		"9"
 				"autoResize"		"0"
 				"pinCorner"		"0"
 				"visible"		"1"
 				"labelText"		"%chargeamount%"
-				"textAlignment"		"north"
-				"fgcolor"		"0 255 0 255"
+				"textAlignment"		"center"
+				"fgcolor"		"RK_Text"
+				"if_mvm"
+				{
+					"xpos"		"26"
+					"ypos"		"17"
+					"wide"		"24"
+					"tall"		"9"
+					"textAlignment"		"center"
+				}
 			}
 			"specindex"
 			{
@@ -205,7 +230,7 @@
 			}
 			"if_mvm"
 			{
-				"wide"		"55"
+				"wide"		"51"
 				"tall"		"35"
 			}
 		}
@@ -224,6 +249,11 @@
 		"fieldName"		"TopBar"
 		"visible"		"0"
 		"tall"		"0"
+		"wide"		"0"
+		"if_mvm"
+		{
+			"tall"		"48"
+		}
 	}
 	"BottomBar"
 	{
@@ -247,7 +277,7 @@
 		"ControlName"		"CExLabel"
 		"fieldName"		"ReinforcementsLabel"
 		"xpos"		"c-160"
-		"ypos"		"37"
+		"ypos"		"40"
 		"wide"		"320"
 		"tall"		"29"
 		"autoResize"		"0"
@@ -259,9 +289,7 @@
 		"font"		"RK_NoticeTitle"
 		"if_mvm"
 		{
-			"xpos"		"c-190"
-			"ypos"		"1"
-			"wide"		"380"
+			"ypos"		"2"
 			"textAlignment"		"center"
 		}
 		"zpos"		"2"
@@ -275,7 +303,7 @@
 		"ControlName"		"CExLabel"
 		"fieldName"		"BuyBackLabel"
 		"xpos"		"c-190"
-		"ypos"		"16"
+		"ypos"		"32"
 		"wide"		"380"
 		"tall"		"14"
 		"autoResize"		"0"
@@ -284,7 +312,7 @@
 		"enabled"		"1"
 		"labelText"		"#TF_PVE_Buyback"
 		"textAlignment"		"center"
-		"font"		"HudFontSmall"
+		"font"		"RK_SpecMap"
 		"wrap"		"1"
 		"centerwrap"		"1"
 		"if_mvm"

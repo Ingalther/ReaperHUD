@@ -77,6 +77,94 @@
 			"enabled"		"1"
 			"textAlignment"		"center"
 		}
+		"RK_TimerBG"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"WaitingForPlayersLabel"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"WaitingForPlayersBG"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"OvertimeLabel"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"OvertimeBG"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"SuddenDeathLabel"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"SuddenDeathBG"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"SetupLabel"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"SetupBG"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"ServerTimeLimitLabel"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
+		"ServerTimeLimitLabelBG"
+		{
+			"visible"		"0"
+			"xpos"		"0"
+			"ypos"		"-100"
+			"wide"		"0"
+			"tall"		"0"
+		}
 	}
 	"StopWatchScoreToBeat"
 	{
@@ -148,22 +236,22 @@
 		"ControlName"		"ScalableImagePanel"
 		"fieldName"		"HudStopWatchDescriptionBG"
 		"xpos"		"0"
-		"ypos"		"27"
+		"ypos"		"37"
 		"zpos"		"-1"
 		"wide"		"125"
-		"tall"		"19"
+		"tall"		"13"
 		"autoResize"		"0"
 		"pinCorner"		"0"
 		"visible"		"0"
 		"enabled"		"1"
-		"image"		"../hud/objectives_timepanel_suddendeath"
-		"src_corner_height"		"2"
-		"src_corner_width"		"2"
-		"draw_corner_width"		"2"
-		"draw_corner_height"		"2"
+		"image"		"replay/thumbnails/rk/panel_thin"
+		"src_corner_height"		"23"
+		"src_corner_width"		"23"
+		"draw_corner_width"		"4"
+		"draw_corner_height"		"4"
 		"if_comp"
 		{
-			"ypos"		"42"
+			"ypos"		"52"
 		}
 	}
 	"StopWatchDescriptionLabel"
@@ -174,10 +262,10 @@
 		"labelText"		"%descriptionlabel%"
 		"textAlignment"		"center"
 		"xpos"		"0"
-		"ypos"		"23"
+		"ypos"		"37"
 		"zpos"		"4"
 		"wide"		"125"
-		"tall"		"30"
+		"tall"		"13"
 		"autoResize"		"0"
 		"pinCorner"		"0"
 		"visible"		"0"
@@ -185,7 +273,7 @@
 		"wrap"		"0"
 		"if_comp"
 		{
-			"ypos"		"38"
+			"ypos"		"52"
 		}
 	}
 }

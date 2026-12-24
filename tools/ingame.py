@@ -82,8 +82,12 @@ FONTS = {
     'RK_ReserveNum': font_block('Rajdhani SemiBold', RESERVE_T, 600),
     'RK_StreakNum': font_block('Rajdhani', 9, 700),           # "03": 16 px
     'RK_StripNum': font_block('Rajdhani', 11, 700),
+    'RK_FloatNum': font_block('Rajdhani', 15, 700, outline=1),      # health and metal gained or spent: over the scene
+    'RK_Hint': font_block('Share Tech Mono', 8, 400, outline=1),
     'RK_UberNum': font_block('Rajdhani', 15, 700),            # the Über card's percent: 44 px           # counts on the meter strips: 19 px
     'RK_StripLabel': font_block('Share Tech Mono', 7, 400),   # the game's meter names: 14 px mono
+    # under the timer, straight over the scene (the sky, more often than not): the time a capture adds
+    'RK_TimeAdd': font_block('Rajdhani', 11, 700, outline=1),
     # target ID: its card is mostly see-through, so the lettering carries a shadow of its own
     'RK_TidName': font_block('Tektur SemiBold', 11, 600, dropshadow=1),   # the name: 20 px
     # its second line (a Medic's ÜberCharge, a building's upgrade progress...): the name's face, 18 px
@@ -94,8 +98,15 @@ FONTS = {
     'RK_Feed': font_block('Tektur SemiBold', 11, 600),
     'RK_Timer': font_block('Rajdhani', 18, 700),                      # round timer: 32 px
     'RK_TimerHalf': font_block('Rajdhani', 12, 700),                  # KOTH in a match: two times in one box
-    'RK_TopScore': font_block('Rajdhani', 15, 700, outline=1),        # CTF scores in the timer box: 34 px
     'RK_SlotTime': font_block('Rajdhani', 7, 700, outline=1),         # respawn seconds on a teammate's slot
+    'RK_QueueLine': font_block('Rajdhani', 10, 700, outline=1),       # "Searching for a match" (extras.queue_status)
+    'RK_EventBig': font_block('Rajdhani', 22, 700, outline=1),        # PASS Time's events (patch_passtime)
+    'RK_Event': font_block('Rajdhani', 14, 700, outline=1),
+    # the tracked achievements, straight over the scene at the top left: the stock's were drawn additively, so they
+    # faded away over a bright sky
+    'AchievementTracker_Name': font_block('Rajdhani', 9, 700, outline=1),
+    'AchievementTracker_NameGlow': font_block('Rajdhani', 9, 700, additive=1, blur=3),      # lies on the name
+    'AchievementTracker_Desc': font_block('Tektur SemiBold', 7, 600, outline=1),
     'RK_Damage': font_block('Rajdhani', 14, 700, outline=1),          # damage numbers: 24 px
     'RK_DamageBig': font_block('Rajdhani', 17, 700, outline=1),       # 30 px
     # chat history: 23 px with a shadow (17 read too small). Its own name, set in basechat.res, so ChatFont can
@@ -345,14 +356,14 @@ def hsegs(p, x0, y0, x1, y1, n, color, alpha, gap=2.0):
     p.rects([(x0 + i * (w + gap), y0, x0 + i * (w + gap) + w, y1) for i in range(n)], c(color, alpha))
 
 
-def mul_texture(wu, hu, n, vertical=False, gap=2.0, k=4.0, thirds=False):
+def mul_texture(wu, hu, n, vertical=False, gap=2.0, k=4.0, thirds=False, color=RED):
     """Modulate sheet for a bar the game paints white: crimson windows (white x crimson = the preview's crimson, the
     grey track goes deep crimson) with black gaps between n segments. Opaque: the shader only multiplies.
     thirds: the sheet is three times the bar's width and only its middle third has windows (see GAUGE_FILL)."""
     p = Px(wu, hu, k)
     p.rect(0, 0, p.W, p.H, c((0, 0, 0)))
     x0, x1 = (p.W / 3, p.W * 2 / 3) if thirds else (0, p.W)
-    (vsegs if vertical else hsegs)(p, x0, 0, x1, p.H, n, RED, 255, gap)
+    (vsegs if vertical else hsegs)(p, x0, 0, x1, p.H, n, color, 255, gap)
     return p.result()
 
 
@@ -384,21 +395,76 @@ GAUGE_SIDES = {'l': (GAUGE[0] - GAUGE[2] - 2, GAUGE[1], GAUGE[2] + 2, GAUGE[3]),
 # three gauges wide, the outer thirds under pieces of the card)
 GAUGES = {'classic': (176, 14, 5, 44), 'pillar': (167, 12, 9, 47)}
 HPBAR = 'classic'
-# PILLAR's overheal: the game grows PlayerStatusHealthBonusImage from its own box by up to HealthBonusPosAdj units on
-# every side, in step with the overheal (none at full health, all at the most a Medic gives). Its box is a flat line
-# on the column's top edge and its picture is clear in the lower half (tex_overheal), so a white column rises out of
-# the top of the bar, up to OVERHEAL_RISE units; the side pieces reach that far up too and hide its growth sideways.
+# PILLAR's overheal is a second level in the column, over the health's: the game grows PlayerStatusHealthBonusImage
+# from its own box by up to HealthBonusPosAdj on every side, in step with the overheal (none at full health, all at the
+# most a Medic gives). Its box is a flat line on the column's foot, OVER_WIDE column heights wide, and its picture is
+# clear but for a band down the middle of its upper half (tex_overheal): the band climbs the column from the foot to the
+# top. The box is that wide so its growth sideways hardly widens the band: it always covers the column's width, and
+# what it gains goes under the side pieces. A bright line rides on the band's top edge (tex_overheal_line: pinned to
+# the game's panel, which vgui follows as it grows).
 # The game grows the same image near death too (tf_hud_playerstatus.cpp), so there the HUD's animations keep it unseen
 # (HudHealthDyingPulse alpha 0, HudHealthBonusPulse 255).
-OVERHEAL_RISE = 10
-# HealthBonusPosAdj is a plain int in the game: screen pixels, not HUD units (overheal_adj). The player's screen height
-# when the build knows it (set_screen); else 720, so the column never rises past the card on a screen that high or more
-SCREEN_H = 720
+OVER_WIDE = 10
+OVER_SPARE = 1.5   # the band is this many units wider than the column either side
+# HealthBonusPosAdj is a plain int in the game: screen pixels, not HUD units (overheal_adj). The player's screen height,
+# when the build knows it (set_screen)
+SCREEN_H = None
 
 
-def overheal_adj(units):
-    """HealthBonusPosAdj for a growth of `units` HUD units on this build's screen (SCREEN_H)."""
-    return max(1, round(units * SCREEN_H / 480))
+def overheal_adj(units, room=0):
+    """HealthBonusPosAdj for a growth of `units` HUD units on this build's screen (SCREEN_H). When the build does not
+    know the screen: as much as stays inside `units` and the `room` above them that hides the rest on a screen of
+    720 lines, the lowest anyone plays on (on a higher one the level then stops short of the top)."""
+    if SCREEN_H:
+        return max(1, int(units * SCREEN_H / 480))
+    return max(1, int((units + room) * 720 / 480))
+
+
+def overheal_box(gauge, spare=0):
+    """The overheal image's box, pinned with its top left corner to the gauge's bottom left one (see OVER_WIDE), or to
+    its sheet's, `spare` units further left (sheet_spare)."""
+    x, y, w, h = gauge
+    return dict(xpos=spare - OVER_WIDE * h // 2, ypos=0, wide=w + OVER_WIDE * h, tall=0, pin_to_sibling='RK_HealthMul',
+                pin_corner_to_sibling='PIN_TOPLEFT', pin_to_sibling_corner='PIN_BOTTOMLEFT')
+
+
+# the tags' sheet over the gauge reaches this many units past it either side, and the dark track under it on all sides,
+# both under the plate. vgui cuts each place and size to whole pixels on its own: as large as the gauge, they could end
+# a pixel before the plate's window does, and there the white fill, three gauges wide, or the game's world showed as a
+# thin bright line (at 1600x900 and 1680x1050)
+SHEET_SPARE = 1
+
+
+def sheet_spare(img, wu):
+    """A gauge's sheet, wu units wide, with its edges drawn out by SHEET_SPARE units on both sides."""
+    a = np.asarray(img)
+    n = round(a.shape[1] * SHEET_SPARE / wu)
+    return Image.fromarray(np.pad(a, ((0, 0), (n, n), (0, 0)), 'edge'), 'RGBA')
+
+
+def track_box(gauge):
+    """The dark track's box under a tag's gauge (gauge_track)."""
+    x, y, w, h = gauge
+    return dict(xpos=x - SHEET_SPARE, ypos=y - SHEET_SPARE, wide=w + 2 * SHEET_SPARE, tall=h + 2 * SHEET_SPARE)
+
+
+def gauge_track(gauge, marks):
+    """A tag's gauge under its fill, opaque dark, SHEET_SPARE units larger than it on all sides: marks(p, x0, y0, x1, y1)
+    draws the empty gauge's faint marks where the gauge is."""
+    n = SHEET_SPARE
+    p = Px(gauge[2] + 2 * n, gauge[3] + 2 * n, k=4)
+    p.rect(0, 0, p.W, p.H, c(CARD_FILL))
+    marks(p, n * PX, n * PX, p.W - n * PX, p.H - n * PX)
+    return p.result()
+
+
+# how each piece round the gauge is pinned to it: (its own corner, the gauge's). 't' (PILLAR) is a cap over the column:
+# after a change to a lower resolution without an update the overheal can climb past the column's top (HealthBonusPosAdj
+# is in pixels), and goes under it. It ends short of the card's cut corner
+GAUGE_PINS = {'l': ('PIN_TOPRIGHT', 'PIN_TOPLEFT'), 'r': ('PIN_TOPLEFT', 'PIN_TOPRIGHT'),
+              't': ('PIN_CENTER_BOTTOM', 'PIN_CENTER_TOP')}
+CAP_SIDE = 2       # the cap reaches this far past the column either side
+CAP_TOP = 1        # and up to here, under the card's outline
 
 
 def set_hpbar(mode):
@@ -406,9 +472,10 @@ def set_hpbar(mode):
     HPBAR = mode if mode in GAUGES else 'classic'
     GAUGE = GAUGES[HPBAR]
     GAUGE_FILL = (GAUGE[0] - GAUGE[2], GAUGE[1], GAUGE[2] * 3, GAUGE[3])
-    up = OVERHEAL_RISE if HPBAR == 'pillar' else 0   # PILLAR: over the overheal's sideways growth too
-    GAUGE_SIDES = {'l': (GAUGE[0] - GAUGE[2] - 2, GAUGE[1] - up, GAUGE[2] + 2, GAUGE[3] + up),
-                   'r': (GAUGE[0] + GAUGE[2], GAUGE[1] - up, CARD[2] - GAUGE[0] - GAUGE[2], GAUGE[3] + up)}
+    GAUGE_SIDES = {'l': (GAUGE[0] - GAUGE[2] - 2, GAUGE[1], GAUGE[2] + 2, GAUGE[3]),
+                   'r': (GAUGE[0] + GAUGE[2], GAUGE[1], CARD[2] - GAUGE[0] - GAUGE[2], GAUGE[3])}
+    if HPBAR == 'pillar':
+        GAUGE_SIDES['t'] = (GAUGE[0] - CAP_SIDE, CAP_TOP, GAUGE[2] + 2 * CAP_SIDE, GAUGE[1] - CAP_TOP)
 
 
 import picks as _picks
@@ -437,11 +504,13 @@ STRIP_STEP = 15
 STRIP_LABEL = (5, 3, 40, 7)
 STRIP_BAR = (46, 5, 60, 4)                    # (104, 11)-(240, 19) px: 22 segments
 STRIP_NUM = (46, 1, 60, 11)
+KART_COUNT_W = 24                             # the count beside a bar (the Halloween kart's damage, "150%")
 STRIP_COUNT = (0, 1, 112, 11)                 # a strip's count (stickies, metal, revenge...): centred on the strip
 CENTER = ('c-56', 340)                        # MINMODE: sticky / ÜberCharge centred between the plates (minmode.MM_Y)
 CHARGE_H = 4                                  # the charge-up bar under the centre strip, as long as the strip
 # target ID: (806, 600)-(1114, 648)
 TID_Y, TID_H = u(600), u(48)
+TID_SIGN = 6   # the picture before a killstreak's or a clip's number on the second line (patch_targetid)
 # Two layouts, picked in HUD Settings (cl_hud_minmode). The boxes above are the preview's: the cards in the bottom
 # corners, the old CORNERS layout; since 0.9 the *_minmode keys hold MINMODE instead (minmode.py). The default, CENTRED, pulls both cards in toward the
 # crosshair, their inner edges INNER units either side of the screen's centre, at the same height (plain keys). As in
@@ -453,6 +522,7 @@ INNER = 160
 # the objective strip at the bottom; the centre strip sits on the same line between them. At 396 the health card is as
 # high as in the corner layout (386 read as too high in the game); a Spy's disguise card under it stays clear.
 CENTRE_LINE = 396
+CP_GAP = 3                      # units between the control points' icons and the screen's foot, and between two rows of them
 HEALTH_DY = round(CENTRE_LINE - (CARD[1] + CARD[3] / 2))
 AMMO_DY = round(CENTRE_LINE - (AMMO[1] + AMMO[3] / 2))
 # HUD Settings' DISTANCE (picks.py, through update.bat) moves the CENTRED cards: CLOSE (INNER 160, the default), WIDE
@@ -477,7 +547,7 @@ INNER_MIN = 70                                # not closer than this to the cros
 def set_screen(units, height=None):
     global SCREEN_W, SCREEN_H
     SCREEN_W = units
-    SCREEN_H = height or 720
+    SCREEN_H = height
 
 
 def set_spread(mode):
@@ -532,21 +602,23 @@ def tex_health(glassy=None):
     return gauge_housing(im) if alpha < 255 else im
 
 
+HOUSING_RAMP = 26   # units over which the glass thickens into the gauge's housing
+
+
 def gauge_housing(im):
-    """PANELS: GLASS: the card's right end opaque, a full-height column from the gauge's left side piece to the edge
-    (the pieces over the stock cross's arms are opaque and must match the card under them), as SOLID draws it."""
+    """PANELS: GLASS: the card's right end is opaque, from the gauge's left side piece to the edge (the pieces over the
+    stock cross's arms are opaque and must match the card under them), as SOLID draws it. Left of it the glass
+    thickens into it over HOUSING_RAMP units: a hard edge there cut through the SIG meter and read as a box."""
     k = im.width / (CARD[2] * PX)
-    x0 = GAUGE_SIDES['l'][0] - 1
-    y0, y1 = 0, CARD[3]
-    a = np.asarray(im, np.float32).copy()
-    sl = (slice(max(0, round(y0 * PX * k)), round(y1 * PX * k)), slice(max(0, round(x0 * PX * k)), a.shape[1]))
-    region = a[sl]
-    rgb = region[..., :3] * region[..., 3:4] / 255 + np.array(CARD_FILL, np.float32) * (1 - region[..., 3:4] / 255)
-    inside = region[..., 3] > 0
-    region[..., :3] = np.where(inside[..., None], rgb, region[..., :3])
-    region[..., 3] = np.where(inside, 255, 0)
-    a[sl] = region
-    return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
+    a = np.asarray(im, np.float32) / 255
+    x = (np.arange(im.width) + 0.5) / (PX * k)
+    t = np.clip((x - (GAUGE_SIDES['l'][0] - 1 - HOUSING_RAMP)) / HOUSING_RAMP, 0, 1)
+    under = (t * t * (3 - 2 * t))[None, :, None] * (a[..., 3:4] > 0)     # the opaque card's strength under the art
+    fill = np.array(CARD_FILL, np.float32) / 255
+    alpha = a[..., 3:4] + under * (1 - a[..., 3:4])
+    rgb = (a[..., :3] * a[..., 3:4] + fill * under * (1 - a[..., 3:4])) / np.maximum(alpha, 1e-4)
+    out = np.dstack([np.where(alpha > 0, rgb, a[..., :3]), alpha])
+    return Image.fromarray((out * 255 + 0.5).clip(0, 255).astype(np.uint8), 'RGBA')
 
 
 def pillar_frame(p, gx, gy, gw, gh):
@@ -583,23 +655,66 @@ def pillar_mul(wu, hu, k=4.0):
     return p.result()
 
 
-def tex_overheal(up=True, w=32, h=128):
-    """PILLAR's overheal (see OVERHEAL_RISE): white liquid with darker scanlines and a hot edge on its far side, in
-    one half of a box the game grows about its middle; the other half is clear. up: the top half (the health card's
-    column rises out of the bar's top); down: the bottom half (the health tag's, which fills its gauge from the top,
-    the rest hidden under the tag's plate). White: the game makes the panel itself, a plain image that cannot follow
-    the team, and white reads apart from the team's colour of the health under it."""
-    t = Tex(w, h, 2)
-    y0, y1 = (0, h / 2) if up else (h / 2, h)
-    for i, y in enumerate(np.arange(y0, y1, 2.0)):
-        v = 190 if i % 2 else 246
-        t.rect(0, y, w, min(y1, y + 2), c((v, v, v)))
-    edge = max(2.0, h * 0.02)
-    if up:
-        t.rect(0, y0, w, y0 + edge, c(HOT))
-    else:
-        t.rect(0, y1 - edge, w, y1, c(HOT))
-    return t.result()
+# how white the overheal's band is from its top (0) to its foot (1): the health card's, under the line that rides on it
+# (tex_overheal_line), and the tag's, whose own top is the line: a line of its own would show at the gauge's foot, in
+# the plate's window, on the screens where vgui's rounding ends the gauge a pixel early (no animation hides it there)
+OVER_BAND = (0, 0.06, 0.25, 1), (0.9, 0.52, 0.2, 0.02)
+TAG_OVER_BAND = (0, 0.16, 0.22, 0.5, 1), (0.97, 0.97, 0.6, 0.28, 0.06)
+
+
+def tex_overheal(gauge, band=OVER_BAND, w=512, h=128):
+    """PILLAR's overheal (OVER_WIDE): a band down the middle of the picture's upper half, over the health's liquid:
+    white hot at its top, cooling into the liquid's own colour toward the foot. White: the game makes the panel itself,
+    a plain image that cannot follow the team."""
+    half = (gauge[2] / 2 + OVER_SPARE) / (gauge[2] + OVER_WIDE * gauge[3])     # of the picture's width
+    y = (np.arange(h) + 0.5) / (h / 2)                                         # 0 at the level's top, 1 at the foot
+    x = np.abs((np.arange(w) + 0.5) / w - 0.5)
+    a = np.where(y < 1, np.interp(y, *band), 0)
+    img = np.full((h, w, 4), 255, np.float32)
+    img[..., 3] = 255 * a[:, None] * np.clip((half - x) * w + 0.5, 0, 1)[None, :]
+    return Image.fromarray(np.rint(img).astype(np.uint8), 'RGBA')
+
+
+def tex_overheal_line(wu, hu, at, thick=1.3, k=8):
+    """The overheal's surface, wu x hu units: a white line `at` units down with a soft light round it."""
+    w, h = round(wu * k), round(hu * k)
+    y = (np.arange(h) + 0.5) / k - at
+    line = np.clip(np.minimum(y + 0.5 / k, thick - y) * k + 0.5, 0, 1)
+    light = np.exp(-(np.where(y < 0, -y, np.maximum(0, y - thick)) / 1.9) ** 2) * 0.62
+    light *= np.clip(np.minimum(y + at, hu - at - y) / 1.2, 0, 1)              # gone at the picture's edges
+    a = np.maximum(line, light)
+    img = np.full((h, w, 4), 255, np.float32)
+    img[..., 3] = 255 * a[:, None]
+    return Image.fromarray(np.rint(img).astype(np.uint8), 'RGBA')
+
+
+OVER_FRAME = (8, 8, 8, 6)     # the lit frame's light: how far past the column (left, top, right, bottom)
+
+
+def tex_overheal_frame(k=4):
+    """PILLAR, while overhealed: the column's frame lit up in the team's colour, its light on the card round it, and
+    the liquid's scanlines in the team's colour over the overheal's white."""
+    from PIL import ImageDraw, ImageFilter
+    l, t, r, b = (v * PX * k for v in OVER_FRAME)
+    gw, gh = GAUGE[2] * PX * k, GAUGE[3] * PX * k
+    W, H = round(l + gw + r), round(t + gh + b)
+    m = Image.new('L', (W, H), 0)
+    e = 1.5 * k                                    # the frame's line: 2 px off the column (pillar_frame)
+    ImageDraw.Draw(m).rectangle([l - e - k / 2, t - e - k / 2, l + gw + e + k / 2, t + gh + e + k / 2], outline=255,
+                                width=round(1.4 * k))
+    line = np.asarray(m, np.float32) / 255
+    near = np.asarray(m.filter(ImageFilter.GaussianBlur(1.6 * k)), np.float32) / 255 * 1.5
+    wide = np.asarray(m.filter(ImageFilter.GaussianBlur(4.5 * k)), np.float32) / 255 * 2.6
+    x, y = np.arange(W) + 0.5, np.arange(H) + 0.5
+    edge = np.clip(np.minimum(np.minimum(x, W - x)[None, :], np.minimum(y, H - y)[:, None]) / (5 * k), 0, 1)
+    a = np.maximum(line, np.clip(near + wide, 0, 0.85) * edge)
+    img = np.zeros((H, W, 4), np.float32)
+    img[..., :3] = np.array(HOT, np.float32) + (255 - np.array(HOT, np.float32)) * line[..., None] * 0.55
+    inside = (x > l)[None, :] * (x < l + gw)[None, :] * ((y > t) * (y < t + gh))[:, None]
+    lines = (((y - t) / k).astype(int) % 3 == 0)[:, None] * inside             # as pillar_mul's
+    img[..., :3] = np.where(inside[..., None], np.array(RED, np.float32), img[..., :3])
+    img[..., 3] = 255 * np.where(inside, lines * 0.6, a)
+    return Image.fromarray(np.rint(img).clip(0, 255).astype(np.uint8), 'RGBA')
 
 
 def gauge_mul():
@@ -647,7 +762,7 @@ def tex_critical():
             break
     p.rect(lx - 2, 9, max(end, label_end + 6), 27, c(HOT))
     p.mixed(lx + 6, 18, runs, 'lm')
-    return gauge_hole(p.result())
+    return gauge_hole(clip_card(p, 'tr'))
 
 
 def gauge_hole(im):
@@ -770,19 +885,19 @@ def tex_photo_fx():
     return p.result()
 
 
-def tex_streak():
-    p = Px(STREAK[2], STREAK[3])
-    p.mixed(0, p.H / 2, [('撃破 ', ('jp5', 11), c(RED)), ('STREAK', ('mono', 12), c(GREY))], 'lm')
+def tex_streak(p=None, x=0, grey=None):
+    p = p or Px(STREAK[2], STREAK[3])
+    p.mixed(x * PX, p.H / 2, [('撃破 ', ('jp5', 11), c(RED)), ('STREAK', ('mono', 12), c(grey or name_grey()))], 'lm')
     return p.result()
 
 
-def tex_slash(tall, em_px):
+def tex_slash(tall, em_px, grey=None):
     """Border art for the "/" in front of the max health / reserve: the glyph in the left column of a 9-slice
     texture (src corners 64 px), the rest clear. The label it sits on is only as wide as the number it shadows,
     so the slash shows exactly when the game shows that number."""
     p = Px(SLASH_W, tall, k=8)
     asc = int(tall * PX) * METRICS['Rajdhani SemiBold'][1]
-    p.text(0, asc, '/', ('raj6', em_px), c(GREY), 'ls')
+    p.text(0, asc, '/', ('raj6', em_px), c(grey or name_grey()), 'ls')
     col = p.result().resize((64, 128), Image.LANCZOS)
     out = Image.new('RGBA', (128, 128), (0, 0, 0, 0))
     out.alpha_composite(col, (0, 0))
@@ -816,9 +931,20 @@ def tex_ammo_low():
 IDLE_FPS, IDLE_FRAMES = 5, 35      # the passing glitch's flipbook: a 7 s loop
 
 
-def tex_idle_tears(box, seed, n=8):
+def clip_card(p, cut, cut_px=18):
+    """What a painter drew, cut to its card's outline: nothing of an overlay shows in the scene past the cut corner."""
+    from PIL import ImageChops, ImageDraw
+    im = p.result()
+    s = 4 * im.width / p.W
+    m = Image.new('L', (im.width * 4, im.height * 4), 0)
+    ImageDraw.Draw(m).polygon([(x * s, y * s) for x, y in chamfer(0, 0, p.W, p.H, **{cut: cut_px})], fill=255)
+    im.putalpha(ImageChops.multiply(im.getchannel('A'), m.resize(im.size, Image.LANCZOS)))
+    return im
+
+
+def tex_idle_tears(box, cut, seed, n=8):
     """One frame of the Wall's passing glitch over a card: torn bars of crimson, white and cyan across it and a couple of
-    solid slabs, nothing else."""
+    solid slabs, nothing else. cut: the card's cut corner."""
     x, y, w, h = box
     p = Px(w, h)
     tears(p, 0, 4, p.W, p.H - 4, n=n, seed=seed, alpha=235)
@@ -827,15 +953,15 @@ def tex_idle_tears(box, seed, n=8):
     for _ in range(2):
         bx, by = r.uniform(0, p.W * 0.7), r.uniform(p.H * 0.2, p.H * 0.8)
         p.rect(bx, by, bx + r.uniform(30, 90), by + r.uniform(3, 7), c(HOT, 170))
-    return p.result()
+    return clip_card(p, cut)
 
 
-def idle_flipbook(box, seed, start):
+def idle_flipbook(box, cut, seed, start):
     """The passing glitch as a looping flipbook (it plays by itself, no animation event needed: the events the game
     starts on a respawn do not reach both cards): clear frames, and at `start` a flicker of three glitch frames
     (on, off, on with other tears). 256 x 128 per frame."""
     blank = Image.new('RGBA', (256, 128), (0, 0, 0, 0))
-    on = {start: tex_idle_tears(box, seed), start + 2: tex_idle_tears(box, seed + 11, n=5)}
+    on = {start: tex_idle_tears(box, cut, seed), start + 2: tex_idle_tears(box, cut, seed + 11, n=5)}
     return [on[i].resize((256, 128), Image.LANCZOS) if i in on else blank for i in range(IDLE_FRAMES)]
 
 
@@ -854,6 +980,15 @@ def tex_flash(wu, hu, color, cut, cut_px=18):
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGBA').resize(p.result().size, Image.LANCZOS)
 
 
+LIGHT_GREY = (196, 191, 196)
+
+
+def name_grey():
+    """The grey of a strip's name and of the reserve and max health, lighter on PANELS: GLASS, where the scene lights up
+    the glass behind it."""
+    return LIGHT_GREY if _picks.get('panels') == 'glass' else GREY
+
+
 def tex_strip(label_txt=None, icon=None):
     """The BUFF BANNER strip: black glass; centre strips carry their own label (the item ones get the game's)."""
     import picks
@@ -867,14 +1002,14 @@ def tex_strip(label_txt=None, icon=None):
         p.rect(m - 2, m - s, m + 2, m + s, c(WHITE, 230))
         x = 34
     if label_txt:
-        p.text(x, p.H / 2, label_txt, ('mono', 11), c(GREY), 'lm')
+        p.text(x, p.H / 2, label_txt, ('mono', 11), c(name_grey()), 'lm')
     return p.result()
 
 
-def tex_strip_track(n=1):
-    """The bar's unlit segments under the game's bar (where the strip shows a count instead, it stays clear)."""
-    p = Px(STRIP_BAR[2], STRIP_BAR[3], k=4)
-    hsegs(p, 0, 0, p.W, p.H, n, WHITE, 24)
+def tex_strip_name(txt):
+    """A strip's name alone, at tex_strip's place, for a strip whose glass is another panel's (patch_pipes)."""
+    p = Px(STRIP[2], STRIP[3])
+    p.text(12, p.H / 2, txt, ('mono', 11), c(name_grey()), 'lm')
     return p.result()
 
 
@@ -924,12 +1059,15 @@ TAG = (31, 16)
 TAG_GAUGE = (25, 2, 4, 12)    # x, y, w, h in the tag: 6 segments
 TAG_GAUGE_FILL = (TAG_GAUGE[0] - TAG_GAUGE[2], TAG_GAUGE[1], TAG_GAUGE[2] * 3, TAG_GAUGE[3])   # see GAUGE_FILL
 TAG_SEGS, TAG_GAP = 6, 1.5
+# the bright line on top of the card's overheal (tex_overheal_line): width, height, the line's place in it
+OVER_LINE = (int(GAUGES['pillar'][2] + 2 * OVER_SPARE), 9, 4)
 
 
 def tag_overheal_adj():
-    """PILLAR: the tag's HealthBonusPosAdj, white all the way down at the most overheal. Over a player's head the game
-    gives the plain max health as the most (CFloatingHealthIcon::OnTick), so there any overheal is all white."""
-    return overheal_adj(TAG_GAUGE[3])
+    """PILLAR: the tag's HealthBonusPosAdj, the level at the gauge's top at the most overheal; what climbs past it is
+    under the plate. Over a player's head the game gives the plain max health as the most (CFloatingHealthIcon::OnTick),
+    so there any overheal fills the gauge."""
+    return overheal_adj(TAG_GAUGE[3], TAG_GAUGE[3] // 2)
 
 
 def tag_plate_z():
@@ -941,14 +1079,13 @@ def tex_tag_track():
     """The tag's gauge, under the fill: opaque dark, its six segments faint in white, which the Modulate sheet over
     the gauge turns into dim slots of the team's colour. PILLAR: the health card's empty column instead, faint
     scanlines (pillar_frame)."""
-    p = Px(*TAG_GAUGE[2:], k=4)
-    p.rect(0, 0, p.W, p.H, c(CARD_FILL))
-    if HPBAR == 'pillar':
-        p.rect(0, 0, p.W, p.H, c(WHITE, 22))
-        p.rects([(0, y, p.W, y + 1) for y in np.arange(1, p.H, 3)], c(WHITE, 26))
-    else:
-        vsegs(p, 0, 0, p.W, p.H, TAG_SEGS, WHITE, 70, gap=TAG_GAP)
-    return p.result()
+    def marks(p, x0, y0, x1, y1):
+        if HPBAR == 'pillar':
+            p.rect(x0, y0, x1, y1, c(WHITE, 22))
+            p.rects([(x0, y, x1, y + 1) for y in np.arange(y0 + 1, y1, 3)], c(WHITE, 26))
+        else:
+            vsegs(p, x0, y0, x1, y1, TAG_SEGS, WHITE, 70, gap=TAG_GAP)
+    return gauge_track(TAG_GAUGE, marks)
 
 
 def tag_mul():
@@ -1001,11 +1138,29 @@ def tex_tag_cover():
     return Image.fromarray(a, 'RGBA')
 
 
-def tex_tid_track():
-    """The tournament spectator panel's health gauge track (patch_tournament_health)."""
-    p = Px(3, 13, k=4)
-    vsegs(p, 0, 0, p.W, p.H, 8, WHITE, 22, gap=1.5)
-    return p.result()
+# a player's box (patch_player_boxes) has the health tag too, smaller: the number and a gauge on a black plate
+BOX_TAG = (24, 13)
+BOX_GAUGE = (19, 2, 3, 9)   # x, y, w, h in it
+BOX_SEGS, BOX_GAP = 6, 1.2
+
+
+def tex_box_track():
+    """The box's gauge, under its fill (patch_tournament_health)."""
+    return gauge_track(BOX_GAUGE, lambda p, x0, y0, x1, y1: vsegs(p, x0, y0, x1, y1, BOX_SEGS, WHITE, 70, gap=BOX_GAP))
+
+
+def tex_box_plate():
+    """Over the fill: the plate, opaque so the stock cross's arms either side of the gauge vanish under it, with a cut
+    corner and a window over the gauge, as in the tag's (tex_tag_plate). No hairline: the box has a frame."""
+    p = Px(*BOX_TAG, k=4)
+    p.poly(chamfer(0, 0, p.W, p.H, tl=6), c(CARD_FILL))
+    p.line([(1.5 * PX, p.H - 1.5), (6 * PX, p.H - 1.5)], c(WHITE, 200), 1.25)
+    a = np.asarray(p.result()).copy()
+    s = a.shape[1] / p.W
+    gx, gy, gw, gh = (v * PX for v in BOX_GAUGE)
+    ix, iy = 0.4 * PX, 0.3 * PX
+    a[round((gy + iy) * s):round((gy + gh - iy) * s), round((gx + ix) * s):round((gx + gw - ix) * s), 3] = 0
+    return Image.fromarray(a, 'RGBA')
 
 
 def tex_timer():
@@ -1017,7 +1172,63 @@ def tex_timer():
     scan_in(p, shape, WHITE, 10)
     torn(p, chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=11.5, br=11.5), seed=21, a=170)
     # game: the casual HUD does not say the game mode, so the preview's CAPTURE THE FLAG is a fixed line
-    p.text(p.W / 2, 48, 'ROUND TIME', ('mono', 9), c(GREY), 'mm')
+    p.text(p.W / 2, 48, 'ROUND TIME', ('mono', 9), c(name_grey()), 'mm')
+    return p.result()
+
+
+TIMER_LIT = (65, 30)   # KOTH's lit frame, units: 3 past the timer box at the sides, 4 under it
+
+
+def tex_timer_lit():
+    """KOTH outside a match: the frame the game puts behind the timer that is running (ActiveTimerBG, it blinks in),
+    a white rim round the box and its light outside it. Nothing where the box is: a glass one would show it."""
+    from PIL import ImageFilter
+    p = Px(*TIMER_LIT)
+    x0, x1, y1 = 3 * PX, (3 + TIMER[0]) * PX, TIMER[1] * PX
+    box = chamfer(x0, -8, x1, y1, bl=12, br=12)
+    light = Px(*TIMER_LIT)
+    light.poly(chamfer(x0 - 1.5, -8, x1 + 1.5, y1 + 1.5, bl=12, br=12), c(WHITE, 210))
+    im = light.t.im.filter(ImageFilter.GaussianBlur(1.6 * PX * p.t.im.width / p.W))
+    rim = Px(*TIMER_LIT)
+    rim.poly(chamfer(x0 - 1.6, -8, x1 + 1.6, y1 + 1.6, bl=12.6, br=12.6), c(WHITE, 235))
+    im.alpha_composite(rim.t.im)
+    hole = Px(*TIMER_LIT)
+    hole.poly(box, (255, 255, 255, 255))
+    a = np.asarray(im).copy()
+    a[..., :3] = 255
+    a[..., 3] = (a[..., 3].astype(np.uint16) * (255 - np.asarray(hole.t.im)[..., 3]) // 255).astype(np.uint8)
+    p.t.im.alpha_composite(Image.fromarray(a, 'RGBA'))
+    return p.result()
+
+
+ROUND_WIN = (4, 2)   # a round's mark on the timer box's top edge, units
+
+
+def tex_round_win(color, a):
+    """A round to win (a dim bar) or won (one in the team's colour), see patch_roundcounter."""
+    p = Px(*ROUND_WIN, k=4)
+    p.rect(0, 0, p.W, p.H, c(color, a))
+    return p.result()
+
+
+def tex_timer_state():
+    """The plate of the timer's state line (patch_timepanel): solid in GLASS too, CTF's PLAYING TO 3 is under it."""
+    p = Px(STATE_W, ROW_H)
+    p.poly(chamfer(0, 0, p.W, p.H, bl=8, br=8), c(PANEL))
+    p.outline(chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=7.5, br=7.5), c(RED, 190), 1)
+    return p.result()
+
+
+def tex_ctf_row():
+    """CTF's row under the timer box (patch_flag_scores): the captures' cells in their team's colour at its ends."""
+    import picks
+    p = Px(STATE_W + 2 * SCORE_W, ROW_H)
+    cell = SCORE_W * PX
+    p.poly([(cell, 0), (p.W - cell, 0), (p.W - cell, p.H), (cell, p.H)], c(PANEL, picks.panel_a(236)))
+    for x, corner, deep, color in ((0, 'bl', (18, 40, 84), TEAM_BLU), (p.W - cell, 'br', (104, 18, 26), TEAM_RED)):
+        p.poly(chamfer(x, 0, x + cell, p.H, **{corner: 8}), c(deep, 246))
+        p.rect(x, 0, x + cell, 1.5, c(color))
+    p.rect(cell, 0, p.W - cell, 1, c(WHITE, 60))
     return p.result()
 
 
@@ -1053,6 +1264,7 @@ def tex_slot_dots():
 UBER_CARD = (120, 26)                          # 0.9: ÜberCharge is a card under the crosshair (smaller: it took too much screen)
 UBER_BAR = (7, 15, 70, 5)                     # its 22-segment bar under the label
 UBER_PCT = (78, 3, 38, 20)                    # the percent, large, at its right
+UBER_PCT_W = 8                                 # the small "%" after it
 UBER_LABEL_X = 19                             # the label, clear of the resist icon (0-16)
 
 
@@ -1066,38 +1278,45 @@ def tex_uber_card():
         bx, by, bw, bh = (v * PX for v in UBER_BAR)   # (the bar's sheet multiplies all of the slot)
         p.rect(bx, by, bx + bw, by + bh, c(CARD_FILL))
     p.rect(p.W - 3, 10, p.W, p.H, c(RED))
-    # no ユーバー: the smaller card has no room for it. The label starts right of the Vaccinator's resist icon, which
-    # the game puts at the card's top left (patch_uber: 16 units)
-    tag_label(p, UBER_LABEL_X * PX, 13, 'ÜBERCHARGE')
     bx, by, bw, bh = (v * PX for v in UBER_BAR)
     hsegs(p, bx, by, bx + bw, by + bh, 1, WHITE, 24, gap=0)
     return p.result()
 
 
+def tex_uber_name():
+    """The card's label, a picture of its own: at a full charge READY takes its place (tex_uber_ready). No ユーバー: the
+    smaller card has no room for it. It starts right of the Vaccinator's resist icon, which the game puts at the card's
+    top left (patch_uber: 16 units)."""
+    p = Px(*UBER_CARD)
+    tag_label(p, UBER_LABEL_X * PX, 13, 'ÜBERCHARGE')
+    return p.result()
+
+
 def tex_uber_ready():
-    """ÜberCharge ready (HudMedicCharged flickers it in): the card's hairline burns, READY over the percent."""
+    """ÜberCharge ready (HudMedicCharged flickers it in, and takes the label away: blackwall.anims): the card's hairline
+    burns, READY in the label's place. The game leaves it on until the charge is spent, so it must not cover the
+    percent, which counts down meanwhile."""
     p = Px(*UBER_CARD)
     p.t.im.alpha_composite(tex_flash(UBER_CARD[0], UBER_CARD[1], HOT, 'tr', cut_px=10).resize(p.t.im.size,
                                                                                             Image.LANCZOS))
-    x, y, w, h = (v * PX for v in UBER_PCT)
-    p.rect(x - 6, y, p.W - 10, y + h, c(CARD_FILL))
-    p.text(p.W - 10, p.H / 2 + 1, 'READY', ('raj7', 29), c(WHITE), 'rm')
+    x = UBER_LABEL_X * PX
+    p.rect(x, 8, x + 9, 21, c(WHITE))
+    p.text(x + 15, 15.5, 'READY', ('raj7', 24), c(WHITE), 'lm')
     return p.result()
 
 
-def _old_tex_uber_ready():
-    """ÜberCharge ready (HudMedicCharged flickers it in): the strip's hairline burns and READY covers its label."""
-    p = Px(STRIP[2], STRIP[3])
-    p.t.im.alpha_composite(tex_flash(STRIP[2], STRIP[3], HOT, 'tr', cut_px=0).resize(p.t.im.size, Image.LANCZOS))
-    torn(p, [(0.5, 0.5), (p.W - 0.5, 0.5), (p.W - 0.5, p.H - 0.5), (0.5, p.H - 0.5)], seed=13, col=HOT, a=240)
-    p.rect(28, 5, 66, p.H - 5, c(HOT))
-    p.text(47, p.H / 2, 'READY', ('mono', 10), c(INK), 'mm')
+def tex_uber_pct():
+    """The "%" after the ÜberCharge's number, drawn as the border of the number's own label (patch_uber)."""
+    x, y, w, h = UBER_PCT
+    p = Px(w + UBER_PCT_W - 6, h, k=8)
+    asc = 6 * PX + int(9 * PX) * METRICS['Rajdhani'][1] + 1
+    p.text((w - 6) * PX, asc, '%', ('raj7', em('Rajdhani', 9)), c(name_grey()), 'ls')
     return p.result()
 
 
-MODULATE = {'ig_gauge_mul', 'ig_bar_mul', 'ig_tid_mul', 'ig_uber_mul', 'ig_tag_mul',
+MODULATE = {'ig_gauge_mul', 'ig_bar_mul', 'ig_box_mul', 'ig_uber_mul', 'ig_tag_mul',
             'ig_digits_mul', 'ig_ammo_digits_mul'}
-TEAM_TEXTURES = MODULATE - {'ig_tid_mul'}   # these also get a BLU twin (b/<name>)
+TEAM_TEXTURES = MODULATE - {'ig_box_mul'}   # these also get a BLU twin (b/<name>)
 ADDITIVE = {'ig_digits_add', 'ig_ammo_digits_add'}   # added to what is under them (and their BLU twins)
 
 
@@ -1129,39 +1348,50 @@ def textures(out):
     out.thumb('ig_streak', tex_streak(), team=True)
     out.thumb('ig_slash14', tex_slash(MAXNUM_T, em('Rajdhani SemiBold', MAXNUM_T)), mips=False)
     out.thumb('ig_slash16', tex_slash(RESERVE_T, em('Rajdhani SemiBold', RESERVE_T)), mips=False)
+    out.thumb('ig_slash_mm', tex_slash(RESERVE_T, em('Rajdhani SemiBold', RESERVE_T), LIGHT_GREY), mips=False)
     out.thumb('ig_ammo', tex_ammo(), team=True)
     out.thumb('ig_ammo_low', tex_ammo_low(), team=True)              # low ammo: the team's colour
     out.thumb('ig_health_glow', gauge_hole(tex_flash(CARD[2], CARD[3], RED, 'tr')), team=True)   # overheal: team
     out.thumb('ig_health_danger', tex_critical(), team=True)     # near death: the team's colour
     # the passing glitch, every 7 s: the health card at the loop's start, the ammo card half way through it
-    out.anim('ig_health_tears', idle_flipbook(CARD, 31, 0), IDLE_FPS)
-    out.anim('ig_ammo_tears', idle_flipbook(AMMO, 57, IDLE_FRAMES // 2), IDLE_FPS)
+    out.anim('ig_health_tears', idle_flipbook(CARD, 'tr', 31, 0), IDLE_FPS)
+    out.anim('ig_ammo_tears', idle_flipbook(AMMO, 'tl', 57, IDLE_FRAMES // 2), IDLE_FPS)
     out.thumb('ig_edge_danger', tex_edge_danger(), team=True)    # near death, round the screen's edges
     out.thumb('ig_slot_dots', tex_slot_dots(), mips=False)
     out.thumb('ig_uber_ready', tex_uber_ready(), team=True)
     out.thumb('ig_uber_card', tex_uber_card(), team=True)
+    out.thumb('ig_uber_name', tex_uber_name(), team=True)
+    out.thumb('ig_uber_pct', tex_uber_pct(), mips=False)
     out.thumb('ig_strip', tex_strip(), team=True)
-    out.thumb('ig_strip_track', tex_strip_track(), mips=False)
-    for name, txt, icon in (('sticky', 'STICKY', None), ('charge', 'CHARGE', None), ('uber', 'ÜBER', 'cross'),
-                            ('metal', 'METAL', None)):
-        out.thumb('ig_strip_' + name, tex_strip(txt, icon), team=True)
+    out.thumb('ig_strip_metal', tex_strip('METAL'), team=True)
+    for name in ('sticky', 'charge'):
+        out.thumb('ig_name_' + name, tex_strip_name(name.upper()), mips=False)
     import picks
     for team in ('red', 'blue', 'ink'):
         out.thumb('ig_tid_' + team, tex_tid(team, picks.get('tidbg')))
-    out.thumb('ig_tid_track', tex_tid_track(), mips=False)
+    out.thumb('ig_box_track', tex_box_track(), mips=False)
+    out.thumb('ig_box_plate', tex_box_plate(), mips=False)
     out.thumb('ig_tag_track', tex_tag_track(), mips=False)
-    out.thumb('ig_tag_mul', tag_mul(), mips=False, team=True)
+    out.thumb('ig_tag_mul', sheet_spare(tag_mul(), TAG_GAUGE[2]), mips=False, team=True)
     if HPBAR == 'pillar':
-        out.thumb('ig_overheal_up', tex_overheal(up=True), mips=False)
-        out.thumb('ig_overheal_down', tex_overheal(up=False), mips=False)
+        out.thumb('ig_overheal', tex_overheal(GAUGE), mips=False)
+        out.thumb('ig_overheal_line', tex_overheal_line(*OVER_LINE), mips=False)
+        out.thumb('ig_overheal_frame', tex_overheal_frame(), team=True)
+        out.thumb('ig_tag_overheal', tex_overheal(TAG_GAUGE, TAG_OVER_BAND), mips=False)
     out.thumb('ig_tag_plate', tex_tag_plate(), mips=False, team=True)
     out.thumb('ig_tag_dead', tex_tag_dead(), mips=False)
     out.thumb('ig_tag_cover', tex_tag_cover(), mips=False)
     out.thumb('ig_timer', tex_timer(), team=True)
+    out.thumb('ig_timer_lit', tex_timer_lit())
+    out.thumb('ig_timer_state', tex_timer_state(), team=True)
+    out.thumb('ig_ctf_row', tex_ctf_row())
+    for name, color, a in (('ig_round_off', WHITE, 70), ('ig_round_red', TEAM_RED, 255), ('ig_round_blue', TEAM_BLU, 255)):
+        out.thumb(name, tex_round_win(color, a), mips=False)
     out.thumb('ig_slot', tex_slot(), mips=False)
     out.thumb('ig_slot_x', tex_slot_x(), mips=False)
     out.thumb('ig_gauge_mul', gauge_mul(), mips=False, team=True)
-    out.thumb('ig_bar_mul', mul_texture(STRIP_BAR[2], STRIP_BAR[3], 1, gap=0), mips=False, team=True)   # 0.9: one smooth bar
+    for name, color in (('ig_bar_mul', RED), ('b/ig_bar_mul', BAR_BLU)):    # 0.9: one smooth bar
+        out.thumb(name, mul_texture(STRIP_BAR[2], STRIP_BAR[3], 1, gap=0, color=color), mips=False)
     out.thumb('ig_uber_mul', mul_texture(UBER_BAR[2], UBER_BAR[3], 1, gap=0), mips=False, team=True)
     # the digits' team sheets and the additive ones under them, worked out per team (the pair must match exactly)
     for team, col in (('', RED), ('b/', BLU_ACCENT)):
@@ -1169,8 +1399,8 @@ def textures(out):
                                                                                 AMMO_FEATHER)):
             out.thumb(team + name + '_mul', tex_team_mul(*box[2:], feather, col), mips=False)
             out.thumb(team + name + '_add', tex_team_add(*box[2:], feather, col), mips=False)
-    out.thumb('ig_tid_mul', mul_texture(TID_GAUGE_FILL[2], TID_GAUGE_FILL[3], 8, vertical=True, gap=1.5, thirds=True),
-              mips=False)
+    out.thumb('ig_box_mul', sheet_spare(mul_texture(BOX_GAUGE[2], BOX_GAUGE[3], BOX_SEGS, vertical=True, gap=BOX_GAP),
+                                        BOX_GAUGE[2]), mips=False)
     out.thumb('ig_white', Image.new('RGBA', (16, 16), (255, 255, 255, 255)), mips=False)  # our hud/health_color
     names = list(MODULATE) + ['b/' + n for n in TEAM_TEXTURES]
     for name in names:  # these multiply what is under them (Modulate shader) instead of covering it
@@ -1187,16 +1417,20 @@ def textures(out):
 
 
 # ------------------------------------------------------------------ scheme borders
-def _border(image, corner, draw_w, draw_h):
+def _border(image, corner, draw_w, draw_h, tall=None):
     return [['bordertype', 'scalable_image', None], ['backgroundtype', '2', None], ['image', T + image, None],
-            ['src_corner_height', str(corner), None], ['src_corner_width', str(corner), None],
+            ['src_corner_height', str(corner if tall is None else tall), None], ['src_corner_width', str(corner), None],
             ['draw_corner_width', str(draw_w), None], ['draw_corner_height', str(draw_h), None]]
 
 
 BORDERS = {
-    'RK_Slash14': _border('ig_slash14', 64, SLASH_W, MAXNUM_T // 2),
-    'RK_Slash16': _border('ig_slash16', 64, SLASH_W, RESERVE_T // 2),
+    # the slash as tall as its label (no corners up and down): in two corners of a fixed height CARD SIZE L tore it apart
+    'RK_Slash14': _border('ig_slash14', 64, SLASH_W, 0, 0),
+    'RK_Slash16': _border('ig_slash16', 64, SLASH_W, 0, 0),
+    'RK_SlashMM': _border('ig_slash_mm', 64, SLASH_W, 0, 0),
     'RK_Timer': _border('ig_timer', 0, 0, 0),
+    'RK_ChargeName': _border('ig_name_charge', 0, 0, 0),   # patch_pipes
+    'RK_UberPct': _border('ig_uber_pct', 0, 0, 0),
 }
 
 
@@ -1293,7 +1527,7 @@ def patch_health(root):
     # drawn over HudPlayerClass (zpos 1), which holds the card itself under the portrait (patch_class)
     pillar = HPBAR == 'pillar'
     kv.setmany(kv.find(body, 'HudPlayerHealth'), xpos=0, ypos=0, zpos=2, wide='f0', tall=480,
-               HealthBonusPosAdj=overheal_adj(OVERHEAL_RISE) if pillar else 0,
+               HealthBonusPosAdj=overheal_adj(GAUGE[3], GAUGE[1] - CAP_TOP) if pillar else 0,
                HealthDeathWarning='0.49', HealthDeathWarningColor='255 255 255 255')
     x0, y0 = CARD[:2]
     # the game's fill (white: ours, or the stock cross sv_pure keeps) rises bottom-up in a panel three gauges wide;
@@ -1304,24 +1538,31 @@ def patch_health(root):
     put(kv.find(body, 'PlayerStatusHealthImage'), *at(GAUGE_FILL), zpos=2)
     add(body, timg('RK_HealthMul', gx, gy, gw, gh, 'ig_gauge_mul', z=3))
     for side, box in GAUGE_SIDES.items():  # pinned to the gauge's sheet, edge to edge (see GAUGE_SIDES)
-        ours, theirs = ('PIN_TOPRIGHT', 'PIN_TOPLEFT') if side == 'l' else ('PIN_TOPLEFT', 'PIN_TOPRIGHT')
-        if pillar:   # taller than the gauge (OVERHEAL_RISE): their feet on its foot
-            ours, theirs = (v.replace('TOP', 'BOTTOM') for v in (ours, theirs))
+        ours, theirs = GAUGE_PINS[side]
         kv.remove(body, 'RK_GaugeSide_' + side)
         kv.add_block(body, 'RK_GaugeSide_' + side, timg(
-            'RK_GaugeSide_' + side, 0, 0, box[2], box[3], 'ig_gauge_side_' + side, z=3, pin_to_sibling='RK_HealthMul',
+            'RK_GaugeSide_' + side, 0, 0, box[2], box[3], 'ig_gauge_side_' + side, z=6, pin_to_sibling='RK_HealthMul',
             pin_corner_to_sibling=ours, pin_to_sibling_corner=theirs))
     # overheal and near death: the game pulses this panel (HudHealthBonusPulse / HudHealthDyingPulse), a plain image
-    # it makes itself, so it stays empty (PILLAR: its overheal column, OVERHEAL_RISE) and the HUD's animations
-    # (build.py ANIMS) pulse two of ours instead, both in the team's colour. Over the gauge's side pieces and the
-    # digits' sheets (under those they came out as dark boxes), under the digits; the gauge is cut out of them
-    # (gauge_hole)
-    if pillar:   # PILLAR's overheal column (OVERHEAL_RISE): a flat box on the gauge's top edge, under its side pieces
-        put(kv.find(body, 'PlayerStatusHealthBonusImage'), gx, gy, gw, 0, zpos=1, image=T + 'ig_overheal_up',
-            visible=0, alpha=0)
+    # it makes itself, so it stays empty (PILLAR: the overheal's level, OVER_WIDE) and the HUD's animations (build.py
+    # ANIMS) pulse two of ours instead, both in the team's colour. Over the gauge's side pieces and the digits' sheets
+    # (under those they came out as dark boxes), under the digits; the gauge is cut out of them (gauge_hole)
+    bonus = kv.find(body, 'PlayerStatusHealthBonusImage')
+    if pillar:   # over the gauge's sheet, under its side pieces, the line on its top edge, the lit frame over all
+        kv.setmany(bonus, zpos=4, image=T + 'ig_overheal', visible=0, alpha=0, **overheal_box(GAUGE))
+        lw, lh, up = OVER_LINE
+        for name in ('RK_OverLine', 'RK_OverFrame'):
+            kv.remove(body, name)
+        kv.add_block(body, 'RK_OverLine', img(
+            'RK_OverLine', 0, -up, lw, lh, 'ig_overheal_line', z=5, alpha=0,
+            pin_to_sibling='PlayerStatusHealthBonusImage', pin_corner_to_sibling='PIN_CENTER_TOP',
+            pin_to_sibling_corner='PIN_CENTER_TOP'))
+        l, t, r, b = OVER_FRAME
+        kv.add_block(body, 'RK_OverFrame', timg(
+            'RK_OverFrame', -l, -t, gw + l + r, gh + t + b, 'ig_overheal_frame', z=7, alpha=0,
+            pin_to_sibling='RK_HealthMul', pin_corner_to_sibling='PIN_TOPLEFT', pin_to_sibling_corner='PIN_TOPLEFT'))
     else:
-        put(kv.find(body, 'PlayerStatusHealthBonusImage'), x0, y0, CARD[2], CARD[3], zpos=1, image=T + 'blank',
-            visible=0)
+        put(bonus, x0, y0, CARD[2], CARD[3], zpos=1, image=T + 'blank', visible=0)
     add(body, timg('RK_HealthFlash', x0, y0, CARD[2], CARD[3], 'ig_health_glow', z=9, alpha=0))
     add(body, timg('RK_HealthDanger', x0, y0, CARD[2], CARD[3], 'ig_health_danger', z=9, alpha=0))
     add(body, img('RK_HealthTears', x0, y0, CARD[2], CARD[3], 'ig_health_tears', z=10))
@@ -1354,7 +1595,7 @@ def patch_health(root):
     add(body, lbl('RK_MaxSlash', x0 + MAX_X, y0 + MAX_TOP, 0, MAXNUM_T, '%MaxHealth%', 'RK_Digits', '0 0 0 0', z=12,
                   auto_wide_tocontents=1, border='RK_Slash14', paintborder=1, paintbackground=0))
     put(kv.find(body, 'PlayerStatusMaxHealthValue'), x0 + MAX_NUM_X, y0 + MAX_TOP, 40, MAXNUM_T, zpos=12,
-        font='RK_MaxNum', fgcolor='RK_Grey', textAlignment='west', textinsetx=0)
+        font='RK_MaxNum', fgcolor='%d %d %d 255' % name_grey(), textAlignment='west', textinsetx=0)
     for ent in body:  # bleed, milk, marked for death...: beside the card's top right
         if isinstance(ent[1], list) and (ent[0].startswith('PlayerStatus_') or ent[0] in STATUS_ICONS):
             put(ent[1], x0 + CARD[2] + 4, y0, 18, 18)
@@ -1450,7 +1691,7 @@ def patch_ammo(root):
         kv.add_block(body, 'RK_AmmoAdd', timg('RK_AmmoAdd', *AMMO_DIGITS_MUL, 'ig_ammo_digits_add', z=7))
         kv.add_block(body, 'RK_AmmoMul', timg('RK_AmmoMul', *AMMO_DIGITS_MUL, 'ig_ammo_digits_mul', z=8))
     kv.setmany(kv.find(body, 'AmmoInReserve'), xpos=RES_NUM_X, ypos=RES_TOP, wide=36, tall=RESERVE_T, zpos=12,
-               font='RK_ReserveNum', fgcolor='RK_Grey', textAlignment='west', textinsetx=0)
+               font='RK_ReserveNum', fgcolor='%d %d %d 255' % name_grey(), textAlignment='west', textinsetx=0)
     # "/ 20": the reserve's shadow label is shown and hidden with the reserve, so it carries the slash (see patch_health)
     shadow = kv.find(body, 'AmmoInReserveShadow')
     kv.setmany(shadow, xpos=RES_X, ypos=RES_TOP, wide=0, tall=RESERVE_T, zpos=12, font='RK_Digits', fgcolor='0 0 0 0',
@@ -1508,10 +1749,16 @@ def strip_box(row=0, alt=False):
     return 'c%d' % INNER, y + AMMO_DY - row * STRIP_STEP, w, h
 
 
-# The Cow Mangler's bar: while its energy recharges the game flashes the fill red and white (code, no key changes it).
-# Under the BLU sheet a red fill multiplies to black, so the empty grey track read as the filled part: the bar looked
-# backwards. It keeps no sheet: TF2's own white / red fill over a dark track.
+# The game paints an item meter's fill white, and pulsing red while the item is in use or ready (a banner, the
+# Phlogistinator, the Soda Popper, the Heatmaker, the Carbine... CHudItemEffectMeter::ShouldFlash). A sheet only
+# multiplies: under one in the HUD's azure that red came out black next to the lit empty track, so on BLU the bar read
+# backwards. BLU's bars are an ice blue instead, which leaves the red red, over a darker track.
+BAR_BLU = (165, 212, 255)
+SHEET_TRACK = '84 82 88 255'   # the empty track under a sheet
+# The Cow Mangler's bar goes from red to white when a charged shot is ready: under RED's sheet the two look the same.
+# It keeps no sheet: TF2's own white / red fill over a dark track.
 NO_SHEET = {'huditemeffectmeter_particlecannon.res'}
+BARE_TRACK = '66 64 70 255'    # such a bar's empty track
 
 
 def patch_meter(root, rel):
@@ -1542,10 +1789,12 @@ def patch_meter(root, rel):
     bar = kv.find(body, 'ItemEffectMeter')
     count = kv.find(body, 'ItemEffectMeterCount')
     bar_shown = bar is not None and kv.get(bar, 'visible') != '0'
+    if bar_shown and count is not None:    # the Halloween kart: its damage ("150%") right of a shorter bar
+        bw = w - bx - KART_COUNT_W - 4
     sheet = fname not in NO_SHEET
     if bar is not None:
         kv.setmany(bar, xpos=bx, ypos=by, zpos=2, wide=bw, tall=bh,
-                   bgcolor_override='118 116 120 255' if sheet else '40 38 42 255', fgcolor_override='255 255 255 255')
+                   bgcolor_override=SHEET_TRACK if sheet else BARE_TRACK, fgcolor_override='255 255 255 255')
     kv.remove(body, 'RK_BarMul')
     if bar_shown and sheet:
         kv.add_block(body, 'RK_BarMul', timg('RK_BarMul', bx, by, bw, bh, 'ig_bar_mul', z=3))
@@ -1553,8 +1802,8 @@ def patch_meter(root, rel):
         # a count (revenge crits, heads, organs...) in the middle of the strip, clear of the name on its left
         nx, ny, nw, nh = STRIP_COUNT
         align = 'center'
-        if bar_shown:  # the kart: count right of the bar
-            nx, nw, align = bx + bw + 1, w - bx - bw - 2, 'west'
+        if bar_shown:
+            nx, nw, align = bx + bw, KART_COUNT_W, 'east'
         kv.setmany(count, xpos=nx, ypos=ny, zpos=4, wide=nw, tall=nh, font='RK_StripNum', fgcolor='RK_Text',
                    textAlignment=align, textinsetx=0, autoResize=0)
     for i in range(1, 4):  # heavy kill-combo class icons: small, right of the bar
@@ -1572,24 +1821,32 @@ def center_box(alt=False):
 
 
 def patch_pipes(root):
-    """Stickies: the STICKY strip with the count; with a shield the same panel shows the CHARGE strip and its bar
-    (the game swaps the bar in and the sticky panels out)."""
+    """The Demoman's centre strip: STICKY and the count, or with a shield CHARGE and its bar. The game shows one or the
+    other (CHudDemomanPipes::OnTick: the sticky panels, or ChargeMeter and ChargeLabel), but never touches the strip's
+    background or a panel of ours: so the glass is the background's alone, plain, and each name sits on a panel the
+    game swaps. (1.4.7 had the CHARGE strip and the bar's sheet always there under the sticky strip: with PANELS:
+    GLASS they showed through it.)"""
     body = next(e[1] for e in root if isinstance(e[1], list))
     w, h = STRIP[2], STRIP[3]
-    kv.setmany(kv.find(body, 'background'), xpos=0, ypos=0, zpos=0, wide=w, tall=h, scaleImage=1,
-               **team_keys('ig_strip_charge'))
-    kv.setmany(kv.find(body, 'ChargeLabel'), xpos=0, ypos=0, wide=0, tall=0, visible=0)
+    kv.setmany(kv.find(body, 'background'), xpos=0, ypos=0, zpos=0, wide=w, tall=h, scaleImage=1, visible=1,
+               **team_keys('ig_strip'))
+    # the word is the border of the game's label, whose text stays empty (as the "/" before the max health)
+    kv.setmany(kv.find(body, 'ChargeLabel'), xpos=0, ypos=0, zpos=2, wide=w, tall=h, visible=0, labelText='',
+               autoResize=0, border='RK_ChargeName', paintborder=1, paintbackground=0)
+    # no sheet over the bar (NO_SHEET): the game paints it green, orange, then red as a charge runs out (it says when
+    # the hit is a crit), and BLU's sheet turned red into black
     bx, by, bw, bh = STRIP_BAR
-    kv.setmany(kv.find(body, 'ChargeMeter'), xpos=bx, ypos=by, zpos=1, wide=bw, tall=bh,
-               fgcolor_override='255 255 255 255', bgcolor_override='118 116 120 255')
-    kv.add_block(body, 'RK_BarMul', timg('RK_BarMul', bx, by, bw, bh, 'ig_bar_mul', z=2))
-    for panel, color in (('PipesPresentPanel', 'RK_Text'), ('NoPipesPresentPanel', 'RK_Grey')):
+    kv.setmany(kv.find(body, 'ChargeMeter'), xpos=bx, ypos=by, zpos=1, wide=bw, tall=bh, visible=0,
+               fgcolor_override='255 255 255 255', bgcolor_override=BARE_TRACK)
+    kv.remove(body, 'RK_BarMul')
+    for panel, color in (('PipesPresentPanel', 'RK_Text'), ('NoPipesPresentPanel', '%d %d %d 255' % name_grey())):
         pnl = kv.find(body, panel)
         if pnl is None:
             continue
         kv.setmany(pnl, xpos=0, ypos=0, zpos=3, wide=w, tall=h)
         kv.setmany(kv.find(pnl, 'PipeIcon'), xpos=0, ypos=0, wide=0, tall=0)
-        kv.add_block(pnl, 'RK_PipesStrip', timg('RK_PipesStrip', 0, 0, w, h, 'ig_strip_sticky', z=0))
+        kv.remove(pnl, 'RK_PipesStrip')
+        kv.add_block(pnl, 'RK_PipesName', img('RK_PipesName', 0, 0, w, h, 'ig_name_sticky', z=0))
         # the count in the middle of the strip (STICKY on its left)
         for n, fg in (('NumPipesLabel', color), ('NumPipesLabelDropshadow', '0 0 0 0')):
             blk = kv.find(pnl, n)
@@ -1603,14 +1860,15 @@ def patch_pipes(root):
         kv.set(kv.find(kv.find(body, 'NoPipesPresentPanel'), n), 'labelText', '0')
 
 
-def patch_charge(root):
+def patch_charge(root, track=True):
     """Sticky launcher, Huntsman and Dragon's Fury charge-up (HudDemomanCharge.res, HudBowCharge.res,
-    HudFlameRocketCharge.res): a plain white bar on its faint white track, as long as the centre strip above it
-    (patch_hudlayout), the same on both teams."""
+    HudFlameRocketCharge.res): a plain white bar, as long as the centre strip above it (patch_hudlayout), the same on
+    both teams. The game shows it whenever the weapon is out, empty but for a charge. track: its faint empty track
+    shows then (the sticky launcher has none: under the STICKY strip, which is as long, it was a stray bar)."""
     body = next(e[1] for e in root if isinstance(e[1], list))
     kv.setmany(find(body, 'ChargeMeter'), ControlName='ContinuousProgressBar', fieldName='ChargeMeter', xpos=0, ypos=0,
                zpos=1, wide=STRIP[2], tall=CHARGE_H, visible=1, enabled=1, fgcolor_override='236 232 232 255',
-               bgcolor_override='236 232 232 45')
+               bgcolor_override='236 232 232 45' if track else '0 0 0 0')
     kv.remove(body, 'RK_ChargeMul')
 
 
@@ -1631,11 +1889,11 @@ def patch_uber(root):
     for n, text in (('ChargeLabel', '%charge%'), ('IndividualChargesLabel', '%charge_count%')):
         kv.setmany(kv.find(body, n), labelText=text, xpos=nx, ypos=ny, zpos=4, wide=nw - 6, tall=nh, font='RK_UberNum',
                    fgcolor='RK_Text', textAlignment='east', textinsetx=0)
+    # the "%" is the border of the percent's label, so it goes with it: the Vaccinator has a count of charges there
+    # instead ("2", which a "%" of its own made "2%")
+    kv.setmany(kv.find(body, 'ChargeLabel'), wide=nw - 6 + UBER_PCT_W, textinsetx=UBER_PCT_W, use_proportional_insets=1,
+               border='RK_UberPct', paintborder=1, paintbackground=0)
     kv.remove(body, 'RK_UberPct')
-    kv.add_block(body, 'RK_UberPct', {'ControlName': 'CExLabel', 'fieldName': 'RK_UberPct', 'xpos': nx + nw - 6,
-                                      'ypos': ny + 6, 'zpos': 4, 'wide': 8, 'tall': 10, 'visible': 1, 'enabled': 1,
-                                      'labelText': '%', 'font': 'RK_StreakNum', 'fgcolor': '138 132 138 255',
-                                      'textAlignment': 'west', 'textinsetx': 0, 'mouseinputenabled': 0})
     blk = kv.find(body, 'HealthClusterIcon')
     if blk is not None:
         kv.setmany(blk, xpos=0, ypos=0, wide=0, tall=0)
@@ -1652,6 +1910,8 @@ def patch_uber(root):
                fgcolor_override='255 255 255 255', bgcolor_override='118 116 120 255')
     kv.remove(body, 'RK_UberMul')
     kv.add_block(body, 'RK_UberMul', timg('RK_UberMul', bx, by, bw, bh, 'ig_uber_mul', z=3))
+    kv.remove(body, 'RK_UberName')
+    kv.add_block(body, 'RK_UberName', timg('RK_UberName', 0, 0, w, h, 'ig_uber_name', z=1, alpha=255))
     kv.remove(body, 'RK_UberReady')
     kv.add_block(body, 'RK_UberReady', timg('RK_UberReady', 0, 0, w, h, 'ig_uber_ready', z=6, alpha=0))
     blk = kv.find(body, 'ResistIcon')
@@ -1670,7 +1930,7 @@ def patch_account(root):
     w, h = STRIP[2], STRIP[3]
     kv.setmany(kv.find(body, 'CHudAccountPanel'), delta_item_x=w // 2 + 12, delta_item_start_y=ACCOUNT_RISE - 6,
                delta_item_end_y=2, PositiveColor='236 232 232 255', NegativeColor='255 52 76 255',
-               delta_item_font='RK_StripNum')
+               delta_item_font='RK_FloatNum')
     kv.setmany(kv.find(body, 'AccountBG'), xpos=0, ypos=ACCOUNT_RISE, wide=w, tall=h, scaleImage=1,
                **team_keys('ig_strip_metal'))
     kv.setmany(kv.find(body, 'MetalIcon'), xpos=0, ypos=0, wide=0, tall=0)
@@ -1705,6 +1965,20 @@ def patch_targetid(root):
         kv.set(kv.find(body, 'SpectatorGUIHealth'), 'HealthBonusPosAdj', tag_overheal_adj())
     kv.setmany(kv.find(body, 'TargetNameLabel'), ypos=1, tall=11, font='RK_TidName', textinsetx=0)
     kv.setmany(kv.find(body, 'TargetDataLabel'), ypos=11, tall=9, font='RK_TidData', textinsetx=0)
+    # the second line may be a killstreak or (for a Medic) the patient's clip: a small picture, then the number. The
+    # game's text leaves four spaces for it ("    %s1"), 15 px in our font. The stock pictures sat 20 units down, at
+    # the foot of our lower card (TID_H), so all that was left of them was their top edge over a lone number. The
+    # ammo's follows the line; the killstreak's gets its x from the game, 3 to 9 px right of the line's start (most
+    # with an avatar), so it is pinned to a point left of the card that takes that much back
+    ammo, streak = (kv.find(body, n) for n in ('AmmoIcon', 'KillStreakIcon'))
+    if ammo is not None:
+        kv.setmany(ammo, xpos=-1, ypos=1, wide=TID_SIGN, tall=TID_SIGN, pin_to_sibling='TargetDataLabel',
+                   pin_corner_to_sibling='PIN_TOPLEFT', pin_to_sibling_corner='PIN_TOPLEFT')
+    if streak is not None:
+        kv.add_block(body, 'RK_StreakPin', dict(ControlName='Panel', fieldName='RK_StreakPin', xpos=-4, xpos_minmode=-3,
+                                                ypos=0, wide=1, tall=1, visible=0, enabled=0))
+        kv.setmany(streak, xpos=0, ypos=12, wide=TID_SIGN, tall=TID_SIGN, pin_to_sibling='RK_StreakPin',
+                   pin_corner_to_sibling='PIN_TOPLEFT', pin_to_sibling_corner='PIN_TOPLEFT')
     # an engineer looking at a building of theirs: the key that picks it up, in a sub panel the game puts right of
     # the card and makes as tall as the card. The game stacks its pictures up from the key's label (the arrows over
     # it, the building over the arrows); the stock label sat 22 units down, below the card's foot (TID_H), where it
@@ -1737,21 +2011,22 @@ def patch_spec_health(root, font='RK_TidHealth'):
     pillar = HPBAR == 'pillar'
     blk = kv.find(body, 'PlayerStatusHealthBonusImage')
     if blk is not None and pillar:
-        # PILLAR's overheal: white fills the gauge from the top, all of it at the most overheal (tag_overheal_adj);
-        # over the gauge's sheet (so it stays white), under the plate, which hides its growth outside the gauge
-        kv.setmany(blk, zpos=4, image=T + 'ig_overheal_down', xpos=gx, ypos=gy, wide=gw, tall=0)
+        # PILLAR's overheal, as on the health card: a level that climbs the gauge (OVER_WIDE) with a bright line on
+        # it, over the gauge's sheet (so it stays white), under the plate, which hides all of it outside the gauge
+        kv.setmany(blk, zpos=4, image=T + 'ig_tag_overheal', **overheal_box(TAG_GAUGE, SHEET_SPARE))
     elif blk is not None:
         kv.setmany(blk, zpos=1, image=T + 'blank', xpos=0, ypos=0, wide=w, tall=h)
     blk = kv.find(body, 'PlayerStatusHealthImageBG')
     if blk is not None:
-        kv.setmany(blk, zpos=1, image=T + 'ig_tag_track', xpos=gx, ypos=gy, wide=gw, tall=gh)
+        kv.setmany(blk, zpos=1, image=T + 'ig_tag_track', **track_box(TAG_GAUGE))
     bld = kv.find(body, 'BuildingStatusHealthImageBG')
     if bld is not None:
         kv.setmany(bld, wide=0, tall=0)
     fill = kv.find(body, 'PlayerStatusHealthImage')
     if fill is not None:
         kv.setmany(fill, zpos=2, xpos=fx, ypos=fy, wide=fw, tall=fh)
-        kv.add_block(body, 'RK_HealthMul', timg('RK_HealthMul', gx, gy, gw, gh, 'ig_tag_mul', z=3))
+        kv.add_block(body, 'RK_HealthMul', timg('RK_HealthMul', gx - SHEET_SPARE, gy, gw + 2 * SHEET_SPARE, gh,
+                                                'ig_tag_mul', z=3))
         kv.add_block(body, 'RK_TagPlate', timg('RK_TagPlate', 0, 0, w, h, 'ig_tag_plate', z=tag_plate_z()))
     _health_value(body)
     val = kv.find(body, 'RK_HealthValue')
@@ -1786,35 +2061,79 @@ def _health_value(body):
             kv.set(ent[1], 'fieldName', 'RK_HealthValue')
 
 
-TID_GAUGE = (24, 4, 3, 13)   # right of the number; its fill's black outer thirds stay clear of the digits
-TID_GAUGE_FILL = (TID_GAUGE[0] - TID_GAUGE[2], TID_GAUGE[1], TID_GAUGE[2] * 3, TID_GAUGE[3])   # see GAUGE_FILL
-
-
 def patch_tournament_health(root, font='RK_TidHealth'):
-    """The tournament spectator panel's health (SpectatorTournamentGUIHealth.res), on its dark player card: the
-    number with an 8-segment gauge right of it (its Modulate sheet blacks out the stock cross's arms)."""
+    """A player's box's health (SpectatorTournamentGUIHealth.res; the box: patch_player_boxes): the health tag, smaller:
+    the number on a black plate with a gauge right of it, seen through the plate's window. Crimson on both teams: a
+    spectator has both on the screen, and the box's own frame is in its team's colour."""
     body = next(e[1] for e in root if isinstance(e[1], list))
-    gauge = TID_GAUGE
-    for name, z, image in (('PlayerStatusHealthBonusImage', 1, 'blank'), ('PlayerStatusHealthImageBG', 2, 'ig_tid_track')):
+    w, h = BOX_TAG
+    gx, gy, gw, gh = BOX_GAUGE
+    for name, vals in (('PlayerStatusHealthBonusImage', dict(zpos=0, image=T + 'blank', xpos=0, ypos=0, wide=w, tall=h)),
+                       ('PlayerStatusHealthImageBG', dict(zpos=1, image=T + 'ig_box_track', **track_box(BOX_GAUGE))),
+                       ('BuildingStatusHealthImageBG', dict(wide=0, tall=0)),
+                       ('PlayerStatusPlayerLevel', dict(xpos=0, ypos=0, wide=0, tall=0))):
         blk = kv.find(body, name)
         if blk is not None:
-            kv.setmany(blk, zpos=z, image=T + image, xpos=gauge[0], ypos=gauge[1], wide=gauge[2], tall=gauge[3])
-    bld = kv.find(body, 'BuildingStatusHealthImageBG')
-    if bld is not None:
-        kv.setmany(bld, wide=0, tall=0)
+            kv.setmany(blk, **vals)
     fill = kv.find(body, 'PlayerStatusHealthImage')
-    if fill is not None:
-        fx, fy, fw, fh = TID_GAUGE_FILL
-        kv.setmany(fill, zpos=3, xpos=fx, ypos=fy, wide=fw, tall=fh)
-        kv.add_block(body, 'RK_HealthMul', img('RK_HealthMul', fx, fy, fw, fh, 'ig_tid_mul', z=4))
+    if fill is not None:   # three gauges wide, the gauge in the middle (see GAUGE_FILL)
+        kv.setmany(fill, zpos=2, xpos=gx - gw, ypos=gy, wide=gw * 3, tall=gh)
+        kv.add_block(body, 'RK_HealthMul', img('RK_HealthMul', gx - SHEET_SPARE, gy, gw + 2 * SHEET_SPARE, gh,
+                                               'ig_box_mul', z=3))
+        kv.add_block(body, 'RK_BoxPlate', img('RK_BoxPlate', 0, 0, w, h, 'ig_box_plate', z=4))
     _health_value(body)
     val = kv.find(body, 'RK_HealthValue')
     if val is not None:
-        kv.setmany(val, xpos=0, ypos=3, zpos=5, wide=20, tall=15, font=font, fgcolor='RK_Text', textAlignment='east',
+        kv.setmany(val, xpos=0, ypos=0, zpos=5, wide=gx, tall=h, font=font, fgcolor='RK_Text', textAlignment='center',
                    textinsetx=0)
-    lvl = kv.find(body, 'PlayerStatusPlayerLevel')
-    if lvl is not None:
-        kv.setmany(lvl, xpos=0, ypos=0, wide=0, tall=0)
+
+
+# a player's box by its condition: width, then x, y, size of the class picture, x, y of the health, x, y, w of the
+# name, x, y, height of the ready mark's square (the stock places, but centred on the health's)
+BOXES = {None: (46, (2, 3, 18), (21, 3), (4, 23, 40), (25, 6, 16)),
+         'if_mvm': (51, (4, 4, 20), (26, 4), (2, 25, 47), (30, 6, 16)),
+         'if_readymode': (51, (4, 4, 20), (26, 4), (2, 25, 47), (30, 6, 16)),
+         'if_competitive': (41, (1, 4, 14), (16, 4), (1, 21, 39), (22, 5, 13))}
+
+
+def patch_player_boxes(root, ready=False):
+    """The players' boxes of a tournament spectator and of MvM's death view (spectatortournament.res), and between
+    MvM's waves and before a match (hudtournament.res).
+    - The game sets them 47, 52 and 42 units apart and the stock ones are 3 wider than that: on glass the strip they
+      share came out darker. They end where the next one starts.
+    - The health is a plate of its own right of the class picture (patch_tournament_health); it stuck out of the box
+      at the top and, in the narrow box, at the right, and both were cut off.
+    - A dead player has no number: the seconds to their respawn stand in its place. ready (hudtournament.res): there
+      they are a lost player's seconds to come back, and stand in the ready mark's square.
+    - A Medic's charge under it, in the HUD's own white instead of the stock green."""
+    w, h = BOX_TAG
+    for ent in kv.walk(root):
+        if ent[0].lower() != 'playerpanels_kv' or not isinstance(ent[1], list):
+            continue
+        box = ent[1]
+        for cond, (wide, pic, tag, name, mark) in BOXES.items():
+            own = box if cond is None else kv.find(box, cond)
+            if own is None:
+                continue
+            kv.set(own, 'wide', wide)
+            for n, vals in (('classimage', dict(xpos=pic[0], ypos=pic[1], wide=pic[2], tall=pic[2])),
+                            ('classimagebg', dict(xpos=pic[0], ypos=pic[1], wide=pic[2], tall=pic[2])),
+                            ('HealthIcon', dict(xpos=tag[0], ypos=tag[1], wide=w, tall=h)),
+                            ('respawntime', dict(xpos=tag[0], textAlignment='center',
+                                                 **(dict(ypos=mark[1], wide=w, tall=mark[2]) if ready else
+                                                    dict(ypos=tag[1], wide=BOX_GAUGE[0], tall=h)))),
+                            ('chargeamount', dict(xpos=tag[0], ypos=tag[1] + h, wide=w, tall=9, textAlignment='center')),
+                            ('ReadyBG', dict(xpos=mark[0])), ('ReadyImage', dict(xpos=mark[0] + 2)),
+                            ('playername', dict(xpos=name[0], ypos=name[1], wide=name[2]))):
+                blk = kv.find(box, n)
+                if blk is None:
+                    continue
+                if cond is not None:
+                    blk = kv.find(blk, cond) or kv.add_block(blk, cond, {})
+                kv.setmany(blk, **vals)
+        blk = kv.find(box, 'chargeamount')
+        if blk is not None:
+            kv.set(blk, 'fgcolor', 'RK_Text')
 
 
 # ------------------------------------------------------------------ top: timer, teammates' slots, CTF scores
@@ -1826,8 +2145,7 @@ def patch_matchstatus(root):
     body = next(e[1] for e in root if isinstance(e[1], list))
     frame = kv.find(body, 'BGFrame')
     if frame is not None:
-        # the match's frame is bare: the timer box is the timer's own picture (patch_timepanel), and in CTF the flag
-        # panel's, under its scores (patch_flag_scores); one here would cover those
+        # the match's frame is bare: the timer box is the timer's own picture (patch_timepanel)
         kv.remove(frame, 'border')
         kv.setmany(frame, xpos='cs-0.5', ypos=0, wide=59, tall=26, paintborder=0, paintbackground=0)
         kv.remove(body, 'RK_MatchBox')
@@ -1838,7 +2156,8 @@ def patch_matchstatus(root):
         kv.set(timer, 'ypos', 0)
         m = kv.find(timer, 'if_match')
         if m is not None:
-            kv.setmany(m, xpos='cs-0.5', ypos=0, wide=59)
+            kv.setmany(m, xpos='cs-0.5', ypos=0, wide=TIMER_PANEL)
+        timer_deltas(timer, 110, TIMER_PANEL)
         val = kv.find(timer, 'TimePanelValue')
         if val is not None:
             kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=TIMER_Y, wide=TIMER[0], tall=18,
@@ -1875,13 +2194,18 @@ def patch_matchstatus(root):
     kv.remove(pp, 'RK_SlotDots')
     kv.add_block(pp, 'RK_SlotDots', img('RK_SlotDots', 0, 1, 'f0', PORTRAIT_H, 'ig_slot_dots', z=3,
                                         proportionaltoparent=1))
-    for n in ('healthbar', 'overhealbar'):
+    # the overheal is a line of its own over the bar, as on the health card. It had the bar's own place, zpos and white:
+    # of two panels with one zpos the game paints the later in the file first, so it lay under the full bar, unseen
+    for n, y, h, z in (('healthbar', PORTRAIT_H + 2, 3, 4), ('overhealbar', PORTRAIT_H, 1, 5)):
         blk = kv.find(pp, n)
         if blk is not None:
-            kv.setmany(blk, xpos=1, ypos=PORTRAIT_H + 2, wide='f2', tall=3, zpos=3, proportionaltoparent=1)
+            kv.setmany(blk, xpos=1, ypos=y, wide='f2', tall=h, zpos=z, proportionaltoparent=1)
     blk = kv.find(pp, 'healthbar')
     if blk is not None:
         kv.set(blk, 'bgcolor_override', '74 16 26 255')   # the health they are missing
+    blk = kv.find(pp, 'overhealbar')
+    if blk is not None:
+        kv.set(blk, 'fgcolor_override', '255 255 255 255')
     # a dead player's slot: the game's grey portrait of their class under a thin veil of static (tex_slot_x), a
     # teammate's respawn seconds in its bottom right corner, clear of the face. The game slid the stock death panel
     # and the seconds 19-21 units down (TeamStatus_PlayerDead), off the bottom of our 20-unit slot, so neither
@@ -1902,19 +2226,31 @@ def patch_matchstatus(root):
 
 
 TIMER = (59, 26)   # the timer box, units
+TIMER_PANEL = 160   # the timer's panel in a match: as wide as its longest state line (WAITING FOR PLAYERS), not the box
 KOTH_PANEL = 100   # KOTH's timer panels are this wide (stock), both centred on the box in a match
 TIMER_Y = u(26) - 9
 TIMER_LABELS = ('WaitingForPlayers', 'Overtime', 'SuddenDeath', 'Setup', 'ServerTimeLimit')
-GOAL_Y = TIMER[1] + 1   # CTF's "PLAYING TO 3", right under the timer box (build.py, patch_flagpanel)
-STATE_Y = GOAL_Y + 9    # the timer's state line under it
+ROW_Y, ROW_H = TIMER[1] + 1, 12   # the row right under the timer box: its state (OVERTIME, SETUP...), CTF's captures
+STATE_W = 80                      # the state's plate; CTF's "PLAYING TO 3" has the same place, a score at either end
+SCORE_W = 15                      # a score's cell
+
+
+def timer_deltas(panel, wide, wide_match, cx=0):
+    """The time a capture adds ("+3:00"). The game writes it on the timer's panel itself, under every picture on it, so
+    from the stock spot it ran behind the box: through a GLASS one it stood between the digits. It starts under the box
+    and goes down, in the account's white and red. cx: how far right of the panel's middle, in a match."""
+    for blk, x in ((panel, wide / 2), (kv.find(panel, 'if_match'), wide_match / 2 + cx)):
+        if blk is not None:
+            kv.setmany(blk, delta_item_x=round(x - 11), delta_item_start_y=TIMER[1] + 1, delta_item_end_y=TIMER[1] + 14,
+                       PositiveColor='236 232 232 255', NegativeColor='255 52 76 255', delta_item_font='RK_TimeAdd')
 
 
 def patch_timepanel(root):
     """The round timer's own file, shared by the main timer and KOTH's two. The game paints the stock plate with
     a team-coloured picture of its choosing, so that plate (and its progress ring) goes and the box is an image of
     ours, in a match too (in a match KOTH's two timers share one spot, so their boxes are one). Waiting for players,
-    setup, overtime, sudden death and the server's time limit go under the box in the HUD's mono caps, without their
-    plates."""
+    setup, overtime, sudden death and the server's time limit go on a plate of ours right under the box (the game shows
+    each label's plate with it), a solid one in GLASS too: in CTF it covers PLAYING TO 3, between the two scores."""
     body = next(e[1] for e in root if isinstance(e[1], list))
     for n in ('TimePanelBG', 'TimePanelProgressBar'):
         blk = kv.find(body, n)
@@ -1924,25 +2260,99 @@ def patch_timepanel(root):
                                           proportionaltoparent=1))
     for name in TIMER_LABELS:
         label = kv.find(body, name + 'Label')
+        # the server's time left (tf_hud_show_servertimelimit) stays through overtime and sudden death: behind them
+        z = 6 if name == 'ServerTimeLimit' else 8
         if label is not None:
-            kv.setmany(label, proportionaltoparent=1, xpos=0, ypos=STATE_Y, wide='f0', tall=8, zpos=5,
+            kv.setmany(label, proportionaltoparent=1, xpos='cs-0.5', ypos=ROW_Y, wide=STATE_W, tall=ROW_H, zpos=z + 1,
                        font='RK_StripLabel', allcaps=1, textAlignment='center', fgcolor='RK_Text')
             m = kv.find(label, 'if_match')
             if m is not None:
-                kv.setmany(m, xpos=0, ypos=STATE_Y, wide='f0', font='RK_StripLabel')
+                kv.setmany(m, xpos='cs-0.5', ypos=ROW_Y, wide=STATE_W, font='RK_StripLabel')
         plate = kv.find(body, name + ('LabelBG' if name == 'ServerTimeLimit' else 'BG'))
         if plate is not None:
-            kv.setmany(plate, wide=0, tall=0)
+            kv.setmany(plate, proportionaltoparent=1, xpos='cs-0.5', ypos=ROW_Y, wide=STATE_W, tall=ROW_H, zpos=z,
+                       image=T + 'ig_timer_state', teambg_1=T + 'ig_timer_state', teambg_2=T + 'ig_timer_state',
+                       teambg_3=T + 'b/ig_timer_state', scaleImage=1)
+            m = kv.find(plate, 'if_match')
+            if m is not None:
+                kv.setmany(m, xpos='cs-0.5', ypos=ROW_Y, wide=STATE_W, tall=ROW_H)
+
+
+def patch_passtime(root):
+    """PASS Time: the ball's track runs across the screen's foot, 380 units wide, over everything: its ends lay on the
+    cards' inner ends in CLOSE (on 4:3 in every layout) and the ball on the middle's card (ÜberCharge, stickies). As
+    wide as the room between the cards now, and under the middle's. The events' texts ("... STOLE THE BALL") stand
+    straight over the scene: outlined, the title whole (it was taller than its label); in MINMODE over the crosshair,
+    the numbers are where the stock has them."""
+    body = next(e[1] for e in root if isinstance(e[1], list))
+    room = (SCREEN_W or 853) / 2 - CORNER_EDGE - CARD[2] if CORNERS else INNER
+    k = min(190, room - 4) / 190
+    ball = min(34, round(42 * k))
+    y = CENTRE_LINE + UBER_CARD[1] // 2 + 1 + ball // 2             # the middle of the track
+    half, tall = round(190 * k), 2 * round(24 * k)
+    kv.setmany(kv.find(body, 'ProgressLevelBar'), xpos='c-%d' % half, ypos=y - tall // 2, wide=2 * half, tall=tall)
+    for n, side in (('BlueProgressEnd', 'c-%d'), ('RedProgressEnd', 'c%d')):
+        kv.setmany(kv.find(body, n), xpos=side % round(152 * k), ypos=y)
+    for name, blk in [(e[0], e[1]) for e in kv.walk(body) if isinstance(e[1], list)]:
+        size = ball if name in ('ProgressBallIcon', 'ProgressSelfPlayerIcon') else \
+            round(17 * k) if name.startswith(('GoalBlue', 'GoalRed')) else \
+            max(9, round(12 * k)) if name.startswith('playericon') else None
+        if size:
+            kv.setmany(blk, wide=size, tall=size)
+    # the carrier's name under the ball: the place is an offset from the foot of the track's picture (pinned to it)
+    kv.setmany(kv.find(body, 'ProgressBallCarrierName'), ypos=ball // 2 - 3 - tall // 2)
+    title = kv.find(body, 'EventTitleLabel')
+    kv.setmany(title, font='RK_EventBig', ypos='c94', fgcolor_override='236 232 232 255')
+    if not CORNERS:
+        kv.set(title, 'ypos_minmode', 'c-70')
+    for n in ('EventBonusLabel', 'EventDetailLabel'):
+        kv.setmany(kv.find(body, n), font='RK_Event')
+
+
+def patch_stopwatch(root):
+    """The stopwatch (payload and attack / defend in tournament mode): the time to beat is one more panel of the round
+    timer's file, so the timer's box with its ROUND TIME and the state plates came with it, across the time. The line
+    about who has to beat it had a stock picture and lay half on the card: a card of its own under it."""
+    body = next(e[1] for e in root if isinstance(e[1], list))
+    panel = kv.find(body, 'ObjectiveStatusTimePanel')
+    for n in ['RK_TimerBG'] + [l + s for l in TIMER_LABELS for s in ('Label', 'LabelBG' if l == 'ServerTimeLimit' else 'BG')]:
+        kv.add_block(panel, n, {'visible': 0, 'xpos': 0, 'ypos': -100, 'wide': 0, 'tall': 0})
+    for n, y, h in (('HudStopWatchDescriptionBG', 37, 13), ('StopWatchDescriptionLabel', 37, 13)):
+        blk = kv.find(body, n)
+        if blk is None:
+            kv.missing(n)
+            continue
+        kv.setmany(blk, ypos=y, tall=h)
+        m = kv.find(blk, 'if_comp')        # the layout with the match HUD: 15 lower
+        if m is not None:
+            kv.set(m, 'ypos', y + 15)
+        if n.endswith('BG'):
+            kv.setmany(blk, image=T + 'panel_thin', src_corner_width=23, src_corner_height=23, draw_corner_width=4,
+                       draw_corner_height=4)
 
 
 def patch_roundcounter(root):
     """The round counter's plate (comp_round_timer: a blue and red trapezoid with a tan rim) sat over the timer
-    box at the top; the box is ours (RK_TimerBG, or the match status' frame), so the plate goes. The round dots and
-    win lights stay where the game puts them."""
+    box at the top; the box is ours (RK_TimerBG, or the match status' frame), so the plate goes. The rounds to win
+    and the wins, stock's dots and lamps over the plate, stood on the time's digits: they are bars along the box's top
+    edge, BLU's left of the middle and RED's right of it, lit in the team's colour once won."""
     body = root[0][1] if root and isinstance(root[0][1], list) else root
     blk = kv.find(body, 'Background')
     if blk is not None:
         kv.setmany(blk, visible=0, wide=0, tall=0, image=T + 'blank')
+    blk = kv.find(body, 'RoundCounter')
+    if blk is None:
+        return
+    # up to five a side (the game's own limit) between the middle and the box's corner
+    kv.setmany(blk, ypos=0, indicator_start_offset=1, indicator_max_wide=27)
+    for name, image in (('RoundIndicatorPanel_kv', 'ig_round_off'), ('RoundWinPanelRed_kv', 'ig_round_red'),
+                        ('RoundWinPanelBlue_kv', 'ig_round_blue')):
+        mark = kv.find(blk, name)
+        if mark is not None:
+            kv.setmany(mark, ypos=1, wide=ROUND_WIN[0], tall=ROUND_WIN[1], image=T + image, scaleimage=1)
+
+
+KOTH_LIT_X = {'blue': 17, 'red': 107}   # where the game puts ActiveTimerBG for the team whose timer runs (HudLayout)
 
 
 def patch_koth_timers(root):
@@ -1954,10 +2364,13 @@ def patch_koth_timers(root):
         if blk is None:
             continue
         kv.set(blk, 'ypos', 0)
+        timer_deltas(blk, KOTH_PANEL, KOTH_PANEL, -15 if name == 'BlueTimer' else 15)
         val = kv.find(blk, 'TimePanelValue')
         if val is not None:
+            # alpha: in a match the running time is bright and the other dim (build.py, ActiveTimerHighlight); the file
+            # gives it back when the HUD changes to its layout outside a match, which has the lit frame instead
             kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=TIMER_Y, wide=TIMER[0], tall=18,
-                       font='RK_Timer', fgcolor=color)
+                       font='RK_Timer', fgcolor=color, alpha=255)
             # in a match (casual) both timers share one box at the top: its blue half and its red half, each time
             # above the box's ROUND TIME line (the stock spot put them on it, one over the other)
             m = kv.find(val, 'if_match')
@@ -1971,24 +2384,27 @@ def patch_koth_timers(root):
                 kv.remove(m, k)
         if name == 'RedTimer':  # in a match both timers share the spot: one box (the blue one's) is enough
             kv.add_block(blk, 'RK_TimerBG', {'if_match': [['visible', '0', None], ['wide', '0', None]]})
+    lit = kv.find(body, 'ActiveTimerBG')
+    if lit is not None:   # stock's yellow plate stuck out under our box
+        kv.setmany(lit, ypos=0, wide=TIMER_LIT[0], tall=TIMER_LIT[1], image=T + 'ig_timer_lit', scaleImage=1)
 
 
 def patch_flag_scores(body):
-    """CTF: the two captures in the timer box, either side of the time and level with it, bright in their team's
-    colours. They belong to the flag panel, which the game draws under the match status (it holds the match-start
-    doors, which have to cover the whole HUD), so the flag panel draws the box itself, under the scores: the match
-    status leaves the box to the timer (patch_timepanel), which CTF has none of. Not in Mann vs. Machine, which has
-    its own panel up there."""
-    box = timg('RK_FlagBox', 'cs-0.5', 0, TIMER[0], TIMER[1], 'ig_timer', z=0, proportionaltoparent=1)
-    box['if_mvm'] = [['visible', '0', None]]
-    kv.remove(body, 'RK_FlagBox')
-    kv.add_block(body, 'RK_FlagBox', box)
-    for n, x, color, align in (('BlueScore', 'c-27', '128 178 255 255', 'west'),
-                               ('RedScore', 'c13', '255 92 104 255', 'east')):
+    """CTF: the captures in a row of their own right under the timer box, each on its team's colour at one end, PLAYING
+    TO 3 between them. They stood in the timer box: with a time limit (2Fort, Turbine...) the timer has a box too, and
+    the game draws it over the flag panel (the match status holds the match-start doors, which have to cover the whole
+    HUD), so it hid them. Only where the game shows the scores: not in Mann vs. Machine, Special Delivery..."""
+    row = img('RK_FlagRow', 'cs-0.5', ROW_Y, STATE_W + 2 * SCORE_W, ROW_H, 'ig_ctf_row', z=0, proportionaltoparent=1)
+    for cond in ('if_hybrid', 'if_mvm', 'if_specialdelivery', 'if_no_flags'):
+        row[cond] = [['visible', '0', None]]
+    kv.remove(body, 'RK_FlagRow')
+    kv.add_block(body, 'RK_FlagRow', row)
+    pad = 3   # past the cell either side: three figures (community servers without a capture limit) still fit
+    for n, x in (('BlueScore', -STATE_W // 2 - SCORE_W), ('RedScore', STATE_W // 2)):
         blk = kv.find(body, n)
         if blk is not None:
-            kv.setmany(blk, xpos=x, ypos=TIMER_Y + 1, wide=14, tall=16, font='RK_TopScore', fgcolor=color,
-                       textAlignment=align, zpos=5)
+            kv.setmany(blk, xpos='c%d' % (x - pad), ypos=ROW_Y, wide=SCORE_W + 2 * pad, tall=ROW_H, font='RK_TimerHalf',
+                       fgcolor='RK_Text', textAlignment='center', zpos=5)
         sh = kv.find(body, n + 'Shadow')
         if sh is not None:
             kv.setmany(sh, xpos=0, ypos=0, wide=0, tall=0, visible=0)
@@ -2005,7 +2421,20 @@ def patch_hudlayout(body):
         dis = kv.find(body, 'DisguiseStatus')
         if dis is not None:
             kv.set(dis, 'ypos', CARD[1] + HEALTH_DY - 4 - 32 - 30)
-            kv.set(dis, 'ypos_minmode', minmode.MM_Y - 4 - 32 - 30)   # MINMODE: over the lowered plates
+            # MINMODE: over the lowered plates, and over their status icons and the microphone (26 over them)
+            kv.set(dis, 'ypos_minmode', minmode.MM_Y - 26 - 4 - 32 - 30)
+    elif narrow():     # at the screen's foot it lay on the payload track's end, or left no room for what is under the card
+        dis = kv.find(body, 'DisguiseStatus')
+        if dis is not None:
+            kv.setmany(dis, ypos=CARD[1] + HEALTH_DY - 4 - 32 - 30, ypos_minmode=minmode.STREAK_Y + 12 - 30)
+    queue = kv.find(body, 'QueueHUDStatus')     # extras.queue_status: its own file says the same
+    if queue is not None:
+        kv.set(queue, 'alpha', 255)
+    # the stopwatch's card (125 wide, under the left team's slots) clear of the timer's state plate (OVERTIME, SETUP)
+    kv.set(kv.find(body, 'HudStopWatch'), 'xpos', 'c-%d' % (STATE_W // 2 + 2 + 125))
+    koth = kv.find(body, 'HudKothTimeStatus')
+    if koth is not None:
+        kv.setmany(koth, blue_active_xpos=KOTH_LIT_X['blue'], red_active_xpos=KOTH_LIT_X['red'])
     x, y, w, h = ammo_box()
     ammo = kv.find(body, 'HudWeaponAmmo')
     kv.setmany(ammo, xpos=x, ypos=y, wide=w, tall=h)
@@ -2082,6 +2511,87 @@ def patch_hudlayout(body):
             kv.setmany(blk, xpos=centred(CARD[0] + CARD[2] + 4), ypos=CARD[1] + 22 + HEALTH_DY)
             kv.set(blk, 'xpos_minmode', CARD[0] + CARD[2] + 4)
             kv.set(blk, 'ypos_minmode', CARD[1] + 22)
+    # what the game keeps for its own bottom corners, clear of the cards by the centre:
+    # who is speaking (rows stacking up from the panel's foot): over the ammo card and its strips
+    blk = kv.find(body, 'HudVoiceStatus')
+    if blk is not None:
+        kv.set(blk, 'tall', VOICE_FOOT)
+    # the health a hit gives you: rising from the health card, in MINMODE beside its plate (patch_health_account)
+    blk = kv.find(body, 'CHealthAccountPanel')
+    if blk is not None:
+        kv.setmany(blk, xpos=centred(CARD[0] + 90), ypos=CARD[1] + HEALTH_DY - HEAL_RISE, wide=116, tall=HEAL_RISE, zpos=3,
+                   xpos_minmode=minmode.hx(minmode.PLATE[0] + 4), ypos_minmode=minmode.MM_Y - HEAL_RISE // 4)
+    # the Halloween spell (its x: patch_spell)
+    blk = kv.find(body, 'HudSpellMenu')
+    if blk is not None:
+        (_, y), (_, my) = spell_place()
+        kv.setmany(blk, ypos=y, ypos_minmode=my)
+    # the control points a little lower: room for the capture ring under the centre cards (cardsize.cp_ring)
+    blk = kv.find(body, 'HudControlPointIcons')
+    if blk is not None:
+        kv.set(blk, 'separator_height', CP_GAP)
+    # MvM's credits (their chip 14 in, 71 down in the panel): there too; the disguise card lay on them
+    blk = kv.find(body, 'CurrencyStatusPanel')
+    if blk is not None:
+        (x, _), (mx, _) = spell_place()
+        if SPREAD_MODE == 'cornersplus':      # no room there: past the microphone by the card
+            x = PAST_DISGUISE + 16
+        kv.setmany(blk, xpos=left_by(x, 14), xpos_minmode=left_by(mx, 14), ypos_minmode='r100')
+    # captions and notices: between the target IDs and the centre cards; the notices lay on the patient's name
+    blk = kv.find(body, 'HudCloseCaption')
+    if blk is not None:
+        kv.setmany(blk, xpos='c-122', ypos=215, wide=244, tall=136, ypos_minmode=182)
+    blk = kv.find(body, 'NotificationPanel')
+    if blk is not None:
+        kv.setmany(blk, ypos=TID_Y + 2 * (TID_H + 3) - 3, ypos_minmode=364, tall=140)      # its longest cards: 140
+
+
+VOICE_FOOT = 296             # over the highest item meter strip (METER_ROW), and over minmode's plates
+HEAL_RISE = 48
+PAST_DISGUISE = 222          # right of a Spy's disguise card (10 to 220), wherever the screen ends
+
+
+def narrow():
+    """16:10, 4:3, 5:4 (known screens only): right of the disguise card there is the objective already, so there the
+    disguise card stands over the health card."""
+    return SCREEN_W is not None and SCREEN_W < 790
+
+
+def spell_place():
+    """Where the Halloween spell stands, and in MINMODE: under the health card, beside the disguise card if that is there
+    too; in CORNERS+ over the two of them."""
+    foot = CARD[1] + CARD[3] + 2
+    if SPREAD_MODE == 'cornersplus':
+        return (centred(CARD[0]), CARD[1] + HEALTH_DY - 36 - 46), (PAST_DISGUISE, minmode.MM_Y)
+    return ((centred(CARD[0]), foot), (minmode.hx(0), foot)) if narrow() else ((PAST_DISGUISE, foot),) * 2
+
+
+def left_by(x, n):
+    """The place x ('c-205', 222) n units to the left."""
+    return x - n if isinstance(x, int) else 'c%d' % (int(x[1:]) - n)
+
+
+def patch_health_account(root):
+    """+50 on a hit: the stock's bright green number rose at the left of the screen, where TF2 has its health cross."""
+    body = next(e[1] for e in root if isinstance(e[1], list))
+    kv.setmany(kv.find(body, 'CHealthAccountPanel'), delta_item_x=0, delta_item_start_y=HEAL_RISE - 20, delta_item_end_y=2,
+               PositiveColor='0 214 255 255', NegativeColor='255 52 76 255', delta_item_font='RK_FloatNum')
+
+
+def patch_spell(root):
+    """The Halloween spell in hand: the game's book, a fifth smaller, by the health card (patch_hudlayout), without the
+    stock ammo box behind it."""
+    body = next(e[1] for e in root if isinstance(e[1], list))
+    own = kv.find(body, 'HudSpellMenu')
+    (x, _), (mx, _) = spell_place()
+    for blk in (own, kv.find(own, 'if_killstreak_visible')):      # (the streak is on the health card)
+        kv.setmany(blk, xpos=x, xpos_minmode=mx)
+    kv.setmany(kv.find(body, 'ItemEffectMeterBG'), visible=0, wide=0, tall=0)
+    kv.setmany(kv.find(body, 'Spellbook'), xpos=0, ypos=0, wide=51, tall=45)
+    kv.setmany(kv.find(body, 'SpellIcon'), xpos=5, ypos=12, wide=19, tall=19)
+    for n, d in (('CountTextShadow', 1), ('CountText', 0)):
+        kv.setmany(kv.find(body, n), xpos=28 + d, ypos=13 + d, wide=18, tall=16, font='RK_FloatNum')
+    kv.setmany(kv.find(body, 'ActionText'), xpos=4, ypos=36, wide=90, tall=9, font='RK_Hint')
 
 
 CHAT = (17, 200, 300, 112)   # ends 48 units above the health card, and above minmode's health plate (it ran onto it)

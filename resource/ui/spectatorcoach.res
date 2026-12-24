@@ -392,7 +392,7 @@
 		"tall"		"16"
 		"visible"		"0"
 		"enabled"		"1"
-		"HealthBonusPosAdj"		"18"
+		"HealthBonusPosAdj"		"27"
 		"HealthDeathWarning"		"0.0"
 	}
 }

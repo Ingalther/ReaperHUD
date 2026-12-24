@@ -487,22 +487,4 @@
 		"teambg_2"		"replay/thumbnails/rk/menu_bg"
 		"teambg_3"		"replay/thumbnails/rk/b/menu_bg"
 	}
-	"RK_MenuRule"
-	{
-		"ControlName"		"CTFImagePanel"
-		"fieldName"		"RK_MenuRule"
-		"xpos"		"8"
-		"ypos"		"65"
-		"zpos"		"2"
-		"wide"		"456"
-		"tall"		"2"
-		"visible"		"1"
-		"enabled"		"1"
-		"scaleImage"		"1"
-		"image"		"replay/thumbnails/rk/notice_rule"
-		"mouseinputenabled"		"0"
-		"teambg_1"		"replay/thumbnails/rk/notice_rule"
-		"teambg_2"		"replay/thumbnails/rk/notice_rule"
-		"teambg_3"		"replay/thumbnails/rk/b/notice_rule"
-	}
 }

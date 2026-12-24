@@ -62,7 +62,7 @@
 		"ControlName"		"CExLabel"
 		"fieldName"		"ReinforcementsLabel"
 		"xpos"		"c-160"
-		"ypos"		"37"
+		"ypos"		"40"
 		"wide"		"320"
 		"tall"		"29"
 		"autoResize"		"0"
@@ -92,7 +92,7 @@
 		"enabled"		"1"
 		"labelText"		""
 		"textAlignment"		"center"
-		"font"		"HudFontSmall"
+		"font"		"RK_SpecMap"
 		"wrap"		"1"
 		"centerwrap"		"1"
 	}

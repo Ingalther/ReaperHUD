@@ -51,12 +51,12 @@ HUD SETTINGS
 - Distance: how far out the health and ammo cards sit: CLOSE (default), WIDE, CORNERS or CORNERS+ (right in
   the bottom corners); CARD SIZE: S, M (default) or L
 - Player: 3D MODEL or 2D IMAGE                (console: cl_hud_playerclass_use_playermodel 1 / 0)
-- Health bar: PILLAR (default), a wide liquid column with a 75 / 50 / 25 scale, overheal rising over it in white, and
-  the same bar in the target ID's health; or CLASSIC, the thin gauge
+- Health bar: PILLAR (default), a wide liquid column with a 75 / 50 / 25 scale, overheal climbing it as a second, white
+  level, and the same bar in the target ID's health; or CLASSIC, the thin gauge
 - Low HP glitch: ON (default) or OFF: the Blackwall's glitch and sound at low health; off, the health card only turns red
-- Panels: SOLID (default) or GLASS: the health, ammo, ÜberCharge and building cards, the item meters, the kill feed,
-  the match status at the top, the death and respawn cards, the item cards, the payload track and the scoreboard
-  let the scene show through
+- Panels: SOLID (default) or GLASS: what the HUD shows while you play lets the scene show through: the health, ammo,
+  ÜberCharge and building cards, the item meters, the kill feed, the match status at the top, the notices, the
+  Engineer's and Spy's menus, the death and respawn cards, the item cards, the payload track and the scoreboard
 - Crosshair: six of the HUD's own, your own (MINE) or the game's (DEFAULT); SIZE: S, M (default) or L.
   TF2's own crosshair stays until update.bat has added the HUD's
 - Target ID background: SEE-THROUGH (default), GLASS (a clear card) or SOLID (a dark card for bright maps)

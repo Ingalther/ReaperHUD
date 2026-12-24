@@ -19,6 +19,6 @@
 		"dulltext"		"0"
 		"brighttext"		"0"
 		"fgcolor_override"		"236 232 232 255"
-		"bgcolor_override"		"236 232 232 45"
+		"bgcolor_override"		"0 0 0 0"
 	}
 }

@@ -86,7 +86,7 @@
 		"brighttext"		"0"
 		"fgcolor"		"White"
 		"fgcolor_override"		"255 255 255 255"
-		"bgcolor_override"		"236 232 232 45"
+		"bgcolor_override"		"66 64 70 255"
 	}
 	"ItemEffectMeter2"
 	{
@@ -107,7 +107,7 @@
 		"brighttext"		"0"
 		"fgcolor"		"White"
 		"fgcolor_override"		"255 255 255 255"
-		"bgcolor_override"		"236 232 232 45"
+		"bgcolor_override"		"66 64 70 255"
 	}
 	"RK_BarMul"
 	{

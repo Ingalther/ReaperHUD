@@ -116,7 +116,7 @@
 		"command"		"teamnotready"
 		"default"		"1"
 		"font"		"HudFontSmallestBold"
-		"fgcolor"		"Red"
+		"fgcolor"		"RK_Hot"
 	}
 	"TournamentReadyButton"
 	{
@@ -138,6 +138,6 @@
 		"command"		"teamready"
 		"default"		"1"
 		"font"		"HudFontSmallestBold"
-		"fgcolor"		"FooterBGBlack"
+		"fgcolor"		"Button.TextColor"
 	}
 }

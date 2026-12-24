@@ -13,5 +13,7 @@
 	"Notification_Label"
 	{
 		"labelText"		"#TF_CTF_No_Tele"
+		"font"		"RK_NoticeLong"
+		"font_minmode"		"RK_NoticeLong"
 	}
 }

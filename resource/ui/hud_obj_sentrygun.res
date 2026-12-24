@@ -173,7 +173,7 @@
 		{
 			"ControlName"		"CIconPanel"
 			"fieldName"		"WrenchIcon"
-			"xpos"		"116"
+			"xpos"		"121"
 			"ypos"		"17"
 			"zpos"		"1"
 			"wide"		"27"
@@ -188,7 +188,7 @@
 		{
 			"ControlName"		"CIconPanel"
 			"fieldName"		"SapperIcon"
-			"xpos"		"112"
+			"xpos"		"117"
 			"ypos"		"13"
 			"zpos"		"1"
 			"wide"		"35"
@@ -422,11 +422,11 @@
 	{
 		"ControlName"		"ImagePanel"
 		"fieldName"		"RK_BldKanji"
-		"xpos"		"102"
-		"ypos"		"3"
+		"xpos"		"112"
+		"ypos"		"8"
 		"zpos"		"-1"
-		"wide"		"54"
-		"tall"		"54"
+		"wide"		"44"
+		"tall"		"44"
 		"visible"		"1"
 		"enabled"		"1"
 		"scaleImage"		"1"

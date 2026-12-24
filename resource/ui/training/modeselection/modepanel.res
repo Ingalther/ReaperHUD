@@ -61,7 +61,8 @@
 			"tall"		"205"
 			"visible"		"1"
 			"enabled"		"1"
-			"border"		"MainMenuHighlightBorder"
+			"bgcolor_override"		"206 200 198 255"
+			"PaintBackgroundType"		"0"
 		}
 		"Image"
 		{

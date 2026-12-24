@@ -74,7 +74,7 @@
 		"ypos"		"135"
 		"wide"		"550"
 		"tall"		"30"
-		"fgcolor"		"Black"
+		"fgcolor"		"236 232 232 255"
 	}
 	"CollectionContainer"
 	{
@@ -95,7 +95,7 @@
 			"xpos"		"0"
 			"ypos"		"0"
 			"wide"		"140"
-			"fgcolor"		"Black"
+			"fgcolor"		"236 232 232 255"
 		}
 		"CollectedLabel"
 		{
@@ -107,7 +107,7 @@
 			"xpos"		"0"
 			"ypos"		"25"
 			"wide"		"120"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"CollectedCount"
 		{
@@ -119,7 +119,7 @@
 			"xpos"		"120"
 			"ypos"		"25"
 			"wide"		"30"
-			"fgcolor"		"CreditsGreen"
+			"fgcolor"		"132 204 96 255"
 		}
 		"MissedLabel"
 		{
@@ -131,7 +131,7 @@
 			"xpos"		"0"
 			"ypos"		"40"
 			"wide"		"120"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"MissedCount"
 		{
@@ -143,7 +143,7 @@
 			"xpos"		"120"
 			"ypos"		"40"
 			"wide"		"30"
-			"fgcolor"		"RedSolid"
+			"fgcolor"		"RK_Hot"
 		}
 		"BonusLabel"
 		{
@@ -155,7 +155,7 @@
 			"xpos"		"0"
 			"ypos"		"55"
 			"wide"		"120"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"BonusCount"
 		{
@@ -167,7 +167,7 @@
 			"xpos"		"120"
 			"ypos"		"55"
 			"wide"		"30"
-			"fgcolor"		"CreditsGreen"
+			"fgcolor"		"132 204 96 255"
 		}
 	}
 	"UsageContainer"
@@ -189,31 +189,31 @@
 			"xpos"		"0"
 			"ypos"		"0"
 			"wide"		"195"
-			"fgcolor"		"Black"
+			"fgcolor"		"236 232 232 255"
 		}
 		"YouLabel"
 		{
 			"ControlName"		"CExLabel"
 			"fieldName"		"YouLabel"
-			"font"		"FontStorePriceSmall"
+			"font"		"HudFontSmallest"
 			"labelText"		"#TF_PVE_You"
 			"textAlignment"		"east"
 			"xpos"		"120"
 			"ypos"		"15"
 			"wide"		"35"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"TeamLabel"
 		{
 			"ControlName"		"CExLabel"
 			"fieldName"		"TeamLabel"
-			"font"		"FontStorePriceSmall"
+			"font"		"HudFontSmallest"
 			"labelText"		"#Winpanel_Team2"
 			"textAlignment"		"east"
 			"xpos"		"175"
 			"ypos"		"15"
 			"wide"		"35"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"BuybackLabel"
 		{
@@ -225,7 +225,7 @@
 			"xpos"		"0"
 			"ypos"		"25"
 			"wide"		"120"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"BuybackCountYou"
 		{
@@ -237,7 +237,7 @@
 			"xpos"		"120"
 			"ypos"		"25"
 			"wide"		"35"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"BuybackCountTeam"
 		{
@@ -249,7 +249,7 @@
 			"xpos"		"175"
 			"ypos"		"25"
 			"wide"		"35"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"BottleLabel"
 		{
@@ -261,7 +261,7 @@
 			"xpos"		"0"
 			"ypos"		"40"
 			"wide"		"120"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"BottleCountYou"
 		{
@@ -273,7 +273,7 @@
 			"xpos"		"120"
 			"ypos"		"40"
 			"wide"		"35"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"BottleCountTeam"
 		{
@@ -285,7 +285,7 @@
 			"xpos"		"175"
 			"ypos"		"40"
 			"wide"		"35"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"InactiveLabel"
 		{
@@ -297,7 +297,7 @@
 			"xpos"		"0"
 			"ypos"		"55"
 			"wide"		"120"
-			"fgcolor"		"TanDarker"
+			"fgcolor"		"206 202 206 255"
 		}
 		"InactiveCountYou"
 		{
@@ -309,7 +309,7 @@
 			"xpos"		"120"
 			"ypos"		"55"
 			"wide"		"35"
-			"fgcolor"		"RedSolid"
+			"fgcolor"		"RK_Hot"
 		}
 		"InactiveCountTeam"
 		{
@@ -321,7 +321,7 @@
 			"xpos"		"175"
 			"ypos"		"55"
 			"wide"		"35"
-			"fgcolor"		"RedSolid"
+			"fgcolor"		"RK_Hot"
 		}
 	}
 	"HintContainer"

@@ -5,7 +5,7 @@
 	{
 		"ControlName"		"CExLabel"
 		"fieldName"		"CapCountdownLabel"
-		"font"		"HudFontMedium"
+		"font"		"RK_DamageBig"
 		"xpos"		"0"
 		"ypos"		"0"
 		"zpos"		"-1"

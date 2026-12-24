@@ -85,7 +85,7 @@
 		"ControlName"		"CExLabel"
 		"fieldName"		"AmmoInReserve"
 		"font"		"RK_ReserveNum"
-		"fgcolor"		"RK_Grey"
+		"fgcolor"		"138 132 138 255"
 		"xpos"		"119"
 		"ypos"		"28"
 		"zpos"		"12"
@@ -102,6 +102,7 @@
 		"tall_minmode"		"12"
 		"font_minmode"		"RK_MMRes"
 		"textAlignment_minmode"		"west"
+		"fgcolor_minmode"		"196 191 196 255"
 	}
 	"AmmoInReserveShadow"
 	{
@@ -129,6 +130,7 @@
 		"tall_minmode"		"10"
 		"font_minmode"		"RK_MMRes"
 		"auto_wide_tocontents_minmode"		"0"
+		"border_minmode"		"RK_SlashMM"
 	}
 	"AmmoNoClip"
 	{

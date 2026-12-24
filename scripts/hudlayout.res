@@ -44,8 +44,8 @@
 		"ypos"		"0"
 		"wide"		"200"
 		"tall"		"160"
-		"blue_active_xpos"		"16"
-		"red_active_xpos"		"106"
+		"blue_active_xpos"		"17"
+		"red_active_xpos"		"107"
 	}
 	"HudItemEffectMeter"
 	{
@@ -57,7 +57,7 @@
 		"wide"		"112"
 		"tall"		"13"
 		"MeterFG"		"255 255 255 255"
-		"MeterBG"		"118 116 120 255"
+		"MeterBG"		"84 82 88 255"
 	}
 	"HudMedicCharge"
 	{
@@ -83,7 +83,7 @@
 		"wide"		"112"
 		"tall"		"4"
 		"MeterFG"		"255 255 255 255"
-		"MeterBG"		"118 116 120 255"
+		"MeterBG"		"84 82 88 255"
 		"xpos_minmode"		"c-56"
 		"ypos_minmode"		"355"
 	}
@@ -98,7 +98,7 @@
 		"wide"		"112"
 		"tall"		"4"
 		"MeterFG"		"255 255 255 255"
-		"MeterBG"		"118 116 120 255"
+		"MeterBG"		"84 82 88 255"
 		"xpos_minmode"		"c-56"
 		"ypos_minmode"		"355"
 	}
@@ -113,7 +113,7 @@
 		"wide"		"112"
 		"tall"		"4"
 		"MeterFG"		"255 255 255 255"
-		"MeterBG"		"118 116 120 255"
+		"MeterBG"		"84 82 88 255"
 		"xpos_minmode"		"c-56"
 		"ypos_minmode"		"355"
 	}
@@ -185,13 +185,16 @@
 	"CHealthAccountPanel"
 	{
 		"fieldName"		"CHealthAccountPanel"
-		"xpos"		"76"
-		"ypos"		"r152"
+		"xpos"		"c-257"
+		"ypos"		"316"
 		"wide"		"116"
-		"tall"		"180"
+		"tall"		"48"
 		"visible"		"1"
 		"enabled"		"1"
 		"PaintBackgroundType"		"2"
+		"zpos"		"3"
+		"xpos_minmode"		"c-128"
+		"ypos_minmode"		"306"
 	}
 	"CDamageAccountPanel"
 	{
@@ -306,13 +309,15 @@
 	{
 		"ControlName"		"CCurrencyStatusPanel"
 		"fieldName"		"CurrencyStatusPanel"
-		"xpos"		"0"
+		"xpos"		"208"
 		"ypos"		"r100"
 		"wide"		"100"
 		"tall"		"100"
 		"visible"		"0"
 		"enabled"		"1"
 		"PaintBackgroundType"		"2"
+		"xpos_minmode"		"208"
+		"ypos_minmode"		"r100"
 	}
 	"HudProgressBar"
 	{
@@ -521,28 +526,28 @@
 		"tall"		"480"
 		"zpos"		"2"
 		"xpos"		"130"
-		"ypos"		"r61"
+		"ypos"		"431"
 		"TextFont"		"Default"
 		"ItemFont"		"Default"
 		"ItemFontPulsing"		"Default"
+		"ypos_minmode"		"431"
 	}
 	"HudCloseCaption"
 	{
 		"fieldName"		"HudCloseCaption"
 		"visible"		"1"
 		"enabled"		"1"
-		"xpos"		"c-250"
-		"ypos"		"276" [$WIN32]
-		"ypos"		"236" [$X360]
-		"wide"		"500"
-		"tall"		"136" [$WIN32]
-		"tall"		"176" [$X360]
+		"xpos"		"c-122"
+		"ypos"		"215"
+		"wide"		"244"
+		"tall"		"136"
 		"BgAlpha"		"128"
 		"GrowTime"		"0.25"
 		"ItemHiddenTime"		"0.2"
 		"ItemFadeInTime"		"0.15"
 		"ItemFadeOutTime"		"0.3"
 		"topoffset"		"0"
+		"ypos_minmode"		"182"
 	}
 	"HudHistoryResource"
 	{
@@ -662,7 +667,7 @@
 		"xpos"		"r210" [$X360]
 		"ypos"		"0" [$X360]
 		"wide"		"145"
-		"tall"		"400"
+		"tall"		"296"
 		"item_wide"		"135"
 		"show_avatar"		"0"
 		"show_dead_icon"		"1"
@@ -736,7 +741,7 @@
 		"visible"		"1"
 		"enabled"		"1"
 		"separator_width"		"9"
-		"separator_height"		"7"
+		"separator_height"		"3"
 		"height_offset"		"0" [$WIN32]
 		"height_offset"		"26" [$X360]
 	}
@@ -1018,7 +1023,7 @@
 		"fieldName"		"HudStopWatch"
 		"visible"		"1"
 		"enabled"		"1"
-		"xpos"		"c-160"
+		"xpos"		"c-167"
 		"ypos"		"5"
 		"ypos_lodef"		"75"
 		"wide"		"125"
@@ -1030,9 +1035,10 @@
 		"visible"		"1"
 		"enabled"		"1"
 		"xpos"		"c-320"
-		"ypos"		"300"
+		"ypos"		"312"
 		"wide"		"640"
-		"tall"		"100"
+		"tall"		"140"
+		"ypos_minmode"		"364"
 	}
 	"AchievementNotificationPanel"
 	{
@@ -1335,7 +1341,7 @@
 		"proportionaltoparent"		"1"
 		"keyboardinputenabled"		"1"
 		"mouseinputenabled"		"0"
-		"alpha"		"100"
+		"alpha"		"255"
 	}
 	"RK_Hitmarker"
 	{

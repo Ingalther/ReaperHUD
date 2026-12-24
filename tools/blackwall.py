@@ -775,7 +775,7 @@ def _kick():
     return L
 
 
-# the game grows the overheal's image near death too: unseen there (ingame.OVERHEAL_RISE; HudHealthBonusPulse shows it)
+# the game grows the overheal's image near death too: unseen there (ingame.OVER_WIDE; HudHealthBonusPulse shows it)
 BONUS_HIDDEN = '\tAnimate PlayerStatusHealthBonusImage\tAlpha\t"0"\tLinear 0.0 0.0'
 
 
@@ -831,6 +831,7 @@ def anims(glitch=True):
           _a('RK_UberBreach', 'Alpha', 255, 0.0, 0.3, 'Flicker 0.9'), _a('RK_UberBreach', 'Alpha', 0, 0.6, 0.6),
           _a('ChargeMeter', 'FgColor', '255 255 255 255', 0.0, 0.1),
           _a('RK_UberReady', 'Alpha', 255, 0.0, 0.12, 'Flicker 0.5'),
+          _a('RK_UberName', 'Alpha', 0, 0, 0),   # READY takes the label's place
           '\tRunEvent RK_UberReadyLoop\t1.2', '}',
           'event RK_UberReadyLoop', '{',
           _a('ChargeMeter', 'FgColor', '255 255 255 255', 0.0, 0.1),
@@ -844,7 +845,8 @@ def anims(glitch=True):
     L += [f'\tStopEvent {e}\t0.0' for e in ('HudMedicCharged', 'HudMedicChargedLoop', 'RK_UberReadyLoop',
                                             'RK_UberReadyLoop2')]
     L += [_a('ChargeMeter', 'FgColor', '255 255 255 255', 0.0, 0.0001), _a('RK_UberReady', 'Alpha', 0, 0, 0),
-          _a('RK_UberBreach', 'Alpha', 0, 0, 0), '}', '']
+          _a('RK_UberBreach', 'Alpha', 0, 0, 0),
+          _a('RK_UberName', 'Alpha', 255, 0, 0), '}', '']
     return '\n'.join(L)
 
 

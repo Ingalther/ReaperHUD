@@ -302,7 +302,7 @@
 		"SectionedListPanel.SelectedTextColor"		"RK_Text"
 		"SectionedListPanel.SelectedBgColor"		"RK_RedDeep"
 		"SectionedListPanel.OutOfFocusSelectedTextColor"		"RK_Text"
-		"SectionedListPanel.OutOfFocusSelectedBgColor"		"255 255 255 32"
+		"SectionedListPanel.OutOfFocusSelectedBgColor"		"255 255 255 16"
 		"Slider.NobColor"		"RK_Red"
 		"Slider.TextColor"		"127 140 127 255"
 		"Slider.TrackColor"		"30 31 32 255"
@@ -2286,40 +2286,6 @@
 				"antialias"		"1"
 			}
 		}
-		"AchievementTracker_Name"
-		{
-			"1"
-			{
-				"name"		"Rajdhani"
-				"tall"		"9"
-				"weight"		"500"
-				"additive"		"0"
-				"antialias"		"1"
-			}
-		}
-		"AchievementTracker_NameGlow"
-		{
-			"1"
-			{
-				"name"		"Rajdhani"
-				"tall"		"9"
-				"weight"		"500"
-				"blur"		"3"
-				"additive"		"1"
-				"antialias"		"1"
-			}
-		}
-		"AchievementTracker_Desc"
-		{
-			"1"
-			{
-				"name"		"Tektur SemiBold"
-				"tall"		"7"
-				"weight"		"0"
-				"additive"		"1"
-				"antialias"		"1"
-			}
-		}
 		"QuestObjectiveTracker_Desc"
 		{
 			"1"
@@ -3404,6 +3370,86 @@
 				"dropshadow"		"0"
 			}
 		}
+		"RK_NoticeLine"
+		{
+			"1"
+			{
+				"name"		"Bahnschrift SemiBold Condensed" [!$LINUX]
+				"name"		"rk_barlow_bold" [$LINUX]
+				"tall"		"16"
+				"weight"		"600" [!$LINUX]
+				"weight"		"400" [$LINUX]
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_NoticeLineMM"
+		{
+			"1"
+			{
+				"name"		"Bahnschrift SemiBold Condensed" [!$LINUX]
+				"name"		"rk_barlow_bold" [$LINUX]
+				"tall"		"13"
+				"weight"		"600" [!$LINUX]
+				"weight"		"400" [$LINUX]
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_NoticeLong"
+		{
+			"1"
+			{
+				"name"		"Bahnschrift SemiBold Condensed" [!$LINUX]
+				"name"		"rk_barlow_bold" [$LINUX]
+				"tall"		"10"
+				"weight"		"600" [!$LINUX]
+				"weight"		"400" [$LINUX]
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_NoticeLineL"
+		{
+			"1"
+			{
+				"name"		"Bahnschrift SemiBold Condensed" [!$LINUX]
+				"name"		"rk_barlow_bold" [$LINUX]
+				"tall"		"12"
+				"weight"		"600" [!$LINUX]
+				"weight"		"400" [$LINUX]
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_NoticeLongL"
+		{
+			"1"
+			{
+				"name"		"Bahnschrift SemiBold Condensed" [!$LINUX]
+				"name"		"rk_barlow_bold" [$LINUX]
+				"tall"		"9"
+				"weight"		"600" [!$LINUX]
+				"weight"		"400" [$LINUX]
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
 		"RK_RespawnS"
 		{
 			"1"
@@ -3624,6 +3670,34 @@
 				"dropshadow"		"0"
 			}
 		}
+		"RK_FloatNum"
+		{
+			"1"
+			{
+				"name"		"Rajdhani"
+				"tall"		"15"
+				"weight"		"700"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"1"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_Hint"
+		{
+			"1"
+			{
+				"name"		"Share Tech Mono"
+				"tall"		"8"
+				"weight"		"400"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"1"
+				"dropshadow"		"0"
+			}
+		}
 		"RK_UberNum"
 		{
 			"1"
@@ -3649,6 +3723,20 @@
 				"antialias"		"1"
 				"italic"		"0"
 				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_TimeAdd"
+		{
+			"1"
+			{
+				"name"		"Rajdhani"
+				"tall"		"11"
+				"weight"		"700"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"1"
 				"dropshadow"		"0"
 			}
 		}
@@ -3736,12 +3824,12 @@
 				"dropshadow"		"0"
 			}
 		}
-		"RK_TopScore"
+		"RK_SlotTime"
 		{
 			"1"
 			{
 				"name"		"Rajdhani"
-				"tall"		"15"
+				"tall"		"7"
 				"weight"		"700"
 				"additive"		"0"
 				"antialias"		"1"
@@ -3750,13 +3838,84 @@
 				"dropshadow"		"0"
 			}
 		}
-		"RK_SlotTime"
+		"RK_QueueLine"
 		{
 			"1"
 			{
 				"name"		"Rajdhani"
-				"tall"		"7"
+				"tall"		"10"
 				"weight"		"700"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"1"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_EventBig"
+		{
+			"1"
+			{
+				"name"		"Rajdhani"
+				"tall"		"22"
+				"weight"		"700"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"1"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_Event"
+		{
+			"1"
+			{
+				"name"		"Rajdhani"
+				"tall"		"14"
+				"weight"		"700"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"1"
+				"dropshadow"		"0"
+			}
+		}
+		"AchievementTracker_Name"
+		{
+			"1"
+			{
+				"name"		"Rajdhani"
+				"tall"		"9"
+				"weight"		"700"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"1"
+				"dropshadow"		"0"
+			}
+		}
+		"AchievementTracker_NameGlow"
+		{
+			"1"
+			{
+				"name"		"Rajdhani"
+				"tall"		"9"
+				"weight"		"700"
+				"additive"		"1"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+				"blur"		"3"
+			}
+		}
+		"AchievementTracker_Desc"
+		{
+			"1"
+			{
+				"name"		"Tektur SemiBold"
+				"tall"		"7"
+				"weight"		"600"
 				"additive"		"0"
 				"antialias"		"1"
 				"italic"		"0"
@@ -3915,7 +4074,7 @@
 				"additive"		"0"
 				"antialias"		"1"
 				"italic"		"0"
-				"outline"		"0"
+				"outline"		"1"
 				"dropshadow"		"0"
 			}
 		}
@@ -6513,6 +6672,26 @@
 			"draw_corner_width"		"0"
 			"draw_corner_height"		"0"
 		}
+		"RK_ScorePage"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/score_page"
+			"src_corner_height"		"0"
+			"src_corner_width"		"0"
+			"draw_corner_width"		"0"
+			"draw_corner_height"		"0"
+		}
+		"RK_ScoreTime"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/score_time"
+			"src_corner_height"		"0"
+			"src_corner_width"		"0"
+			"draw_corner_width"		"0"
+			"draw_corner_height"		"0"
+		}
 		"RK_TornTag"
 		{
 			"bordertype"		"scalable_image"
@@ -6598,6 +6777,26 @@
 			"bordertype"		"scalable_image"
 			"backgroundtype"		"2"
 			"image"		"replay/thumbnails/rk/intel_card"
+			"src_corner_height"		"0"
+			"src_corner_width"		"0"
+			"draw_corner_width"		"0"
+			"draw_corner_height"		"0"
+		}
+		"RK_CpNote"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/cp_note"
+			"src_corner_height"		"0"
+			"src_corner_width"		"0"
+			"draw_corner_width"		"0"
+			"draw_corner_height"		"0"
+		}
+		"RK_CpCount"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/ig_white"
 			"src_corner_height"		"0"
 			"src_corner_width"		"0"
 			"draw_corner_width"		"0"
@@ -7698,26 +7897,56 @@
 			"bordertype"		"scalable_image"
 			"backgroundtype"		"2"
 			"image"		"replay/thumbnails/rk/ig_slash14"
-			"src_corner_height"		"64"
+			"src_corner_height"		"0"
 			"src_corner_width"		"64"
 			"draw_corner_width"		"5"
-			"draw_corner_height"		"7"
+			"draw_corner_height"		"0"
 		}
 		"RK_Slash16"
 		{
 			"bordertype"		"scalable_image"
 			"backgroundtype"		"2"
 			"image"		"replay/thumbnails/rk/ig_slash16"
-			"src_corner_height"		"64"
+			"src_corner_height"		"0"
 			"src_corner_width"		"64"
 			"draw_corner_width"		"5"
-			"draw_corner_height"		"8"
+			"draw_corner_height"		"0"
+		}
+		"RK_SlashMM"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/ig_slash_mm"
+			"src_corner_height"		"0"
+			"src_corner_width"		"64"
+			"draw_corner_width"		"5"
+			"draw_corner_height"		"0"
 		}
 		"RK_Timer"
 		{
 			"bordertype"		"scalable_image"
 			"backgroundtype"		"2"
 			"image"		"replay/thumbnails/rk/ig_timer"
+			"src_corner_height"		"0"
+			"src_corner_width"		"0"
+			"draw_corner_width"		"0"
+			"draw_corner_height"		"0"
+		}
+		"RK_ChargeName"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/ig_name_charge"
+			"src_corner_height"		"0"
+			"src_corner_width"		"0"
+			"draw_corner_width"		"0"
+			"draw_corner_height"		"0"
+		}
+		"RK_UberPct"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/ig_uber_pct"
 			"src_corner_height"		"0"
 			"src_corner_width"		"0"
 			"draw_corner_width"		"0"
@@ -8112,6 +8341,16 @@
 			"src_corner_height"		"0"
 			"draw_corner_width"		"0"
 			"draw_corner_height"		"0"
+		}
+		"RK_VoteGlass"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/vote_glass"
+			"src_corner_width"		"16"
+			"src_corner_height"		"16"
+			"draw_corner_width"		"4"
+			"draw_corner_height"		"4"
 		}
 		"RK_MSBar_blue"
 		{

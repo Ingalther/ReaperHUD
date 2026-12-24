@@ -97,7 +97,7 @@
 			"ypos"		"9"
 			"wide"		"30"
 			"tall"		"20"
-			"fgcolor"		"CreditsGreen"
+			"fgcolor"		"132 204 96 255"
 		}
 		"CreditMissedTextLabel"
 		{
@@ -123,7 +123,7 @@
 			"ypos"		"21"
 			"wide"		"30"
 			"tall"		"20"
-			"fgcolor"		"RedSolid"
+			"fgcolor"		"RK_Hot"
 		}
 		"CreditBonusTextLabel"
 		{
@@ -149,7 +149,7 @@
 			"ypos"		"33"
 			"wide"		"30"
 			"tall"		"20"
-			"fgcolor"		"CreditsGreen"
+			"fgcolor"		"132 204 96 255"
 		}
 	}
 	"RatingContainer"
@@ -254,7 +254,7 @@
 			"ypos"		"3"
 			"wide"		"30"
 			"tall"		"20"
-			"fgcolor"		"CreditsGreen"
+			"fgcolor"		"132 204 96 255"
 		}
 	}
 }

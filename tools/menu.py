@@ -513,6 +513,10 @@ def mainmenu(root, hud_settings_popup):
             kv.setmany(img, xpos='cs-0.5', ypos='cs-0.5', wide=u(26), tall=u(26), proportionaltoparent=1)
     kv.setmany(kv.find(body, 'BackToReplaysButton'), xpos=u(CHIP_X), ypos=u(CHIP_Y) - 60)
     friends(kv.find(body, 'FriendsContainer'))
+    # a player with codes from the store gets this button too: its stock place is half under our friends list
+    codes = kv.find(body, 'ShowPromoCodesButton')
+    if codes is not None:
+        kv.setmany(codes, xpos='r238', ypos=403, wide=213, tall=16)
     hud_settings_popup(kv.find(body, 'MOTD_Panel'))
     title = kv.find(kv.find(body, 'Notifications_Panel') or [], 'Notifications_TitleLabel')
     if title is not None:  # stock draws it dark for the tan bubble; the panel is black glass now

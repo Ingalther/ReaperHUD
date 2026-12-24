@@ -90,7 +90,7 @@
 			"brighttext"		"0"
 			"command"		"replay"
 			"font"		"MenuSmallFont"
-			"fgcolor"		"Black"
+			"fgcolor"		"Button.TextColor"
 			"sound_depressed"		"UI/buttonclick.wav"
 			"sound_released"		"UI/buttonclickrelease.wav"
 		}

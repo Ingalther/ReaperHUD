@@ -11,7 +11,7 @@
 		"wide"		"112"
 		"tall"		"13"
 		"MeterFG"		"255 255 255 255"
-		"MeterBG"		"118 116 120 255"
+		"MeterBG"		"84 82 88 255"
 		"xpos_minmode"		"c133"
 		"ypos_minmode"		"411"
 	}
@@ -74,7 +74,7 @@
 		"brighttext"		"0"
 		"proportionalToParent"		"1"
 		"fgcolor_override"		"255 255 255 255"
-		"bgcolor_override"		"118 116 120 255"
+		"bgcolor_override"		"84 82 88 255"
 	}
 	"ItemEffectMeterCount"
 	{

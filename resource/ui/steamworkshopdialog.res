@@ -108,7 +108,7 @@
 				"pinCorner"		"0"
 				"visible"		"1"
 				"enabled"		"1"
-				"fgcolor_override"		"73 70 73 255"
+				"fgcolor_override"		"236 232 232 255"
 			}
 			"DescLabel"
 			{
@@ -127,7 +127,7 @@
 				"visible"		"1"
 				"enabled"		"1"
 				"wrap"		"1"
-				"fgcolor_override"		"40 37 40 255"
+				"fgcolor_override"		"206 202 206 255"
 			}
 			"LearnMoreButton"
 			{
@@ -184,7 +184,7 @@
 				"pinCorner"		"0"
 				"visible"		"1"
 				"enabled"		"1"
-				"fgcolor_override"		"73 70 73 255"
+				"fgcolor_override"		"236 232 232 255"
 			}
 			"SteamWorkshopItem0"
 			{
