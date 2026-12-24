@@ -44,8 +44,8 @@
 		"ypos"		"0"
 		"wide"		"200"
 		"tall"		"160"
-		"blue_active_xpos"		"17"
-		"red_active_xpos"		"107"
+		"blue_active_xpos"		"33"
+		"red_active_xpos"		"123"
 	}
 	"HudItemEffectMeter"
 	{

@@ -12,7 +12,7 @@
 	{
 		"ControlName"		"CTFHudTimeStatus"
 		"fieldName"		"BlueTimer"
-		"xpos"		"0"
+		"xpos"		"5"
 		"ypos"		"0"
 		"zpos"		"2"
 		"wide"		"100"
@@ -72,7 +72,7 @@
 	{
 		"ControlName"		"CTFHudTimeStatus"
 		"fieldName"		"RedTimer"
-		"xpos"		"90"
+		"xpos"		"95"
 		"ypos"		"0"
 		"zpos"		"3"
 		"wide"		"100"
@@ -90,10 +90,10 @@
 		{
 			"proportionaltoparent"		"1"
 			"xpos"		"cs-0.5"
-			"ypos"		"0"
+			"ypos"		"-60"
 			"delta_item_x"		"54"
-			"delta_item_start_y"		"27"
-			"delta_item_end_y"		"40"
+			"delta_item_start_y"		"87"
+			"delta_item_end_y"		"100"
 			"PositiveColor"		"236 232 232 255"
 			"NegativeColor"		"255 52 76 255"
 			"delta_lifetime"		"1.5"
@@ -118,7 +118,7 @@
 			{
 				"proportionaltoparent"		"1"
 				"xpos"		"51"
-				"ypos"		"3"
+				"ypos"		"63"
 				"wide"		"28"
 				"tall"		"18"
 				"font"		"RK_TimerHalf"
@@ -126,14 +126,6 @@
 			}
 			"proportionaltoparent"		"1"
 			"alpha"		"255"
-		}
-		"RK_TimerBG"
-		{
-			"if_match"
-			{
-				"visible"		"0"
-				"wide"		"0"
-			}
 		}
 	}
 	"ActiveTimerBG"
@@ -143,7 +135,7 @@
 		"xpos"		"0"
 		"ypos"		"0"
 		"zpos"		"1"
-		"wide"		"65"
+		"wide"		"44"
 		"tall"		"30"
 		"visible"		"0"
 		"enabled"		"1"

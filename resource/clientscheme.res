@@ -3829,7 +3829,21 @@
 			"1"
 			{
 				"name"		"Rajdhani"
-				"tall"		"12"
+				"tall"		"11"
+				"weight"		"700"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_Captures"
+		{
+			"1"
+			{
+				"name"		"Rajdhani"
+				"tall"		"14"
 				"weight"		"700"
 				"additive"		"0"
 				"antialias"		"1"

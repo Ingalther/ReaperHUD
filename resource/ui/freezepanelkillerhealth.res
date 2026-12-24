@@ -5,8 +5,8 @@
 	{
 		"ControlName"		"ImagePanel"
 		"fieldName"		"PlayerStatusHealthBonusImage"
-		"xpos"		"-59"
-		"ypos"		"0"
+		"xpos"		"-35"
+		"ypos"		"14"
 		"zpos"		"4"
 		"wide"		"124"
 		"tall"		"0"
@@ -14,9 +14,6 @@
 		"enabled"		"1"
 		"scaleImage"		"1"
 		"image"		"replay/thumbnails/rk/ig_tag_overheal"
-		"pin_to_sibling"		"RK_HealthMul"
-		"pin_corner_to_sibling"		"PIN_TOPLEFT"
-		"pin_to_sibling_corner"		"PIN_BOTTOMLEFT"
 	}
 	"PlayerStatusHealthImageBG"
 	{

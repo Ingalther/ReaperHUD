@@ -334,7 +334,7 @@
 		"xpos"		"cs-0.5"
 		"ypos"		"0"
 		"zpos"		"1"
-		"wide"		"59"
+		"wide"		"38"
 		"tall"		"26"
 		"visible"		"1"
 		"enabled"		"1"

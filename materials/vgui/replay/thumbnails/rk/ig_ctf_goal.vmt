@@ -1,6 +1,6 @@
 "UnlitGeneric"
 {
-	"$basetexture"	"vgui/replay/thumbnails/rk/ig_ctf_row"
+	"$basetexture"	"vgui/replay/thumbnails/rk/ig_ctf_goal"
 	"$translucent"	"1"
 	"$vertexcolor"	"1"
 	"$vertexalpha"	"1"

@@ -47,7 +47,7 @@
 		"ControlName"		"EditablePanel"
 		"fieldName"		"ObjectiveStatusTimePanel"
 		"xpos"		"2"
-		"ypos"		"-4" [$WIN32]
+		"ypos"		"-64"
 		"zpos"		"1"
 		"wide"		"110"
 		"tall"		"150"
@@ -55,7 +55,7 @@
 		"enabled"		"1"
 		"if_comp"
 		{
-			"ypos"		"11"
+			"ypos"		"-49"
 		}
 		"TimePanelValue"
 		{
@@ -67,7 +67,7 @@
 			"xpos"		"23"
 			"xpos_hidef"		"114"
 			"xpos_lodef"		"114"
-			"ypos"		"11"
+			"ypos"		"71"
 			"ypos_hidef"		"15"
 			"ypos_lodef"		"18"
 			"zpos"		"3"
@@ -76,94 +76,6 @@
 			"visible"		"1"
 			"enabled"		"1"
 			"textAlignment"		"center"
-		}
-		"RK_TimerBG"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"WaitingForPlayersLabel"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"WaitingForPlayersBG"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"OvertimeLabel"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"OvertimeBG"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"SuddenDeathLabel"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"SuddenDeathBG"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"SetupLabel"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"SetupBG"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"ServerTimeLimitLabel"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
-		}
-		"ServerTimeLimitLabelBG"
-		{
-			"visible"		"0"
-			"xpos"		"0"
-			"ypos"		"-100"
-			"wide"		"0"
-			"tall"		"0"
 		}
 	}
 	"StopWatchScoreToBeat"

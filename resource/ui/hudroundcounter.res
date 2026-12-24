@@ -15,11 +15,11 @@
 		"starting_width"		"20"
 		"width_per_round"		"24"
 		"indicator_start_offset"		"1"
-		"indicator_max_wide"		"27"
+		"indicator_max_wide"		"18"
 		"RoundIndicatorPanel_kv"
 		{
 			"ypos"		"1"
-			"wide"		"4"
+			"wide"		"3"
 			"tall"		"2"
 			"zpos"		"7"
 			"image"		"replay/thumbnails/rk/ig_round_off"
@@ -28,7 +28,7 @@
 		"RoundWinPanelRed_kv"
 		{
 			"ypos"		"1"
-			"wide"		"4"
+			"wide"		"3"
 			"tall"		"2"
 			"zpos"		"8"
 			"image"		"replay/thumbnails/rk/ig_round_red"
@@ -37,7 +37,7 @@
 		"RoundWinPanelBlue_kv"
 		{
 			"ypos"		"1"
-			"wide"		"4"
+			"wide"		"3"
 			"tall"		"2"
 			"zpos"		"8"
 			"image"		"replay/thumbnails/rk/ig_round_blue"

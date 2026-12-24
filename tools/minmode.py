@@ -158,8 +158,8 @@ def _children(body):
 
 
 # ------------------------------------------------------------------ files
-HEALTH_HIDE = ('PlayerStatusHealthBonusImage', 'RK_OverLine', 'RK_OverFrame', 'RK_HealthFlash', 'RK_HealthTears',
-               'RK_HealthDanger', 'RK_HealthGlow',
+HEALTH_HIDE = ('PlayerStatusHealthBonusImage', 'RK_OverLight', 'RK_OverLine', 'RK_OverFrame', 'RK_HealthFlash',
+               'RK_HealthTears', 'RK_HealthDanger', 'RK_HealthGlow',
                'RK_HealthGhost', 'RK_HealthHot', 'RK_DigitsAdd', 'RK_DigitsMul', 'RK_MaxSlash', 'RK_HealthKickR',
                'RK_HealthKickC', 'RK_BWGateCard')
 STATUS_ICONS = ('PlayerStatusBleedImage', 'PlayerStatusHookBleedImage', 'PlayerStatusMilkImage', 'PlayerStatusGasImage',
@@ -192,7 +192,7 @@ def health(root):
             (hx(4), MM_Y + 2, 22, 10))
     # no gauge column (the user's call): the number alone
     for name in ('PlayerStatusHealthImage', 'PlayerStatusHealthImageBG', 'RK_HealthMul', 'RK_GaugeSide_l',
-                 'RK_GaugeSide_r', 'RK_GaugeSide_t'):
+                 'RK_GaugeSide_r', 'RK_GaugeSide_t', 'RK_GaugeSide_b'):
         blk = kv.find(body, name)
         if blk is not None:
             hide(blk)

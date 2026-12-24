@@ -122,8 +122,8 @@
 	{
 		"ControlName"		"ImagePanel"
 		"fieldName"		"AmmoIcon"
-		"xpos"		"-1"
-		"ypos"		"1"
+		"xpos"		"1"
+		"ypos"		"-1"
 		"zpos"		"12"
 		"wide"		"6"
 		"tall"		"6"
@@ -150,7 +150,7 @@
 		"scaleImage"		"1"
 		"pin_to_sibling"		"RK_StreakPin"
 		"pin_corner_to_sibling"		"PIN_TOPLEFT"
-		"pin_to_sibling_corner"		"PIN_TOPLEFT"
+		"pin_to_sibling_corner"		"PIN_BOTTOMRIGHT"
 	}
 	"MoveableSubPanel"
 	{
@@ -249,9 +249,9 @@
 	{
 		"ControlName"		"Panel"
 		"fieldName"		"RK_StreakPin"
-		"xpos"		"-4"
-		"xpos_minmode"		"-3"
-		"ypos"		"0"
+		"xpos"		"-5"
+		"xpos_minmode"		"-1"
+		"ypos"		"-1"
 		"wide"		"1"
 		"tall"		"1"
 		"visible"		"0"

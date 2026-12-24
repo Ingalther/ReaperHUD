@@ -97,7 +97,8 @@ FONTS = {
     # them would come out as boxes; Tektur does
     'RK_Feed': font_block('Tektur SemiBold', 11, 600),
     'RK_Timer': font_block('Rajdhani', 18, 700),                      # round timer: 32 px
-    'RK_TimerHalf': font_block('Rajdhani', 12, 700),                  # KOTH in a match: two times in one box
+    'RK_TimerHalf': font_block('Rajdhani', 11, 700),                  # KOTH in a match: two times in one box
+    'RK_Captures': font_block('Rajdhani', 14, 700),                   # CTF: a team's captures, two figures to a cell
     'RK_SlotTime': font_block('Rajdhani', 7, 700, outline=1),         # respawn seconds on a teammate's slot
     'RK_QueueLine': font_block('Rajdhani', 10, 700, outline=1),       # "Searching for a match" (extras.queue_status)
     'RK_EventBig': font_block('Rajdhani', 22, 700, outline=1),        # PASS Time's events (patch_passtime)
@@ -400,8 +401,9 @@ HPBAR = 'classic'
 # most a Medic gives). Its box is a flat line on the column's foot, OVER_WIDE column heights wide, and its picture is
 # clear but for a band down the middle of its upper half (tex_overheal): the band climbs the column from the foot to the
 # top. The box is that wide so its growth sideways hardly widens the band: it always covers the column's width, and
-# what it gains goes under the side pieces. A bright line rides on the band's top edge (tex_overheal_line: pinned to
-# the game's panel, which vgui follows as it grows).
+# what it gains goes under the side pieces. A bright line with its light rides on the band's top edge
+# (tex_overheal_line: pinned to the game's panel, which vgui follows as it grows). The game's panel itself has a place
+# of its own, no pin: the game moves it by code, and a pinned panel goes the other way (GAUGE_PINS).
 # The game grows the same image near death too (tf_hud_playerstatus.cpp), so there the HUD's animations keep it unseen
 # (HudHealthDyingPulse alpha 0, HudHealthBonusPulse 255).
 OVER_WIDE = 10
@@ -420,12 +422,10 @@ def overheal_adj(units, room=0):
     return max(1, int((units + room) * 720 / 480))
 
 
-def overheal_box(gauge, spare=0):
-    """The overheal image's box, pinned with its top left corner to the gauge's bottom left one (see OVER_WIDE), or to
-    its sheet's, `spare` units further left (sheet_spare)."""
+def overheal_box(gauge):
+    """The overheal image's box: a flat line on the gauge's foot, centred on it (see OVER_WIDE)."""
     x, y, w, h = gauge
-    return dict(xpos=spare - OVER_WIDE * h // 2, ypos=0, wide=w + OVER_WIDE * h, tall=0, pin_to_sibling='RK_HealthMul',
-                pin_corner_to_sibling='PIN_TOPLEFT', pin_to_sibling_corner='PIN_BOTTOMLEFT')
+    return x - OVER_WIDE * h // 2, y + h, w + OVER_WIDE * h, 0
 
 
 # the tags' sheet over the gauge reaches this many units past it either side, and the dark track under it on all sides,
@@ -458,13 +458,18 @@ def gauge_track(gauge, marks):
     return p.result()
 
 
-# how each piece round the gauge is pinned to it: (its own corner, the gauge's). 't' (PILLAR) is a cap over the column:
-# after a change to a lower resolution without an update the overheal can climb past the column's top (HealthBonusPosAdj
-# is in pixels), and goes under it. It ends short of the card's cut corner
+# how each piece round the gauge is pinned to it: (its own corner, the gauge's), corner on corner with no offset.
+# vgui counts a pinned panel's xpos / ypos outward from the corner it is pinned to: at a sibling's left or top edge a
+# positive one goes left / up, at its right or bottom edge right / down. So an offset at a left or top corner has the
+# sign turned round (patch_targetid), and a panel the game moves by code gets no pin there: it would move the wrong way.
+# 't' and 'b' (PILLAR) are caps over and under the column. After a change to a lower resolution without an update the
+# overheal can climb past the column's top (HealthBonusPosAdj is in pixels), and goes under the first, which ends short
+# of the card's cut corner; the light under the overheal's line reaches past the column's foot while there is only a
+# little overheal, and goes under the second: it stood out there as a white stub, wider than the column
 GAUGE_PINS = {'l': ('PIN_TOPRIGHT', 'PIN_TOPLEFT'), 'r': ('PIN_TOPLEFT', 'PIN_TOPRIGHT'),
-              't': ('PIN_CENTER_BOTTOM', 'PIN_CENTER_TOP')}
-CAP_SIDE = 2       # the cap reaches this far past the column either side
-CAP_TOP = 1        # and up to here, under the card's outline
+              't': ('PIN_CENTER_BOTTOM', 'PIN_CENTER_TOP'), 'b': ('PIN_CENTER_TOP', 'PIN_CENTER_BOTTOM')}
+CAP_SIDE = 2       # the caps reach this far past the column either side
+CAP_TOP = 1        # and up or down to here from the card's edge, inside its outline
 
 
 def set_hpbar(mode):
@@ -475,7 +480,9 @@ def set_hpbar(mode):
     GAUGE_SIDES = {'l': (GAUGE[0] - GAUGE[2] - 2, GAUGE[1], GAUGE[2] + 2, GAUGE[3]),
                    'r': (GAUGE[0] + GAUGE[2], GAUGE[1], CARD[2] - GAUGE[0] - GAUGE[2], GAUGE[3])}
     if HPBAR == 'pillar':
+        foot = GAUGE[1] + GAUGE[3]
         GAUGE_SIDES['t'] = (GAUGE[0] - CAP_SIDE, CAP_TOP, GAUGE[2] + 2 * CAP_SIDE, GAUGE[1] - CAP_TOP)
+        GAUGE_SIDES['b'] = (GAUGE[0] - CAP_SIDE, foot, GAUGE[2] + 2 * CAP_SIDE, CARD[3] - CAP_TOP - foot)
 
 
 import picks as _picks
@@ -677,7 +684,8 @@ def tex_overheal(gauge, band=OVER_BAND, w=512, h=128):
 
 
 def tex_overheal_line(wu, hu, at, thick=1.3, k=8):
-    """The overheal's surface, wu x hu units: a white line `at` units down with a soft light round it."""
+    """The overheal's surface, wu x hu units: a white line `at` units down with a soft light round it, in two pictures:
+    the light over the line, and the line with the light under it (patch_health puts both on the level's top edge)."""
     w, h = round(wu * k), round(hu * k)
     y = (np.arange(h) + 0.5) / k - at
     line = np.clip(np.minimum(y + 0.5 / k, thick - y) * k + 0.5, 0, 1)
@@ -686,7 +694,8 @@ def tex_overheal_line(wu, hu, at, thick=1.3, k=8):
     a = np.maximum(line, light)
     img = np.full((h, w, 4), 255, np.float32)
     img[..., 3] = 255 * a[:, None]
-    return Image.fromarray(np.rint(img).astype(np.uint8), 'RGBA')
+    img, cut = np.rint(img).astype(np.uint8), round(at * k)
+    return Image.fromarray(img[:cut], 'RGBA'), Image.fromarray(img[cut:], 'RGBA')
 
 
 OVER_FRAME = (8, 8, 8, 6)     # the lit frame's light: how far past the column (left, top, right, bottom)
@@ -804,7 +813,7 @@ def tex_edge_danger():
 
 
 def tex_gauge_sides(card):
-    """The two pieces of the card either side of the gauge (GAUGE_SIDES), cut out of the card's own art: over the
+    """The pieces of the card round the gauge (GAUGE_SIDES), cut out of the card's own art: those either side, over the
     fill's outer thirds they hide the stock cross's arms and look like the card itself, which is opaque too
     (CARD_FILL), so they match it over any floor."""
     k = card.width / (CARD[2] * PX)
@@ -1164,20 +1173,89 @@ def tex_box_plate():
     return Image.fromarray(a, 'RGBA')
 
 
-def tex_timer():
-    """Round timer box at the top centre, (894, 0)-(1026, 58), its lower corners cut, the hairline torn."""
-    import picks
-    p = Px(59, 26)
+TIMER = (38, 26)     # the round timer's box at the top centre, units
+CTF_BOX = (62, 26)   # CTF's box behind it: a team's captures at each end, either side of the timer's (patch_flag_scores)
+TIME_W = 59          # the time's label: wider than its box, or a long one (300:00) is cut off with dots
+TIMER_CORE = 12, 19  # units from the middle: these boxes are opaque up to the first (GLASS too), the panels' glass from the second
+
+
+def middle_only(im, wide, side=None):
+    """The middle of an opaque box (TIMER_CORE), soft at its sides, over `side`: nothing, or the same box in glass."""
+    if side is None:
+        side = im.copy()
+        side.putalpha(0)
+    x = np.abs((np.arange(im.width) + 0.5) / im.width - 0.5) * wide
+    t = np.clip((TIMER_CORE[1] - x) / (TIMER_CORE[1] - TIMER_CORE[0]), 0, 1)
+    mask = np.tile((255 * t * t * (3 - 2 * t) + 0.5).astype(np.uint8), (im.height, 1))
+    return Image.composite(im, side, Image.fromarray(mask, 'L'))
+
+
+def box_glass(p, alpha):
+    """A box at the top centre: black glass with scan lines, its lower corners cut."""
     shape = chamfer(0, 0, p.W, p.H, bl=12, br=12)
-    p.poly(shape, c(PANEL, picks.panel_a(236)))
+    p.poly(shape, c(PANEL, alpha))
     scan_in(p, shape, WHITE, 10)
-    torn(p, chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=11.5, br=11.5), seed=21, a=170)
-    # game: the casual HUD does not say the game mode, so the preview's CAPTURE THE FLAG is a fixed line
-    p.text(p.W / 2, 48, 'ROUND TIME', ('mono', 9), c(name_grey()), 'mm')
-    return p.result()
 
 
-TIMER_LIT = (65, 30)   # KOTH's lit frame, units: 3 past the timer box at the sides, 4 under it
+def box_edge(p, seed):
+    torn(p, chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=11.5, br=11.5), seed=seed, a=170)
+
+
+def tex_timer():
+    """Round timer box at the top centre, its lower corners cut, the hairline torn. Its middle is opaque in GLASS too, or
+    CTF's PLAYING TO and its number, which are behind it (patch_flag_scores), showed through round the time."""
+    def box(alpha):
+        p = Px(*TIMER)
+        box_glass(p, alpha)
+        box_edge(p, 21)
+        p.text(p.W / 2, 48, 'ROUND TIME', ('mono', 9), c(name_grey()), 'mm')
+        return p.result()
+    return middle_only(box(255), TIMER[0], box(_picks.panel_a(236)))
+
+
+CTF_CELL = (CTF_BOX[0] - TIMER[0]) // 2   # a team's end of the box: as wide as the timer's box leaves it
+
+
+def tex_ctf_box(goal, blue=False):
+    """CTF's box at the top (patch_flag_scores): a cell in each team's colour at its ends, for the captures, fading into
+    the black towards the middle; the hairline in the player's team's colour (blue: on BLU). In the middle, the round
+    timer's place when there is one: the capture limit's caption (goal: its number is the game's), and only that middle,
+    to go over the other of the two, which has an infinity sign there: no limit. Solid in GLASS too: the cells are, and
+    a wall in the light shone through between them and the opaque middle."""
+    cell, mid = CTF_CELL * PX, CTF_BOX[0] / 2 * PX
+    fade = round(mid - cell - 6 * PX)                       # the colour is gone 6 units from the middle
+    p, lines = Px(*CTF_BOX), Px(*CTF_BOX)                   # lines: what takes the player's team's colour
+    box_glass(p, 255)
+    for side, corner, deep, color, name in ((-1, 'bl', (18, 40, 84), TEAM_BLU, 'BLU'),
+                                            (1, 'br', (104, 18, 26), TEAM_RED, 'RED')):
+        def span(a, b):                                     # from a to b in from this end of the box
+            return sorted((mid + side * (mid - a), mid + side * (mid - b)))
+        x0, x1 = span(0, cell)
+        p.poly(chamfer(x0, 0, x1, p.H, **{corner: 12}), c(deep, 246))
+        p.rect(x0, 0, x1, 1.5, c(color))
+        p.text((x0 + x1) / 2, 48, name, ('mono', 9), c(color), 'mm')
+        for i in range(fade):
+            (x0, x1), a = span(cell + i, cell + i + 1), (1 - i / fade) ** 2
+            p.rect(x0, 1.5, x1, p.H, c(deep, 246 * a))
+            p.rect(x0, 0, x1, 1.5, c(color, 255 * a))
+    p.text(mid, 48, 'PLAYING TO' if goal else 'NO LIMIT', ('mono', 9), c(name_grey()), 'mm')
+    box_edge(lines, 21)
+    if goal:
+        for side in (-1, 1):                                # a short line either side of the number, clear of 100
+            x0, x1 = mid + side * 10 * PX, mid + side * 13 * PX
+            lines.line([(x0, 25), (x1, 25)], c(RED, 230), 1.5)
+            lines.rect(x1 - 1.5, 23.5, x1 + 1.5, 26.5, c(HOT))
+    else:
+        for t in np.linspace(0, 2 * math.pi, 241):          # the sign, in round dots: a line's joints left notches in it
+            k = 1 + math.sin(t) ** 2
+            x, y = mid + 16 * math.cos(t) / k, 25 + 20 * math.sin(t) * math.cos(t) / k
+            p.poly([(x + 1.5 * math.cos(b), y + 1.5 * math.sin(b)) for b in np.linspace(0, 2 * math.pi, 13)[:-1]], c(WHITE))
+    im, over = p.result(), lines.result()
+    im.alpha_composite(to_blue(over) if blue else over)
+    return middle_only(im, CTF_BOX[0]) if goal else im
+
+
+TIMER_LIT = (TIMER[0] + 6, 30)   # KOTH's lit frame, units: 3 past the timer box at the sides, 4 under it
 
 
 def tex_timer_lit():
@@ -1202,7 +1280,7 @@ def tex_timer_lit():
     return p.result()
 
 
-ROUND_WIN = (4, 2)   # a round's mark on the timer box's top edge, units
+ROUND_WIN = (3, 2)   # a round's mark on the timer box's top edge, units
 
 
 def tex_round_win(color, a):
@@ -1213,7 +1291,7 @@ def tex_round_win(color, a):
 
 
 def tex_timer_state():
-    """The plate of the timer's state line (patch_timepanel): solid in GLASS too, CTF's PLAYING TO 3 is under it."""
+    """The plate of the timer's state line (patch_timepanel): solid in GLASS too."""
     p = Px(STATE_W, ROW_H)
     p.poly(chamfer(0, 0, p.W, p.H, bl=8, br=8), c(PANEL))
     p.outline(chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=7.5, br=7.5), c(RED, 190), 1)
@@ -1226,19 +1304,6 @@ def tex_countdown():
     p = Px(*PD_COUNT)
     p.poly(chamfer(0, 0, p.W, p.H, bl=10, br=10), c(PANEL, picks.panel_a(236)))
     p.outline(chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=9.5, br=9.5), c(RED, 190), 1)
-    return p.result()
-
-
-def tex_ctf_row():
-    """CTF's row under the timer box (patch_flag_scores): the captures' cells in their team's colour at its ends."""
-    import picks
-    p = Px(STATE_W + 2 * SCORE_W, ROW_H)
-    cell = SCORE_W * PX
-    p.poly([(cell, 0), (p.W - cell, 0), (p.W - cell, p.H), (cell, p.H)], c(PANEL, picks.panel_a(236)))
-    for x, corner, deep, color in ((0, 'bl', (18, 40, 84), TEAM_BLU), (p.W - cell, 'br', (104, 18, 26), TEAM_RED)):
-        p.poly(chamfer(x, 0, x + cell, p.H, **{corner: 8}), c(deep, 246))
-        p.rect(x, 0, x + cell, 1.5, c(color))
-    p.rect(cell, 0, p.W - cell, 1, c(WHITE, 60))
     return p.result()
 
 
@@ -1385,7 +1450,8 @@ def textures(out):
     out.thumb('ig_tag_mul', sheet_spare(tag_mul(), TAG_GAUGE[2]), mips=False, team=True)
     if HPBAR == 'pillar':
         out.thumb('ig_overheal', tex_overheal(GAUGE), mips=False)
-        out.thumb('ig_overheal_line', tex_overheal_line(*OVER_LINE), mips=False)
+        for name, image in zip(('light', 'line'), tex_overheal_line(*OVER_LINE)):
+            out.thumb('ig_overheal_' + name, image, mips=False)
         out.thumb('ig_overheal_frame', tex_overheal_frame(), team=True)
         out.thumb('ig_tag_overheal', tex_overheal(TAG_GAUGE, TAG_OVER_BAND), mips=False)
     out.thumb('ig_tag_plate', tex_tag_plate(), mips=False, team=True)
@@ -1395,7 +1461,9 @@ def textures(out):
     out.thumb('ig_timer_lit', tex_timer_lit())
     out.thumb('ig_timer_state', tex_timer_state(), team=True)
     out.thumb('ig_countdown', tex_countdown(), team=True)
-    out.thumb('ig_ctf_row', tex_ctf_row())
+    for name, goal in (('ig_ctf_box', False), ('ig_ctf_goal', True)):
+        out.thumb(name, tex_ctf_box(goal))
+        out.thumb('b/' + name, tex_ctf_box(goal, blue=True))
     for name, color, a in (('ig_round_off', WHITE, 70), ('ig_round_red', TEAM_RED, 255), ('ig_round_blue', TEAM_BLU, 255)):
         out.thumb(name, tex_round_win(color, a), mips=False)
     out.thumb('ig_slot', tex_slot(), mips=False)
@@ -1560,18 +1628,16 @@ def patch_health(root):
     # (under those they came out as dark boxes), under the digits; the gauge is cut out of them (gauge_hole)
     bonus = kv.find(body, 'PlayerStatusHealthBonusImage')
     if pillar:   # over the gauge's sheet, under its side pieces, the line on its top edge, the lit frame over all
-        kv.setmany(bonus, zpos=4, image=T + 'ig_overheal', visible=0, alpha=0, **overheal_box(GAUGE))
+        put(bonus, *at(overheal_box(GAUGE)), zpos=4, image=T + 'ig_overheal', visible=0, alpha=0)
         lw, lh, up = OVER_LINE
-        for name in ('RK_OverLine', 'RK_OverFrame'):
+        for name, image, tall, ours in (('RK_OverLight', 'ig_overheal_light', up, 'PIN_CENTER_BOTTOM'),
+                                        ('RK_OverLine', 'ig_overheal_line', lh - up, 'PIN_CENTER_TOP')):
             kv.remove(body, name)
-        kv.add_block(body, 'RK_OverLine', img(
-            'RK_OverLine', 0, -up, lw, lh, 'ig_overheal_line', z=5, alpha=0,
-            pin_to_sibling='PlayerStatusHealthBonusImage', pin_corner_to_sibling='PIN_CENTER_TOP',
-            pin_to_sibling_corner='PIN_CENTER_TOP'))
+            kv.add_block(body, name, img(name, 0, 0, lw, tall, image, z=5, alpha=0,
+                                         pin_to_sibling='PlayerStatusHealthBonusImage', pin_corner_to_sibling=ours,
+                                         pin_to_sibling_corner='PIN_CENTER_TOP'))
         l, t, r, b = OVER_FRAME
-        kv.add_block(body, 'RK_OverFrame', timg(
-            'RK_OverFrame', -l, -t, gw + l + r, gh + t + b, 'ig_overheal_frame', z=7, alpha=0,
-            pin_to_sibling='RK_HealthMul', pin_corner_to_sibling='PIN_TOPLEFT', pin_to_sibling_corner='PIN_TOPLEFT'))
+        add(body, timg('RK_OverFrame', gx - l, gy - t, gw + l + r, gh + t + b, 'ig_overheal_frame', z=7, alpha=0))
     else:
         put(bonus, x0, y0, CARD[2], CARD[3], zpos=1, image=T + 'blank', visible=0)
     add(body, timg('RK_HealthFlash', x0, y0, CARD[2], CARD[3], 'ig_health_glow', z=9, alpha=0))
@@ -1985,17 +2051,18 @@ def patch_targetid(root):
     # the second line may be a killstreak or (for a Medic) the patient's clip: a small picture, then the number. The
     # game's text leaves four spaces for it ("    %s1"), 15 px in our font. The stock pictures sat 20 units down, at
     # the foot of our lower card (TID_H), so all that was left of them was their top edge over a lone number. The
-    # ammo's follows the line; the killstreak's gets its x from the game, 3 to 9 px right of the line's start (most
-    # with an avatar), so it is pinned to a point left of the card that takes that much back
+    # ammo's follows the line, a unit left of its start and one down (signs: GAUGE_PINS); the killstreak's gets its x
+    # from the game, 3 to 9 px right of the line's start (most with an avatar; MINMODE: 6 px left of it to none), so it
+    # is pinned to the right foot of a point left of the card, which takes that much back
     ammo, streak = (kv.find(body, n) for n in ('AmmoIcon', 'KillStreakIcon'))
     if ammo is not None:
-        kv.setmany(ammo, xpos=-1, ypos=1, wide=TID_SIGN, tall=TID_SIGN, pin_to_sibling='TargetDataLabel',
+        kv.setmany(ammo, xpos=1, ypos=-1, wide=TID_SIGN, tall=TID_SIGN, pin_to_sibling='TargetDataLabel',
                    pin_corner_to_sibling='PIN_TOPLEFT', pin_to_sibling_corner='PIN_TOPLEFT')
     if streak is not None:
-        kv.add_block(body, 'RK_StreakPin', dict(ControlName='Panel', fieldName='RK_StreakPin', xpos=-4, xpos_minmode=-3,
-                                                ypos=0, wide=1, tall=1, visible=0, enabled=0))
+        kv.add_block(body, 'RK_StreakPin', dict(ControlName='Panel', fieldName='RK_StreakPin', xpos=-5, xpos_minmode=-1,
+                                                ypos=-1, wide=1, tall=1, visible=0, enabled=0))
         kv.setmany(streak, xpos=0, ypos=12, wide=TID_SIGN, tall=TID_SIGN, pin_to_sibling='RK_StreakPin',
-                   pin_corner_to_sibling='PIN_TOPLEFT', pin_to_sibling_corner='PIN_TOPLEFT')
+                   pin_corner_to_sibling='PIN_TOPLEFT', pin_to_sibling_corner='PIN_BOTTOMRIGHT')
     # an engineer looking at a building of theirs: the key that picks it up, in a sub panel the game puts right of
     # the card and makes as tall as the card. The game stacks its pictures up from the key's label (the arrows over
     # it, the building over the arrows); the stock label sat 22 units down, below the card's foot (TID_H), where it
@@ -2030,7 +2097,8 @@ def patch_spec_health(root, font='RK_TidHealth'):
     if blk is not None and pillar:
         # PILLAR's overheal, as on the health card: a level that climbs the gauge (OVER_WIDE) with a bright line on
         # it, over the gauge's sheet (so it stays white), under the plate, which hides all of it outside the gauge
-        kv.setmany(blk, zpos=4, image=T + 'ig_tag_overheal', **overheal_box(TAG_GAUGE, SHEET_SPARE))
+        ox, oy, ow, oh = overheal_box(TAG_GAUGE)
+        kv.setmany(blk, zpos=4, image=T + 'ig_tag_overheal', xpos=ox, ypos=oy, wide=ow, tall=oh)
     elif blk is not None:
         kv.setmany(blk, zpos=1, image=T + 'blank', xpos=0, ypos=0, wide=w, tall=h)
     blk = kv.find(body, 'PlayerStatusHealthImageBG')
@@ -2177,18 +2245,20 @@ def patch_matchstatus(root):
         timer_deltas(timer, 110, TIMER_PANEL)
         val = kv.find(timer, 'TimePanelValue')
         if val is not None:
-            kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=TIMER_Y, wide=TIMER[0], tall=18,
-                       font='RK_Timer')
+            kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=TIMER_Y, wide=TIME_W, tall=18, font='RK_Timer')
             vm = kv.find(val, 'if_match')
             if vm is not None:
-                kv.setmany(vm, xpos='cs-0.5', ypos=TIMER_Y, wide=TIMER[0], tall=18, font='RK_Timer')
+                kv.setmany(vm, xpos='cs-0.5', ypos=TIMER_Y, wide=TIME_W, tall=18, font='RK_Timer')
             kv.set(val, 'fgcolor', 'RK_Text')
     status = kv.find(body, 'TeamStatus')
     if status is None:
         return
-    # six a side: 40 px slots 6 px apart either side of the timer box, (618..888) and (1032..1302) px. A full 12 a
+    # six a side: 40 px slots either side of the box at the top, as far apart as they are from each other. A full 12 a
     # side squeezes them to fit (the game's own rule), as the stock strip does
-    kv.setmany(status, max_size=SLOT[0], **{'6v6_gap': 2, '12v12_gap': 1}, team1_base_x='c-32', team2_base_x='c32',
+    gap = 2
+    base = CTF_BOX[0] // 2 + gap
+    kv.setmany(status, max_size=SLOT[0], **{'6v6_gap': gap, '12v12_gap': 1}, team1_base_x='c-%d' % base,
+               team2_base_x='c%d' % base,
                team1_max_expand=133, team2_max_expand=133)
     pp = kv.find(status, 'playerpanels_kv')
     if pp is None:
@@ -2242,14 +2312,14 @@ def patch_matchstatus(root):
                    proportionaltoparent=1)
 
 
-TIMER = (59, 26)   # the timer box, units
 TIMER_PANEL = 160   # the timer's panel in a match: as wide as its longest state line (WAITING FOR PLAYERS), not the box
 KOTH_PANEL = 100   # KOTH's timer panels are this wide (stock), both centred on the box in a match
+KOTH_X = {'BlueTimer': 5, 'RedTimer': 95}   # outside one, in a panel 200 wide: as far left of the middle as right of it
+PANEL_UP = 60      # how far a timer's panel goes up to leave what its own file draws off the screen (panel_up)
 TIMER_Y = u(26) - 9
 TIMER_LABELS = ('WaitingForPlayers', 'Overtime', 'SuddenDeath', 'Setup', 'ServerTimeLimit')
-ROW_Y, ROW_H = TIMER[1] + 1, 12   # the row right under the timer box: its state (OVERTIME, SETUP...), CTF's captures
-STATE_W = 80                      # the state's plate; CTF's "PLAYING TO 3" has the same place, a score at either end
-SCORE_W = 15                      # a score's cell
+ROW_Y, ROW_H = TIMER[1] + 1, 12   # the row right under the timer box: its state (OVERTIME, SETUP...)
+STATE_W = 80                      # the state's plate
 
 
 def timer_deltas(panel, wide, wide_match, cx=0):
@@ -2267,7 +2337,7 @@ def patch_timepanel(root):
     a team-coloured picture of its choosing, so that plate (and its progress ring) goes and the box is an image of
     ours, in a match too (in a match KOTH's two timers share one spot, so their boxes are one). Waiting for players,
     setup, overtime, sudden death and the server's time limit go on a plate of ours right under the box (the game shows
-    each label's plate with it), a solid one in GLASS too: in CTF it covers PLAYING TO 3, between the two scores."""
+    each label's plate with it), a solid one in GLASS too."""
     body = next(e[1] for e in root if isinstance(e[1], list))
     for n in ('TimePanelBG', 'TimePanelProgressBar'):
         blk = kv.find(body, n)
@@ -2380,12 +2450,14 @@ def destruction_row(body, less=0):
 
 def patch_stopwatch(root):
     """The stopwatch (payload and attack / defend in tournament mode): the time to beat is one more panel of the round
-    timer's file, so the timer's box with its ROUND TIME and the state plates came with it, across the time. The line
-    about who has to beat it had a stock picture and lay half on the card: a card of its own under it."""
+    timer's file, so the timer's box with its ROUND TIME and the state plates came with it, across the time (panel_up).
+    The line about who has to beat it had a stock picture and lay half on the card: a card of its own under it."""
     body = next(e[1] for e in root if isinstance(e[1], list))
     panel = kv.find(body, 'ObjectiveStatusTimePanel')
-    for n in ['RK_TimerBG'] + [l + s for l in TIMER_LABELS for s in ('Label', 'LabelBG' if l == 'ServerTimeLimit' else 'BG')]:
-        kv.add_block(panel, n, {'visible': 0, 'xpos': 0, 'ypos': -100, 'wide': 0, 'tall': 0})
+    panel_up(panel, kv.find(panel, 'TimePanelValue'))
+    comp = kv.find(panel, 'if_comp')       # the layout with the match HUD has the panel at another height
+    if comp is not None:
+        kv.set(comp, 'ypos', int(kv.get(comp, 'ypos')) - PANEL_UP)
     for n, y, h in (('HudStopWatchDescriptionBG', 37, 13), ('StopWatchDescriptionLabel', 37, 13)):
         blk = kv.find(body, n)
         if blk is None:
@@ -2413,7 +2485,7 @@ def patch_roundcounter(root):
     if blk is None:
         return
     # up to five a side (the game's own limit) between the middle and the box's corner
-    kv.setmany(blk, ypos=0, indicator_start_offset=1, indicator_max_wide=27)
+    kv.setmany(blk, ypos=0, indicator_start_offset=1, indicator_max_wide=TIMER[0] // 2 - 1)
     for name, image in (('RoundIndicatorPanel_kv', 'ig_round_off'), ('RoundWinPanelRed_kv', 'ig_round_red'),
                         ('RoundWinPanelBlue_kv', 'ig_round_blue')):
         mark = kv.find(blk, name)
@@ -2421,7 +2493,22 @@ def patch_roundcounter(root):
             kv.setmany(mark, ypos=1, wide=ROUND_WIN[0], tall=ROUND_WIN[1], image=T + image, scaleimage=1)
 
 
-KOTH_LIT_X = {'blue': 17, 'red': 107}   # where the game puts ActiveTimerBG for the team whose timer runs (HudLayout)
+# where the game puts ActiveTimerBG for the team whose timer runs (HudLayout): round its box, in the middle of its panel
+KOTH_LIT_X = {'blue': KOTH_X['BlueTimer'] + KOTH_PANEL // 2 - TIMER_LIT[0] // 2,
+              'red': KOTH_X['RedTimer'] + KOTH_PANEL // 2 - TIMER_LIT[0] // 2}
+
+
+def panel_up(blk, value):
+    """A timer that shows its time and nothing else: its own file (patch_timepanel) draws the box and the state plates in
+    the first 40 units of every timer's panel. Hiding them in the block of the panel that holds it did not last: in KOTH
+    the game loads the timer's own file again by itself (as KOTH starts, at overtime...), and they were back. So the
+    panel goes up, off its parent, with them, and the time (value) as far down again."""
+    kv.set(blk, 'ypos', int(kv.get(blk, 'ypos', 0)) - PANEL_UP)
+    for k in ('delta_item_start_y', 'delta_item_end_y'):
+        if kv.get(blk, k) is not None:
+            kv.set(blk, k, int(kv.get(blk, k)) + PANEL_UP)
+    if value is not None:
+        kv.set(value, 'ypos', int(kv.get(value, 'ypos')) + PANEL_UP)
 
 
 def patch_koth_timers(root):
@@ -2432,50 +2519,60 @@ def patch_koth_timers(root):
         blk = kv.find(body, name)
         if blk is None:
             continue
-        kv.set(blk, 'ypos', 0)
+        kv.setmany(blk, xpos=KOTH_X[name], ypos=0)
         timer_deltas(blk, KOTH_PANEL, KOTH_PANEL, -15 if name == 'BlueTimer' else 15)
         val = kv.find(blk, 'TimePanelValue')
         if val is not None:
             # alpha: in a match the running time is bright and the other dim (build.py, ActiveTimerHighlight); the file
             # gives it back when the HUD changes to its layout outside a match, which has the lit frame instead
-            kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=TIMER_Y, wide=TIMER[0], tall=18,
+            kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=TIMER_Y, wide=TIME_W, tall=18,
                        font='RK_Timer', fgcolor=color, alpha=255)
             # in a match (casual) both timers share one box at the top: its blue half and its red half, each time
             # above the box's ROUND TIME line (the stock spot put them on it, one over the other)
             m = kv.find(val, 'if_match')
             if m is None:
                 m = kv.add_block(val, 'if_match', {})
-            half = TIMER[0] // 2
-            kv.setmany(m, xpos=(KOTH_PANEL // 2 - half) if name == 'BlueTimer' else KOTH_PANEL // 2 + 1,
-                       ypos=TIMER_Y, wide=half - 1, tall=18, font='RK_TimerHalf',
+            half = 28        # wider than half the box: a label too narrow for a long time (10:00) cuts it off with dots
+            kv.setmany(m, xpos=(KOTH_PANEL // 2 - 1 - half) if name == 'BlueTimer' else KOTH_PANEL // 2 + 1,
+                       ypos=TIMER_Y, wide=half, tall=18, font='RK_TimerHalf',
                        textAlignment='east' if name == 'BlueTimer' else 'west')
             for k in ('xpos_minmode', 'wide_minmode', 'font_minmode', 'font_lodef', 'ypos_minmode'):
                 kv.remove(m, k)
-        if name == 'RedTimer':
+        match = kv.find(blk, 'if_match')
+        if name == 'RedTimer' and match is not None:
             # in a match both timers share the spot: one box (the blue one's) is enough, and the red time goes over it. At
             # the stock file's equal zpos the game paints the later of the two first, and the box hid the red time
-            kv.add_block(blk, 'RK_TimerBG', {'if_match': [['visible', '0', None], ['wide', '0', None]]})
             kv.set(blk, 'zpos', 3)
+            panel_up(match, kv.path(blk, 'TimePanelValue', 'if_match'))
     lit = kv.find(body, 'ActiveTimerBG')
     if lit is not None:   # stock's yellow plate stuck out under our box
         kv.setmany(lit, ypos=0, wide=TIMER_LIT[0], tall=TIMER_LIT[1], image=T + 'ig_timer_lit', scaleImage=1)
 
 
 def patch_flag_scores(body):
-    """CTF: the captures in a row of their own right under the timer box, each on its team's colour at one end, PLAYING
-    TO 3 between them. They stood in the timer box: with a time limit (2Fort, Turbine...) the timer has a box too, and
-    the game draws it over the flag panel (the match status holds the match-start doors, which have to cover the whole
-    HUD), so it hid them. Only where the game shows the scores: not in Mann vs. Machine, Special Delivery..."""
-    row = img('RK_FlagRow', 'cs-0.5', ROW_Y, STATE_W + 2 * SCORE_W, ROW_H, 'ig_ctf_row', z=0, proportionaltoparent=1)
+    """CTF: all of it in one box at the top: a team's captures at each end, PLAYING TO and the capture limit between them.
+    A round timer (2Fort, Turbine... with a time limit) has its own box there, which the game draws over the flag panel
+    (the match status holds the match-start doors, which have to cover the whole HUD): it comes over the middle of this
+    one and leaves the captures in sight on either side of the time. The game shows the number and PlayingToBG only when
+    there is a capture limit: the box under them says there is none. Only where the game shows the captures: not in Mann
+    vs. Machine, Special Delivery..."""
+    box = timg('RK_FlagBox', 'cs-0.5', 0, CTF_BOX[0], CTF_BOX[1], 'ig_ctf_box', z=0, proportionaltoparent=1)
     for cond in ('if_hybrid', 'if_mvm', 'if_specialdelivery', 'if_no_flags'):
-        row[cond] = [['visible', '0', None]]
-    kv.remove(body, 'RK_FlagRow')
-    kv.add_block(body, 'RK_FlagRow', row)
-    pad = 3   # past the cell either side: three figures (community servers without a capture limit) still fit
-    for n, x in (('BlueScore', -STATE_W // 2 - SCORE_W), ('RedScore', STATE_W // 2)):
+        box[cond] = [['visible', '0', None]]
+    kv.remove(body, 'RK_FlagBox')
+    kv.add_block(body, 'RK_FlagBox', box)
+    goal, plate = kv.find(body, 'PlayingTo'), kv.find(body, 'PlayingToBG')
+    kv.setmany(goal, xpos='cs-0.5', ypos=TIMER_Y, wide=TIMER[0], tall=18, zpos=5, proportionaltoparent=1,
+               labelText='%rounds%', font='RK_Timer', textAlignment='center', fgcolor='RK_Text')
+    kv.setmany(plate, xpos='cs-0.5', ypos=0, wide=CTF_BOX[0], tall=CTF_BOX[1], zpos=1, proportionaltoparent=1,
+               **team_keys('ig_ctf_goal'))
+    for blk in (goal, plate):       # with no flag in play the game shows these two all the same, on their own
+        kv.setmany(kv.find(blk, 'if_no_flags'), wide=0, tall=0)
+    pad = 4   # past the cell either side: three figures (community servers without a capture limit) still fit
+    for n, x in (('BlueScore', -CTF_BOX[0] // 2), ('RedScore', CTF_BOX[0] // 2 - CTF_CELL)):
         blk = kv.find(body, n)
         if blk is not None:
-            kv.setmany(blk, xpos='c%d' % (x - pad), ypos=ROW_Y, wide=SCORE_W + 2 * pad, tall=ROW_H, font='RK_TimerHalf',
+            kv.setmany(blk, xpos='c%d' % (x - pad), ypos=TIMER_Y, wide=CTF_CELL + 2 * pad, tall=18, font='RK_Captures',
                        fgcolor='RK_Text', textAlignment='center', zpos=5)
         sh = kv.find(body, n + 'Shadow')
         if sh is not None:

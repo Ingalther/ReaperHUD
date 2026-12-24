@@ -165,12 +165,18 @@ materials/vgui/replay/thumbnails/rk/b/ig_bar_mul.vmt
 materials/vgui/replay/thumbnails/rk/b/ig_bar_mul.vtf
 materials/vgui/replay/thumbnails/rk/b/ig_countdown.vmt
 materials/vgui/replay/thumbnails/rk/b/ig_countdown.vtf
+materials/vgui/replay/thumbnails/rk/b/ig_ctf_box.vmt
+materials/vgui/replay/thumbnails/rk/b/ig_ctf_box.vtf
+materials/vgui/replay/thumbnails/rk/b/ig_ctf_goal.vmt
+materials/vgui/replay/thumbnails/rk/b/ig_ctf_goal.vtf
 materials/vgui/replay/thumbnails/rk/b/ig_digits_add.vmt
 materials/vgui/replay/thumbnails/rk/b/ig_digits_add.vtf
 materials/vgui/replay/thumbnails/rk/b/ig_digits_mul.vmt
 materials/vgui/replay/thumbnails/rk/b/ig_digits_mul.vtf
 materials/vgui/replay/thumbnails/rk/b/ig_gauge_mul.vmt
 materials/vgui/replay/thumbnails/rk/b/ig_gauge_mul.vtf
+materials/vgui/replay/thumbnails/rk/b/ig_gauge_side_b.vmt
+materials/vgui/replay/thumbnails/rk/b/ig_gauge_side_b.vtf
 materials/vgui/replay/thumbnails/rk/b/ig_gauge_side_l.vmt
 materials/vgui/replay/thumbnails/rk/b/ig_gauge_side_l.vtf
 materials/vgui/replay/thumbnails/rk/b/ig_gauge_side_r.vmt
@@ -453,6 +459,10 @@ materials/vgui/replay/thumbnails/rk/ig_box_track.vmt
 materials/vgui/replay/thumbnails/rk/ig_box_track.vtf
 materials/vgui/replay/thumbnails/rk/ig_countdown.vmt
 materials/vgui/replay/thumbnails/rk/ig_countdown.vtf
+materials/vgui/replay/thumbnails/rk/ig_ctf_box.vmt
+materials/vgui/replay/thumbnails/rk/ig_ctf_box.vtf
+materials/vgui/replay/thumbnails/rk/ig_ctf_goal.vmt
+materials/vgui/replay/thumbnails/rk/ig_ctf_goal.vtf
 materials/vgui/replay/thumbnails/rk/ig_ctf_row.vmt
 materials/vgui/replay/thumbnails/rk/ig_ctf_row.vtf
 materials/vgui/replay/thumbnails/rk/ig_digits_add.vmt
@@ -461,6 +471,8 @@ materials/vgui/replay/thumbnails/rk/ig_digits_mul.vmt
 materials/vgui/replay/thumbnails/rk/ig_digits_mul.vtf
 materials/vgui/replay/thumbnails/rk/ig_gauge_mul.vmt
 materials/vgui/replay/thumbnails/rk/ig_gauge_mul.vtf
+materials/vgui/replay/thumbnails/rk/ig_gauge_side_b.vmt
+materials/vgui/replay/thumbnails/rk/ig_gauge_side_b.vtf
 materials/vgui/replay/thumbnails/rk/ig_gauge_side_l.vmt
 materials/vgui/replay/thumbnails/rk/ig_gauge_side_l.vtf
 materials/vgui/replay/thumbnails/rk/ig_gauge_side_r.vmt
@@ -485,6 +497,8 @@ materials/vgui/replay/thumbnails/rk/ig_overheal_down.vmt
 materials/vgui/replay/thumbnails/rk/ig_overheal_down.vtf
 materials/vgui/replay/thumbnails/rk/ig_overheal_frame.vmt
 materials/vgui/replay/thumbnails/rk/ig_overheal_frame.vtf
+materials/vgui/replay/thumbnails/rk/ig_overheal_light.vmt
+materials/vgui/replay/thumbnails/rk/ig_overheal_light.vtf
 materials/vgui/replay/thumbnails/rk/ig_overheal_line.vmt
 materials/vgui/replay/thumbnails/rk/ig_overheal_line.vtf
 materials/vgui/replay/thumbnails/rk/ig_overheal_up.vmt

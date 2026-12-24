@@ -153,15 +153,22 @@ def apply(out, write):
                 health_panels(blk)       # a full-screen holder (the low-health gate): its parts are on the screen
                 continue
             x, y, _, _ = box(blk)
-            if kv.get(blk, 'pin_to_sibling') or (x is not None and y is not None and inside(x, y)):
+            # the overheal's image is far wider than the card (ingame.OVER_WIDE)
+            if kv.get(blk, 'pin_to_sibling') or name == 'PlayerStatusHealthBonusImage' or (
+                    x is not None and y is not None and inside(x, y)):
                 place(blk, s, hax, hay, fonts)
 
     for rel in HEALTH_FILES[:2]:
         root = cls if rel == HEALTH_FILES[1] else load(rel)
         health_panels(body(root))
-        hp = kv.find(body(root), 'HudPlayerHealth')
-        if hp is not None and num(kv.get(hp, 'HealthBonusPosAdj', 'x')):   # PILLAR's overheal rise, with the card
-            set_plain(hp, 'HealthBonusPosAdj', round(num(kv.get(hp, 'HealthBonusPosAdj')) * s))
+        hp, level, gauge = (kv.find(body(root), n) for n in
+                            ('HudPlayerHealth', 'PlayerStatusHealthBonusImage', 'RK_HealthMul'))
+        if hp is not None and num(kv.get(hp, 'HealthBonusPosAdj', 'x')):
+            # PILLAR's overheal: its foot on the gauge's, its rise the gauge's height, whatever the rounding made of
+            # them (a pixel more, and the line stuck out either side of the column's top)
+            tall = num(kv.get(gauge, 'tall'))
+            set_plain(level, 'ypos', round(num(kv.get(gauge, 'ypos')) + tall))
+            set_plain(hp, 'HealthBonusPosAdj', ingame.overheal_adj(tall, (ingame.GAUGE[1] - ingame.CAP_TOP) * s))
         save(rel, root)
     # the kill streak row: a meter placed on the screen inside the card, its parts inside it
     ks = HEALTH_FILES[2]

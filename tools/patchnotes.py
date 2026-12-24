@@ -22,7 +22,7 @@ VERSIONS = [
     ('1.4.8', [('PILLAR: overheal climbs inside the bar', True),
                ('GLASS: no stray bars or black corners', True),
                ('KOTH: both teams\' times show', True),
-               ('CTF score on its own row under the timer', False),
+               ('CTF: captures and PLAYING TO in one box', False),
                ('Engineer: metal gained and spent shows', False),
                ('Medic: READY no longer hides the percent', False),
                ('Readable capture count on the points', False),

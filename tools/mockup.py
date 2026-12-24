@@ -285,17 +285,20 @@ class Painter:
             x = px + coord(g('xpos', '0'), pw, w)
             y = py + coord(g('ypos', '0'), ph, h)
             items.append((float(g('zpos', '0') or 0), name, blk, x, y, w, h))
-        # pin_to_sibling: this panel's corner on the sibling's corner, its xpos / ypos an offset from there
+        # pin_to_sibling: this panel's corner on the sibling's corner, its xpos / ypos an offset from there, counted
+        # outward: at a left or top corner a positive one goes left / up (ingame.GAUGE_PINS)
         boxes = {name: (x, y, w, h) for _, name, _, x, y, w, h in items}
-        corner = {'PIN_TOPLEFT': (0, 0), 'PIN_TOPRIGHT': (1, 0), 'PIN_BOTTOMLEFT': (0, 1), 'PIN_BOTTOMRIGHT': (1, 1)}
+        corner = {'PIN_TOPLEFT': (0, 0), 'PIN_TOPRIGHT': (1, 0), 'PIN_BOTTOMLEFT': (0, 1), 'PIN_BOTTOMRIGHT': (1, 1),
+                  'PIN_CENTER_TOP': (.5, 0), 'PIN_CENTER_RIGHT': (1, .5), 'PIN_CENTER_BOTTOM': (.5, 1),
+                  'PIN_CENTER_LEFT': (0, .5)}
         for i, (z, name, blk, x, y, w, h) in enumerate(items):
             sib = kv.get(blk, 'pin_to_sibling')
             if sib in boxes:
                 sx, sy, sw, sh = boxes[sib]
                 ox, oy = corner.get((kv.get(blk, 'pin_corner_to_sibling') or 'PIN_TOPLEFT').upper(), (0, 0))
                 tx, ty = corner.get((kv.get(blk, 'pin_to_sibling_corner') or 'PIN_TOPLEFT').upper(), (0, 0))
-                x = sx + tx * sw - ox * w + (x - px)
-                y = sy + ty * sh - oy * h + (y - py)
+                x = sx + tx * sw - ox * w + (x - px) * (1 if tx else -1)
+                y = sy + ty * sh - oy * h + (y - py) * (1 if ty else -1)
                 items[i] = (z, name, blk, x, y, w, h)
         # vgui's painting order: by zpos; of two panels with the same positive one the file's LATER is painted first,
         # under the earlier (VPanel::SetZPos), otherwise later ones on top
@@ -446,10 +449,11 @@ def top_status(p):
                             fill=color(kv.get(pp, 'color_bar_health_' + key)))
             else:
                 p.image(dead, x, sy, sw, sh)
-    if '--timer' not in sys.argv:  # CTF: the captures and the capture limit in the flag panel's row
+    if '--timer' not in sys.argv:  # CTF: the captures and the capture limit in one box, the timer's place its middle
         flag = first_body('resource/ui/hudobjectiveflagpanel.res')
-        p.panels([e for e in flag if e[0] in ('RK_FlagRow', 'BlueScore', 'RedScore', 'PlayingTo')], 0, 0, UW, 480,
-                 {'BlueScore': '1', 'RedScore': '2', 'PlayingTo': 'PLAYING TO: 3'})
+        p.panels([e for e in flag if e[0] in ('RK_FlagBox', 'PlayingToBG', 'PlayingTo', 'BlueScore', 'RedScore')],
+                 0, 0, UW, 480,
+                 {'BlueScore': '1', 'RedScore': '2', 'PlayingTo': '3'})
 
 
 def target_id(p):

@@ -5,6 +5,7 @@
 event HudHealthBonusPulse
 {
 	Animate PlayerStatusHealthBonusImage	Alpha	"255"	Linear 0.0 0.0
+	Animate RK_OverLight	Alpha	"255"	Linear 0.0 0.0
 	Animate RK_OverLine	Alpha	"255"	Linear 0.0 0.0
 	Animate RK_OverFrame	Alpha	"255"	Linear 0.0 0.35
 	Animate RK_OverFrame	Alpha	"130"	Linear 0.35 0.45
@@ -22,6 +23,7 @@ event HudHealthBonusPulseStop
 	StopEvent HudHealthBonusPulse 0.0
 	StopEvent HudHealthBonusPulseLoop 0.0
 	Animate PlayerStatusHealthBonusImage	Alpha	"0"	Linear 0.0 0.0
+	Animate RK_OverLight	Alpha	"0"	Linear 0.0 0.0
 	Animate RK_OverLine	Alpha	"0"	Linear 0.0 0.0
 	Animate RK_OverFrame	Alpha	"0"	Linear 0.0 0.0
 	Animate PlayerStatusHealthValue		FgColor	"RK_Text"	Linear 0.0 0.0

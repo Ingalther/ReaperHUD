@@ -1099,15 +1099,12 @@ def recolor_logos(node):
 
 
 def patch_flagpanel(root):
-    """CTF: the captures go in a row under the timer at the top (ingame.patch_flag_scores), the two flags stay in rings
-    at the bottom centre."""
+    """CTF: the captures and the capture limit go to the top (ingame.patch_flag_scores), the two flags stay in rings at
+    the bottom centre."""
     body = next(e[1] for e in root if isinstance(e[1], list))
-    for n in ('LeftSideBG', 'RightSideBG', 'OutlineBG', 'PlayingToBG'):
+    for n in ('LeftSideBG', 'RightSideBG', 'OutlineBG'):
         kv.setmany(kv.find(body, n), wide=0, tall=0, visible=0)
     ingame.patch_flag_scores(body)
-    # the capture limit between the scores: the row reads as the CTF scoreboard
-    kv.setmany(kv.find(body, 'PlayingTo'), xpos='c-%d' % (ingame.STATE_W // 2), ypos=ingame.ROW_Y, wide=ingame.STATE_W,
-               tall=ingame.ROW_H, zpos=5, font='RK_StripLabel', allcaps=1, textAlignment='center', fgcolor='RK_Text')
     # the rings (64 units, centred in their 160-wide panels) well apart, the compass card (c-20 to c20) in the
     # middle between them: centres at c-80 and c80, level with the card's
     kv.setmany(kv.find(body, 'BlueFlag'), xpos='c-160', ypos='r62')
@@ -2032,6 +2029,7 @@ ANIMS = r'''// The Reaper HUD - health / ammo feedback (loaded before hudanimati
 event HudHealthBonusPulse
 {
 	Animate PlayerStatusHealthBonusImage	Alpha	"255"	Linear 0.0 0.0
+	Animate RK_OverLight	Alpha	"255"	Linear 0.0 0.0
 	Animate RK_OverLine	Alpha	"255"	Linear 0.0 0.0
 	Animate RK_OverFrame	Alpha	"255"	Linear 0.0 0.35
 	Animate RK_OverFrame	Alpha	"130"	Linear 0.35 0.45
@@ -2049,6 +2047,7 @@ event HudHealthBonusPulseStop
 	StopEvent HudHealthBonusPulse 0.0
 	StopEvent HudHealthBonusPulseLoop 0.0
 	Animate PlayerStatusHealthBonusImage	Alpha	"0"	Linear 0.0 0.0
+	Animate RK_OverLight	Alpha	"0"	Linear 0.0 0.0
 	Animate RK_OverLine	Alpha	"0"	Linear 0.0 0.0
 	Animate RK_OverFrame	Alpha	"0"	Linear 0.0 0.0
 	Animate PlayerStatusHealthValue		FgColor	"RK_Text"	Linear 0.0 0.0
