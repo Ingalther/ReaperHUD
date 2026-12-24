@@ -120,15 +120,17 @@
 	{
 		"ControlName"		"ImagePanel"
 		"fieldName"		"MapImage"
-		"xpos"		"c131"
-		"ypos"		"100"
+		"xpos"		"c129"
+		"ypos"		"98"
 		"zpos"		"2"
-		"wide"		"190"
-		"tall"		"190"
+		"wide"		"196"
+		"tall"		"196"
 		"visible"		"0"
 		"enabled"		"1"
 		"image"		""
 		"scaleImage"		"1"
+		"paintborder"		"1"
+		"border"		"RK_MMProfile"
 	}
 	"MapInfoContinue" [$WIN32]
 	{
@@ -414,20 +416,5 @@
 		"visible"		"1"
 		"enabled"		"1"
 		"fillcolor"		"224 26 46 160"
-	}
-	"RK_MapFrame"
-	{
-		"ControlName"		"EditablePanel"
-		"fieldName"		"RK_MapFrame"
-		"xpos"		"c129"
-		"ypos"		"98"
-		"zpos"		"1"
-		"wide"		"196"
-		"tall"		"196"
-		"visible"		"1"
-		"enabled"		"1"
-		"paintborder"		"1"
-		"border"		"RK_MMProfile"
-		"mouseinputenabled"		"0"
 	}
 }

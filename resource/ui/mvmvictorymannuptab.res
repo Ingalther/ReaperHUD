@@ -65,6 +65,7 @@
 		"visible"		"1"
 		"labelText"		""
 		"paintbackground"		"0"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"TabImage"
 	{

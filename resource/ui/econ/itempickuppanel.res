@@ -276,6 +276,7 @@
 			"paintbackgroundtype"		"0"
 			"proportionaltoparent"		"1"
 		}
+		"disabledfgcolor2_override"		"0 0 0 255"
 	}
 	"DiscardButtonTooltip"
 	{

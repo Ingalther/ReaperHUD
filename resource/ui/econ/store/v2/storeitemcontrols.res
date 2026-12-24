@@ -57,5 +57,6 @@
 			"image"		"store_cart"
 			"scaleImage"		"1"
 		}
+		"disabledfgcolor2_override"		"0 0 0 255"
 	}
 }

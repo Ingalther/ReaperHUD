@@ -160,6 +160,7 @@
 			"labeltext"		""
 			"paintbackground"		"0"
 			"backgroundenabled"		"0"
+			"depressedFgColor_override"		"Button.ArmedTextColor"
 		}
 	}
 	"BGPanel"

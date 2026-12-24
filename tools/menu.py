@@ -1584,10 +1584,10 @@ def mapinfo(root):
         for k in ('xpos_lodef', 'xpos_hidef', 'ypos_lodef', 'ypos_hidef', 'wide_hidef', 'wide_lodef', 'tall_hidef',
                   'tall_lodef'):
             kv.remove(img, k)
-        kv.setmany(img, xpos=cx(mx0 + 6), ypos=u(my0 + 6), wide=u(ms - 12), tall=u(ms - 12), zpos=2, scaleImage=1)
-    put(body, 'RK_MapFrame', {'ControlName': 'EditablePanel', 'fieldName': 'RK_MapFrame', 'xpos': cx(mx0),
-                              'ypos': u(my0), 'zpos': 1, 'wide': u(ms), 'tall': u(ms), 'visible': 1, 'enabled': 1,
-                              'paintborder': 1, 'border': 'RK_MMProfile', 'mouseinputenabled': 0})
+        # the card is the picture's own border: maps without one (the game hides it then) had an empty card standing there
+        kv.setmany(img, xpos=cx(mx0), ypos=u(my0), wide=u(ms), tall=u(ms), zpos=2, scaleImage=1, paintborder=1,
+                   border='RK_MMProfile')
+    kv.remove(body, 'RK_MapFrame')
     # each keeps its foot-row look (slot), placed CONTINUE first from the left
     for pos, (slot, n) in enumerate(((2, 'MapInfoContinue'), (1, 'MapInfoWatchIntro'), (0, 'MapInfoBack'))):
         blk = kv.find(body, n)

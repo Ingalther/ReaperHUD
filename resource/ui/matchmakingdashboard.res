@@ -297,6 +297,7 @@
 				"button_activation_type"		"1"
 				"paintbackground"		"0"
 				"paintborder"		"0"
+				"depressedFgColor_override"		"Button.ArmedTextColor"
 			}
 			"CTFLogoPanel"
 			{
@@ -588,6 +589,7 @@
 			"border_depressed"		"RK_PowerBlock_h"
 			"border_selected"		"RK_PowerBlock_h"
 			"fgcolor"		"TanLight"
+			"depressedFgColor_override"		"TanLight"
 		}
 		"DisconnectButton"
 		{
@@ -651,6 +653,7 @@
 			"border_selected"		"RK_PowerBlock_h"
 			"allcaps"		"1"
 			"fgcolor"		"236 232 232 255"
+			"depressedFgColor_override"		"236 232 232 255"
 		}
 		"ResumeButton"
 		{
@@ -711,6 +714,7 @@
 			"border_selected"		"RK_PowerBlock_h"
 			"allcaps"		"1"
 			"fgcolor"		"236 232 232 255"
+			"depressedFgColor_override"		"236 232 232 255"
 		}
 		"FindAGameButton"
 		{
@@ -775,6 +779,8 @@
 			"image_selectedcolor"		"255 255 255 255"
 			"image_depressedcolor"		"255 255 255 255"
 			"fgcolor"		"TanLight"
+			"disabledfgcolor2_override"		"0 0 0 255"
+			"depressedFgColor_override"		"TanLight"
 		}
 	}
 }

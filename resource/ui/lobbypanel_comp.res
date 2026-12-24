@@ -187,6 +187,7 @@
 					"sound_depressed"		"UI/buttonclick.wav"
 					"sound_released"		"UI/buttonclickrelease.wav"
 					"fgcolor"		"TanDark"
+					"depressedFgColor_override"		"Orange"
 				}
 				"DateButton"
 				{
@@ -216,6 +217,7 @@
 					"sound_depressed"		"UI/buttonclick.wav"
 					"sound_released"		"UI/buttonclickrelease.wav"
 					"fgcolor"		"TanDark"
+					"depressedFgColor_override"		"Orange"
 				}
 				"MapButton"
 				{
@@ -245,6 +247,7 @@
 					"sound_depressed"		"UI/buttonclick.wav"
 					"sound_released"		"UI/buttonclickrelease.wav"
 					"fgcolor"		"TanDark"
+					"depressedFgColor_override"		"Orange"
 				}
 				"KDRButton"
 				{
@@ -272,6 +275,7 @@
 					"sound_depressed"		"UI/buttonclick.wav"
 					"sound_released"		"UI/buttonclickrelease.wav"
 					"fgcolor"		"TanDark"
+					"depressedFgColor_override"		"Orange"
 				}
 			}
 			"MatchHistoryContainer"

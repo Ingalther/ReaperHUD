@@ -62,7 +62,7 @@
 		"fieldName"		"TournamentNameEdit"
 		"xpos"		"8"
 		"ypos"		"27"
-		"wide"		"120"
+		"wide"		"50"
 		"tall"		"16"
 		"autoResize"		"0"
 		"pinCorner"		"0"

@@ -74,7 +74,7 @@
 		"fieldName"		"RedTimer"
 		"xpos"		"90"
 		"ypos"		"0"
-		"zpos"		"2"
+		"zpos"		"3"
 		"wide"		"100"
 		"tall"		"150"
 		"visible"		"1"

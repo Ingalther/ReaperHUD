@@ -555,6 +555,7 @@
 			"sound_depressed"		"UI/buttonclick.wav"
 			"sound_released"		"UI/buttonclickrelease.wav"
 			"fgcolor"		"White"
+			"disabledfgcolor2_override"		"0 0 0 255"
 		}
 	}
 }

@@ -3,8 +3,8 @@
 {
 	"CHudAccountPanel"
 	{
-		"delta_item_x"		"68"
-		"delta_item_start_y"		"30"
+		"delta_item_x"		"116"
+		"delta_item_start_y"		"35"
 		"delta_item_end_y"		"2"
 		"PositiveColor"		"236 232 232 255"
 		"NegativeColor"		"255 52 76 255"

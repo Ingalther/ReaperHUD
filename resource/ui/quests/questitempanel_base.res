@@ -167,6 +167,7 @@
 					"actionsignallevel"		"3"
 					"defaultFgColor_override"		"210 206 208 255"
 					"armedFgColor_override"		"Orange"
+					"depressedFgColor_override"		"Orange"
 				}
 				"PaperClips"
 				{
@@ -529,6 +530,7 @@
 					"armedFgColor_override"		"Orange"
 					"command"		"mm_casual_open"
 					"fgcolor"		"TanLight"
+					"depressedFgColor_override"		"Orange"
 				}
 				"LoanerContainerPanel"
 				{
@@ -614,6 +616,7 @@
 						"armedFgColor_override"		"Orange"
 						"command"		"request_loaner_items"
 						"fgcolor"		"TanLight"
+						"depressedFgColor_override"		"Orange"
 					}
 					"EquipLoanerItemsButton"
 					{
@@ -651,6 +654,7 @@
 						"armedFgColor_override"		"Orange"
 						"command"		"equip_loaner_items"
 						"fgcolor"		"TanLight"
+						"depressedFgColor_override"		"Orange"
 					}
 					"Loaner1ItemModelPanel"
 					{

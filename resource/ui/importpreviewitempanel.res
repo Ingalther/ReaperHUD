@@ -529,6 +529,7 @@
 			"image"		"glyph_options"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"OptionsFrame"
 	{

@@ -484,6 +484,7 @@
 			"border_armed"		"RK_MMChip_h"
 			"border_depressed"		"RK_MMChip_h"
 			"border_selected"		"RK_MMChip_h"
+			"depressedFgColor_override"		"Button.ArmedTextColor"
 		}
 	}
 	"WatchStreamButton"
@@ -555,6 +556,7 @@
 			"border_armed"		"RK_MMChip_h"
 			"border_depressed"		"RK_MMChip_h"
 			"border_selected"		"RK_MMChip_h"
+			"depressedFgColor_override"		"Button.ArmedTextColor"
 		}
 	}
 	"QuestLogButton"
@@ -626,6 +628,7 @@
 			"border_armed"		"RK_MMChip_h"
 			"border_depressed"		"RK_MMChip_h"
 			"border_selected"		"RK_MMChip_h"
+			"depressedFgColor_override"		"Button.ArmedTextColor"
 		}
 	}
 	"MOTD_ShowButtonPanel"
@@ -688,6 +691,7 @@
 				"image"		"button_MOTD"
 				"scaleImage"		"1"
 			}
+			"depressedFgColor_override"		"Button.ArmedTextColor"
 		}
 	}
 	"MOTD_Panel"
@@ -992,6 +996,7 @@
 				"image"		"blog_back"
 				"scaleImage"		"1"
 			}
+			"depressedFgColor_override"		"Button.ArmedTextColor"
 		}
 		"MOTD_NextButton"
 		{
@@ -1036,6 +1041,7 @@
 				"image"		"blog_forward"
 				"scaleImage"		"1"
 			}
+			"depressedFgColor_override"		"Button.ArmedTextColor"
 		}
 		"paintborder"		"0"
 		"bgcolor_override"		"0 0 0 0"
@@ -2332,6 +2338,7 @@
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
 				"fgcolor"		"7 7 9 255"
+				"disabledfgcolor2_override"		"0 0 0 255"
 			}
 			"RK_CardSize_l"
 			{
@@ -3775,6 +3782,7 @@
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
 				"fgcolor"		"7 7 9 255"
+				"disabledfgcolor2_override"		"0 0 0 255"
 			}
 			"RK_XhSize_l"
 			{
@@ -4124,6 +4132,7 @@
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
 				"fgcolor"		"7 7 9 255"
+				"disabledfgcolor2_override"		"0 0 0 255"
 			}
 			"RK_TidSize_l"
 			{
@@ -5386,6 +5395,7 @@
 				"sound_depressed"		"UI/buttonclick.wav"
 				"sound_released"		"UI/buttonclickrelease.wav"
 				"fgcolor"		"7 7 9 255"
+				"disabledfgcolor2_override"		"0 0 0 255"
 			}
 			"RK_RespawnSize_l"
 			{
@@ -6383,6 +6393,7 @@
 		"border_armed"		"RK_MMNav0_h"
 		"border_depressed"		"RK_MMNav0_h"
 		"border_selected"		"RK_MMNav0_h"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"StoreHasNewItemsImage"
 	{
@@ -6446,6 +6457,7 @@
 		"border_armed"		"RK_MMNav1_h"
 		"border_depressed"		"RK_MMNav1_h"
 		"border_selected"		"RK_MMNav1_h"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"SettingsButtonSDK"
 	{
@@ -6585,6 +6597,7 @@
 		"border_armed"		"RK_MMNav2_h"
 		"border_depressed"		"RK_MMNav2_h"
 		"border_selected"		"RK_MMNav2_h"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"TF2SettingsButton"
 	{
@@ -6634,6 +6647,7 @@
 		"border_armed"		"RK_MMNav3_h"
 		"border_depressed"		"RK_MMNav3_h"
 		"border_selected"		"RK_MMNav3_h"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"NewUserForumsButton"
 	{
@@ -6727,6 +6741,7 @@
 		"border_depressed"		"RK_MMNav4_h"
 		"border_selected"		"RK_MMNav4_h"
 		"textinsetx"		"0"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"CommentaryButton"
 	{
@@ -6862,6 +6877,7 @@
 		"border_depressed"		"RK_MMNav5_h"
 		"border_selected"		"RK_MMNav5_h"
 		"textinsetx"		"0"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"ReplayButton"
 	{
@@ -6911,6 +6927,7 @@
 		"border_depressed"		"RK_MMNav6_h"
 		"border_selected"		"RK_MMNav6_h"
 		"textinsetx"		"0"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"ReportBugButton"
 	{
@@ -7139,6 +7156,7 @@
 		"border_selected"		"RK_MMNav7_h"
 		"pinCorner"		"0"
 		"textinsetx"		"0"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"RK_PatchNav"
 	{
@@ -7203,6 +7221,7 @@
 			"mouseinputenabled"		"0"
 			"keyboardinputenabled"		"0"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"RK_PatchBlock0"
 	{
@@ -7308,6 +7327,7 @@
 		"border_armed"		"RK_MMChip_h"
 		"border_depressed"		"RK_MMChip_h"
 		"border_selected"		"RK_MMChip_h"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"RK_CreateServerButton"
 	{
@@ -7353,6 +7373,7 @@
 		"border_armed"		"RK_MMChip_h"
 		"border_depressed"		"RK_MMChip_h"
 		"border_selected"		"RK_MMChip_h"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"RK_MusicButton"
 	{
@@ -7398,6 +7419,7 @@
 		"border_armed"		"RK_MMChip_h"
 		"border_depressed"		"RK_MMChip_h"
 		"border_selected"		"RK_MMChip_h"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"RK_Credit"
 	{

@@ -92,6 +92,7 @@
 					"scaleImage"		"1"
 					"proportionaltoparent"		"1"
 				}
+				"depressedFgColor_override"		"Button.ArmedTextColor"
 			}
 			"ShowButton"
 			{
@@ -137,6 +138,7 @@
 					"scaleImage"		"1"
 					"proportionaltoparent"		"1"
 				}
+				"depressedFgColor_override"		"Button.ArmedTextColor"
 			}
 			"DescLabel"
 			{

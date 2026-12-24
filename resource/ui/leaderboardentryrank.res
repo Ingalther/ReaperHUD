@@ -123,6 +123,7 @@
 				"image"		"button_streaming_glb"
 				"scaleImage"		"1"
 			}
+			"depressedFgColor_override"		"Button.ArmedTextColor"
 		}
 	}
 }

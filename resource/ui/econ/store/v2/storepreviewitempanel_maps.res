@@ -530,6 +530,7 @@
 			"image"		"close_button"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"BackButton"
 	{

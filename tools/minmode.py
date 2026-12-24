@@ -21,7 +21,6 @@ NUM_T = 32                      # the numbers' label height
 METER_Y = MM_Y + PLATE[1] + 4   # the first item meter row, under the ammo plate (more rows go down from it)
 STREAK_Y = MM_Y + PLATE[1] + 4  # the kill streak row under the health plate
 STREAK_IN = 4                   # its words from the strip's edge
-HEAD = 14                       # the plate's band with MAX and HP
 LIGHT = '196 191 196 255'       # the small texts' grey: the plates fade out, so the scene lights up behind them
 
 FONTS = {}
@@ -31,7 +30,9 @@ def fonts(font_block):
     FONTS.update({
         'RK_MMNum': font_block('Rajdhani', 30, 700),
         'RK_MMSplit': font_block('Rajdhani', 30, 700, additive=1),
+        # over the plates' faded ends: outlined, so they read over a bright scene without a box under them
         'RK_MMRes': font_block('Rajdhani SemiBold', 11, 600, outline=1),
+        'RK_MMLabel': font_block('Share Tech Mono', 7, 400, outline=1),
     })
     return FONTS
 
@@ -96,12 +97,9 @@ def plate(side, label, jp):
     p = G.Px(*PLATE)
     w, h = p.W, p.H
     ramp = np.linspace(0, 1, int(p.t.im.width)) if side == 'l' else np.linspace(1, 0, int(p.t.im.width))
-    a = np.tile(np.clip(ramp, 0, 1) ** 1.3 * 190, (p.t.im.height, 1))
-    # the head's band dark to the outer end: MAX 200 stands there, over a bright scene it was lost
-    band = round(p.t.im.height * HEAD / PLATE[1])
-    a[:band] = np.maximum(a[:band], 150)
+    a = (np.clip(ramp, 0, 1) ** 1.3 * 190).astype(np.uint8)
     shade = Image.new('RGBA', p.t.im.size, (7, 7, 9, 0))
-    shade.putalpha(Image.fromarray(a.astype(np.uint8)))
+    shade.putalpha(Image.fromarray(np.tile(a, (p.t.im.height, 1))))
     p.t.im.alpha_composite(shade)
     if side == 'l':
         p.text(w - 14, 10, label, ('mono', 12), G.c(G.RED), 'rm')
@@ -188,9 +186,9 @@ def health(root):
     # the plain key, the same trap as the sticky count's %activepipes%)
     blk = kv.find(body, 'PlayerStatusMaxHealthValue')
     if blk is not None:
-        mm(blk, xpos=hx(26), ypos=MM_Y + 2, wide=40, tall=10, font='RK_StripLabel', textAlignment='west',
+        mm(blk, xpos=hx(26), ypos=MM_Y + 2, wide=40, tall=10, font='RK_MMLabel', textAlignment='west',
            fgcolor=LIGHT)
-    only_mm(body, 'RK_MMMax', G.lbl('RK_MMMax', 0, 0, 0, 0, 'MAX', 'RK_StripLabel', LIGHT),
+    only_mm(body, 'RK_MMMax', G.lbl('RK_MMMax', 0, 0, 0, 0, 'MAX', 'RK_MMLabel', LIGHT),
             (hx(4), MM_Y + 2, 22, 10))
     # no gauge column (the user's call): the number alone
     for name in ('PlayerStatusHealthImage', 'PlayerStatusHealthImageBG', 'RK_HealthMul', 'RK_GaugeSide_l',

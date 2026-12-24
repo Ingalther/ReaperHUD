@@ -893,21 +893,46 @@ def cp_note(k=8):
     return t.result()
 
 
-CP_CAPPER = (12, 17)         # units: the figure of the player on the point, its box in controlpointicon.res
+CP_CAPPER = (16, 24)         # units: the figure of the player on the point, its box in controlpointicon.res
+CP_COUNT = (16, 17)          # and the box of their number, at the icon's right edge
 
 
 def cp_capper(k=16):
-    """A player taking the point: black on a light plate. The game's own black figure and count vanish on our dark
-    icons until the arrow passes behind them."""
+    """A player taking the point: white with an ink edge and a soft shade round it, straight on the icon, so it reads on
+    our dark ones, on the game's own blue and red ones (servers with sv_pure) and on the white flash over both. The game's
+    is black: lost on ours until the arrow passes behind it."""
     w, h = CP_CAPPER[0] * k, CP_CAPPER[1] * k
+    m, u, y = w / 2, k, (CP_CAPPER[1] - 17) / 2 * k     # the figure 17 units tall with its edge
+
+    def figure(t, g, col):
+        t.ellipse(m, y + u * 3.4, u * 2 + g, u * 2 + g, fill=col)
+        cut = u * 1.2 + g * 0.6
+        t.poly(chamfer(m - u * 3.1 - g, y + u * 6 - g, m + u * 3.1 + g, y + u * 11 + g, tl=cut, tr=cut), col)
+        for side in (-1, 1):
+            a, b = sorted((m + side * u * 0.45, m + side * u * 2.2))
+            t.rect(a - g, y + u * 10 - g, b + g, y + u * 15.8 + g, col)
+        return t
+    im = shade(figure(Tex(w, h, 2), u * 1.4, c(INK)).result(), u)
+    im.alpha_composite(figure(figure(Tex(w, h, 2), u, c(INK)), 0, c(WHITE)).result())
+    return im
+
+
+def cp_count(k=16):
+    """The same soft shade under how many they are: the number's border (build.patch_cp_icon). As wide as "x2", which
+    stands at the box's left end: under all of the box it stuck out past the number like a stain."""
+    w, h = (n * k for n in CP_COUNT)
     t = Tex(w, h, 2)
-    t.rect(0, 0, w, h, c((255, 255, 255)))       # as the count's plate (ig_white)
-    m, u = w / 2, h / 17
-    t.ellipse(m, u * 4.1, u * 1.75, u * 1.75, fill=c(INK))
-    t.poly(chamfer(m - u * 3, u * 6.4, m + u * 3, u * 11.3, tl=u * 1.2, tr=u * 1.2), c(INK))
-    t.rect(m - u * 1.9, u * 10, m - u * 0.25, u * 15.4, c(INK))
-    t.rect(m + u * 0.25, u * 10, m + u * 1.9, u * 15.4, c(INK))
-    return t.result()
+    t.poly(chamfer(1.8 * k, 5 * k, 10 * k, 11 * k, tl=k, tr=k, bl=k, br=k), c(INK))
+    return shade(t.result(), k)
+
+
+def shade(im, r, a=0.8):
+    """The shape of im as a soft shade, r pixels of blur, at a of its strength."""
+    im = im.copy()
+    im.putalpha(im.getchannel('A').filter(ImageFilter.GaussianBlur(r)).point(lambda v: round(v * a)))
+    px = Image.new('RGBA', im.size, (*INK, 0))
+    px.putalpha(im.getchannel('A'))
+    return px
 
 
 def cp_timer(k=8):
@@ -1236,7 +1261,7 @@ def score_time(w=288, h=292):
     return t.result()
 
 
-def win_page(w=1024, h=672, k=1.0):
+def win_page(w=874, h=680, k=1.0):
     """End-of-round page: black glass, ■ 勝負 // ROUND OVER in the top right corner. Near solid: the centre strip
     (stickies, ÜberCharge, metal) sits under its list of top players."""
     t = glass(w, h, cuts={'tr': 40 * k, 'bl': 40 * k}, fill_a=246, edge_a=150)
@@ -1988,6 +2013,7 @@ def hud_cards(out):
     out.thumb('cp_rim', cp_rim(), team=True)
     out.thumb('cp_note', cp_note())
     out.thumb('cp_capper', cp_capper())
+    out.thumb('cp_count', cp_count())
     out.thumb('cp_timer', cp_timer())
     out.thumb('intel_card', intel_card())
     out.thumb('ctf_bar', ctf_bar())
@@ -2092,10 +2118,11 @@ def page_cards(out):
     out.thumb('score_page', score_page())
     out.thumb('score_time', score_time(), mips=False)
     out.thumb('rule_v', rule_v(), mips=False)
-    out.thumb('win_blue', banner('blue', h=276, hatch=False))
-    out.thumb('win_red', banner('red', mirror=True, h=276, hatch=False))
+    # the end of a round (screens.winpanel): the heads 120 x 38 units, the page 244 x 190; arena's page 244 x 150
+    out.thumb('win_blue', banner('blue', w=872, h=276, hatch=False))
+    out.thumb('win_red', banner('red', mirror=True, w=872, h=276, hatch=False))
     out.thumb('win_page', win_page())
-    out.thumb('win_page_wide', win_page(1024, 378, 0.72))      # arena's (screens.arena_winpanel): 406 x 150 units
+    out.thumb('win_page_wide', win_page(830, 510, 0.95))
     out.thumb('search_bar', search_bar())
     out.thumb('search_field', search_bar(chip=False))
     out.thumb('craft_list', craft_card(512, 614))

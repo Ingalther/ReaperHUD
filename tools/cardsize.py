@@ -208,6 +208,9 @@ def apply(out, write):
         blk = kv.find(L, n)
         if blk is not None:
             shift(blk, dx, dy)
+    blk = kv.find(L, 'HudArenaClassLayout')      # arena's classes, over the cards' top (extras.arena_classes)
+    if blk is not None:
+        shift(blk, 0, min(0, h_top_d))
     blk = kv.find(L, 'HudVoiceStatus')      # its foot over the highest strip
     if blk is not None and a_top_d < 0:
         kv.set(blk, 'tall', round(num(kv.get(blk, 'tall')) + a_top_d))
@@ -220,6 +223,12 @@ def apply(out, write):
             if blk is not None and str(kv.get(blk, 'font', '')).startswith('RK_NoticeL'):
                 set_plain(blk, 'font', 'RK_NoticeLineL' if kv.get(blk, 'font') == 'RK_NoticeLine' else 'RK_NoticeLongL')
                 save(rel + fn, root)
+    for rel, between in (('resource/ui/hudpasstimeballstatus.res', ingame.passtime_track),
+                         ('resource/ui/hudobjectiveplayerdestruction.res', ingame.destruction_row)):
+        if s > 1 and os.path.isfile(os.path.join(out, rel)):      # and what PASS Time and Player Destruction have there
+            root = load(rel)
+            between(body(root), max(h_right_d, -a_left_d))
+            save(rel, root)
     amr = 'resource/ui/hudammoweapons.res'
     root = load(amr)
     for _, blk, _ in body(root):
@@ -369,18 +378,18 @@ TWO_TOPS = (304, 320)                                   # the stock's two tracks
 
 def cp_ring(body, room, note):
     """The capture ring's panel, `room` units tall (the game stands it on the point's icon), the ring filling it, the
-    note (its box) across the ring. The middle is half a unit right of the panel's, as in the stock."""
+    note (its box) across the ring and at least as tall: the ring is always there, and showed over and under a lower card.
+    The middle is half a unit right of the panel's, as in the stock."""
     own = body[0][1]
     mid = num(kv.get(own, 'wide')) / 2 + 0.5
     odd = lambda v: 2 * round((v - 1) / 2) + 1
     rim = odd(room - 1)
     pie = odd(rim * 0.8)
-    nw, nh = note[0], min(note[1], room)
-    y = max(0, (rim - nh) // 2)
+    nw, nh = note[0], max(rim, min(note[1], room))
     kv.set(own, 'tall', room)
     for name, x, top, w, h in (('RK_CpRim', mid - rim / 2, 0, rim, rim),
                                ('ProgressBar', mid - pie / 2, (rim - pie) // 2, pie, pie),
-                               ('Blocked', mid - nw / 2, y, nw, nh), ('ProgressText', mid - nw / 2 + 1, y - 2, nw - 2, nh + 4)):
+                               ('Blocked', mid - nw / 2, 0, nw, nh), ('ProgressText', mid - nw / 2 + 1, -2, nw - 2, nh + 4)):
         kv.setmany(kv.find(body, name), xpos=round(x), ypos=top, wide=w, tall=h)
 
 
@@ -510,6 +519,9 @@ def apply_obj(out, write):
                 e[1] = str(round(num(e[1]) * s))
             elif e[0].lower() == 'separator_height':
                 e[1] = str(gap)
+    count = kv.find(kv.find(lay, 'Resource/HudLayout.res'), 'HudArenaCapPointCountdown')
+    if count is not None:       # on the icon's middle (ingame.patch_hudlayout)
+        kv.set(count, 'ypos', round(480 - gap - ingame.CP_ICON * s / 2 - num(kv.get(count, 'tall')) / 2))
     save(lay_rel, lay)
 
     rel = 'resource/ui/controlpointprogressbar.res'
@@ -522,7 +534,7 @@ def apply_obj(out, write):
             for n in (b[0][0], 'Teardrop', 'TeardropSide'):
                 blk = kv.find(b, n)
                 kv.set(blk, 'wide', round(num(kv.get(blk, 'wide')) * s))
-            cp_ring(b, 480 - gap - round(33 * s) - CARD_FOOT - 1, note)
+            cp_ring(b, 480 - gap - round(ingame.CP_ICON * s) - CARD_FOOT - 1, note)
         else:
             for _, blk, _ in b:
                 if isinstance(blk, list):

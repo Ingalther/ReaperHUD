@@ -415,5 +415,6 @@
 		"bgcolor_override"		"0 0 0 220"
 		"command"		"close"
 		"paintbackground"		"0"
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 }

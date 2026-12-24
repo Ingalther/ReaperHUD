@@ -1075,6 +1075,7 @@
 			"image"		"store/store_fullscreen"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"ZoomButton"
 	{
@@ -1116,6 +1117,7 @@
 			"image"		"store/store_zoom"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"OptionsButton"
 	{
@@ -1157,6 +1159,7 @@
 			"image"		"glyph_options"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"TeamNavPanel"
 	{
@@ -1339,6 +1342,7 @@
 			"image"		"close_button"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"BackButton"
 	{
@@ -1414,6 +1418,7 @@
 		"defaultBgColor_override"		"76 107 34 255"
 		"ArmedBgColor_override"		"86 117 44 255"
 		"depressedBgColor_override"		"66 97 24 255"
+		"disabledfgcolor2_override"		"0 0 0 255"
 	}
 	"mouseoveritempanel"
 	{

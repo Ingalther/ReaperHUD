@@ -1011,7 +1011,13 @@ def match_doors(root):
         _set(panel, f'{name}TeamBG', border=f'RK_MSHead_{team}')
         _set(panel, f'{name}PlayerListBG', border=f'RK_MSList_{team}')
         _set(panel, f'{name}TeamImage', visible=0, wide=0, tall=0)
-        _set(panel, f'{name}LeaderAvatarBG', bgcolor_override='0 0 0 0')
+        # two full parties: the game shows their leaders' pictures here, at the inner ends (they stood on BLU / RED)
+        _set(panel, f'{name}LeaderAvatar', xpos=101 if team == 'blue' else 11)
+        _set(panel, f'{name}LeaderAvatarBG', xpos=99 if team == 'blue' else 9, bgcolor_override='0 0 0 0')
+        # 12 against 12: the stock's rows (26 and a gap of 4) leave room for ten, the last two players were cut off
+        large = kv.find(kv.find(panel, f'{name}PlayerList') or [], 'if_large')
+        if large is not None:
+            kv.setmany(large, linespacing=24, linegap=1)
         # the game's team-name label stays empty in casual matches (the heads came up blank): BLU / RED are the
         # HUD's own lines, the game's is hidden
         _set(panel, f'{name}TeamLabel', visible=0, wide=0)
@@ -1076,8 +1082,10 @@ def queue_status(root):
 
 
 def tournament_setup(root):
-    """The F4 box before a tournament match: "Not Ready" was the stock's dark red, next to lost on the dark box."""
+    """The F4 box before a tournament match: "Not Ready" was the stock's dark red, next to lost on the dark box; the
+    name's black field ran on under the words after it."""
     _set(_body(root), 'TournamentNotReadyButton', fgcolor='RK_Hot')
+    _set(_body(root), 'TournamentNameEdit', wide=50)
 
 
 def arena_notice(root):
@@ -1284,10 +1292,32 @@ def mvm_wave_complete(root):
 
 
 def mvm_pve_win(root):
-    """The robots won: the title on deep BLU (the robots' team)."""
+    """The robots won: the title on deep BLU (the robots' team). The stock's cards lay under the centre cards (the
+    Medic's Über, the Demoman's stickies) and the microphone: the card between the target IDs and those, the refund
+    credits under them (the bomb is not shown then); in MINMODE both under its plates. As wide as the other
+    end-of-round pages (screens.PAGE_L), the credits' card clear of the money at its left."""
+    import screens
     mvm_generic(root)
     body = _body(root)
-    _set(body, 'WinningTeamLabelDropshadow', bgcolor_override='24 40 74 235')
+    x, w, top = screens.PAGE_L, screens.PAGE_W, 255                 # the panel's own top (hudlayout.res)
+    card, credits = (312 - top, 364 - top), (411 - top, 436 - top)     # plain, MINMODE
+
+    def put(node, name, y, **kw):
+        _set(node, name, ypos=y[0], **kw)
+        kv.set(kv.find(node, name), 'ypos_minmode', y[1])
+    down = lambda y, n: (y[0] + n, y[1] + n)
+    put(body, 'WinPanelBG', card, xpos=x, wide=w, tall=68)
+    put(body, 'WaveCompleteContainer', card, xpos=x, wide=w, tall=20)
+    title = kv.find(body, 'WaveCompleteContainer')
+    _set(title, 'WinningTeamLabelDropshadow', bgcolor_override='24 40 74 235', xpos=2, ypos=2, wide=w - 4, tall=18)
+    _set(title, 'WinningTeamLabel', xpos=1, ypos=1, wide=w - 4, tall=18)
+    put(body, 'WinReasonLabel', down(card, 21), xpos=x + 3, wide=w - 6, tall=17)
+    put(body, 'DetailsLabel', down(card, 38), xpos=x + 8, wide=w - 16, tall=28)
+    put(body, 'RespecBackground', credits, xpos=x + 4, wide=w - 8, tall=22)
+    put(body, 'RespecContainer', credits, xpos=x + 4, wide=w - 8, tall=22)
+    refund = kv.find(body, 'RespecContainer')       # the words and their number a pair in the middle of it
+    _set(refund, 'RespecTextLabelLoss', xpos=0, ypos=1, wide=172, tall=20, textAlignment='east')
+    _set(refund, 'RespecCountLabel', xpos=178, ypos=1, wide=40, tall=20, textAlignment='west')
 
 
 def mvm_victory_splash(root):
@@ -1318,8 +1348,41 @@ def mvm_loss(root):
             kv.set(blk, 'font', 'HudFontSmallest')
 
 
+def arena_counts(root):
+    """Arena's players left, under the timer: a line lower, clear of the timer's state (OVERTIME, SETUP, SERVER TIME LEFT;
+    ingame.ROW_Y), but with the stock's foot, so the cards are lower than its: right under them is the health of VS
+    Saxton Hale's boss, in the middle of the bar that mode has there. Each number in the middle of its card."""
+    body = _body(root)
+    for n in ('blueteam', 'redteam'):
+        blk = kv.find(body, n)
+        top = int(kv.get(kv.find(blk, 'background'), 'ypos'))
+        _set(body, n, ypos=G.ROW_Y + G.ROW_H + 1 - top)
+        _set(blk, 'background', tall=17)
+        for part in ('count', 'countshadow'):
+            _set(blk, part, tall=17, font='HudFontMediumSmallBold')
+        _set(blk, 'playerimage', ypos=top + 2, wide=7, tall=13)
+
+
+def arena_classes(root):
+    """Arena's row of your team's classes before a round: three quarters of the stock's size and a little higher, so up to
+    twelve stand over the health and the ammo card and the words to change yours over the centre cards (they lay on
+    them). The game spreads the pictures and their card; ingame.patch_hudlayout lifts it over MINMODE's plates."""
+    body = _body(root)
+    for n in ('title', 'titleShadow'):
+        _set(body, n, ypos=100 + (n != 'title'))
+    _set(body, 'background', ypos=124, tall=75)
+    _set(body, 'localPlayerBG', ypos=131, wide=34, tall=60)
+    for i in range(12):
+        _set(body, 'classImage%d' % i, wide=34, tall=68)
+    _set(body, 'classImage0', ypos=120)
+    for n in ('changeLabel', 'changeLabelShadow'):
+        _set(body, n, ypos=201 + (n != 'changeLabel'))
+
+
 RES = {
     'resource/ui/ingamequeuestatus.res': queue_status,
+    'resource/ui/hudarenaplayercount.res': arena_counts,
+    'resource/ui/hudarenaclasslayout.res': arena_classes,
     'resource/ui/hudarenanotification.res': arena_notice,
     'resource/ui/hudstalemate.res': sudden_death,
     'resource/ui/hudachievementtrackeritem.res': achievement_row,

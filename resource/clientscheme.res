@@ -253,7 +253,7 @@
 		"Label.SelectedTextColor"		"White"
 		"Label.BgColor"		"Blank"
 		"Label.DisabledFgColor1"		"Blank"
-		"Label.DisabledFgColor2"		"Black"
+		"Label.DisabledFgColor2"		"TanDark"
 		"ListPanel.TextColor"		"Orange"
 		"ListPanel.BgColor"		"TransparentBlack"
 		"ListPanel.SelectedTextColor"		"RK_Text"
@@ -3571,6 +3571,20 @@
 				"dropshadow"		"0"
 			}
 		}
+		"RK_CpCount"
+		{
+			"1"
+			{
+				"name"		"Rajdhani"
+				"tall"		"13"
+				"weight"		"700"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"1"
+				"dropshadow"		"0"
+			}
+		}
 		"RK_Digits"
 		{
 			"1"
@@ -4071,6 +4085,20 @@
 				"name"		"Rajdhani SemiBold"
 				"tall"		"11"
 				"weight"		"600"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"1"
+				"dropshadow"		"0"
+			}
+		}
+		"RK_MMLabel"
+		{
+			"1"
+			{
+				"name"		"Share Tech Mono"
+				"tall"		"7"
+				"weight"		"400"
 				"additive"		"0"
 				"antialias"		"1"
 				"italic"		"0"
@@ -6762,6 +6790,16 @@
 			"draw_corner_width"		"0"
 			"draw_corner_height"		"0"
 		}
+		"RK_CpCount"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/cp_count"
+			"src_corner_height"		"0"
+			"src_corner_width"		"0"
+			"draw_corner_width"		"0"
+			"draw_corner_height"		"0"
+		}
 		"RK_KeyChip"
 		{
 			"bordertype"		"scalable_image"
@@ -6787,16 +6825,6 @@
 			"bordertype"		"scalable_image"
 			"backgroundtype"		"2"
 			"image"		"replay/thumbnails/rk/cp_note"
-			"src_corner_height"		"0"
-			"src_corner_width"		"0"
-			"draw_corner_width"		"0"
-			"draw_corner_height"		"0"
-		}
-		"RK_CpCount"
-		{
-			"bordertype"		"scalable_image"
-			"backgroundtype"		"2"
-			"image"		"replay/thumbnails/rk/ig_white"
 			"src_corner_height"		"0"
 			"src_corner_width"		"0"
 			"draw_corner_width"		"0"

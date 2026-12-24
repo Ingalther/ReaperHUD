@@ -68,7 +68,7 @@
 		"ypos"		"383"
 		"wide"		"120"
 		"tall"		"26"
-		"zpos"		"2"
+		"zpos"		"-1"
 		"xpos_minmode"		"c-60"
 		"ypos_minmode"		"327"
 	}
@@ -173,7 +173,7 @@
 		"fieldName"		"CHudAccountPanel"
 		"xpos"		"c160"
 		"ypos"		"320"
-		"wide"		"112"
+		"wide"		"152"
 		"tall"		"49"
 		"visible"		"1"
 		"enabled"		"1"
@@ -765,7 +765,7 @@
 		"visible"		"1"
 		"enabled"		"1"
 		"xpos"		"c-150"
-		"ypos"		"215"
+		"ypos"		"223"
 		"wide"		"300"
 		"tall"		"300"
 		"zpos"		"4"
@@ -776,10 +776,11 @@
 		"fieldName"		"ArenaWinPanel"
 		"visible"		"1"
 		"enabled"		"1"
-		"xpos"		"c-225"
-		"ypos"		"250"
-		"wide"		"450"
-		"tall"		"218"
+		"xpos"		"c-150"
+		"ypos"		"263"
+		"wide"		"300"
+		"tall"		"217"
+		"zpos"		"4"
 	}
 	"PVEWinPanel"
 	{
@@ -979,7 +980,7 @@
 		"visible"		"1"
 		"enabled"		"1"
 		"xpos"		"c-15"
-		"ypos"		"442"
+		"ypos"		"446"
 		"wide"		"30"
 		"tall"		"30"
 		"zpos"		"99"
@@ -1067,9 +1068,10 @@
 		"visible"		"1"
 		"enabled"		"1"
 		"xpos"		"0"
-		"ypos"		"r320"
+		"ypos"		"155"
 		"wide"		"f0"
 		"tall"		"320"
+		"ypos_minmode"		"105"
 	}
 	"HudArenaVsPanel" [$WIN32]
 	{

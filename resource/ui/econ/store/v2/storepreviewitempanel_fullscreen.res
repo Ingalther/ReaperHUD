@@ -151,6 +151,7 @@
 			"image"		"store/store_zoom"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"TeamNavPanel"
 	{
@@ -279,6 +280,7 @@
 			"image"		"store/store_fullscreen_exit"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"TryItOutButton"
 	{
@@ -330,5 +332,6 @@
 		"defaultBgColor_override"		"76 107 34 255"
 		"ArmedBgColor_override"		"86 117 44 255"
 		"depressedBgColor_override"		"66 97 24 255"
+		"disabledfgcolor2_override"		"0 0 0 255"
 	}
 }

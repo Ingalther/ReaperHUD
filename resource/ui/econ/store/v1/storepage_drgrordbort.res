@@ -297,6 +297,7 @@
 			"armedFgColor_override"		"255 255 255 255"
 			"defaultFgColor_override"		"208 205 208 255"
 			"fgcolor"		"208 205 208 255"
+			"depressedFgColor_override"		"255 255 255 255"
 		}
 	}
 	"ItemDetailsButton"
@@ -340,6 +341,7 @@
 			"armedFgColor_override"		"255 255 255 255"
 			"defaultFgColor_override"		"208 205 208 255"
 			"fgcolor"		"208 205 208 255"
+			"depressedFgColor_override"		"255 255 255 255"
 		}
 	}
 	"PreviewBG"
@@ -427,6 +429,7 @@
 			"armedFgColor_override"		"255 255 255 255"
 			"defaultFgColor_override"		"100 97 100 255"
 			"fgcolor"		"100 97 100 255"
+			"depressedFgColor_override"		"255 255 255 255"
 		}
 	}
 	"FiltersLabel"

@@ -59,6 +59,7 @@
 			"command"		"close"
 			"paintbackground"		"0"
 			"paintborder"		"0"
+			"depressedFgColor_override"		"Button.ArmedTextColor"
 		}
 		"MainContainer"
 		{

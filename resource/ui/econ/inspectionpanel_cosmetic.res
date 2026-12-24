@@ -139,6 +139,7 @@
 					"image"		"store/store_zoom"
 					"scaleImage"		"1"
 				}
+				"depressedFgColor_override"		"Button.ArmedTextColor"
 			}
 		}
 	}
@@ -765,6 +766,7 @@
 			"image"		"store/store_fullscreen"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"OptionsButton"
 	{
@@ -806,6 +808,7 @@
 			"image"		"glyph_options"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"TeamNavPanel"
 	{
@@ -988,6 +991,7 @@
 			"image"		"close_button"
 			"scaleImage"		"1"
 		}
+		"depressedFgColor_override"		"Button.ArmedTextColor"
 	}
 	"mouseoveritempanel"
 	{

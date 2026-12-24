@@ -243,6 +243,7 @@ RK_FONTS = {
     'RK_Button': font_block('Rajdhani', 10, 700),
     'RK_PanelTitle': font_block('Rajdhani', 11, 700),
     'RK_Mono': font_block('Share Tech Mono', 7, 400),
+    'RK_CpCount': font_block('Rajdhani', 13, 700, outline=1),    # how many are taking a point, on its icon
 }
 
 def scalable_border(image, corner=8, draw=2, color=None, draw_h=None):
@@ -269,10 +270,10 @@ RK_BORDERS = {
     'RK_RespawnCard': scalable_border('respawn_card', 0, 0),  # the respawn label's own border (patch_spectator)
     'RK_SpecTop': scalable_border('spec_bar_top', 0, 0),  # 0.9: the spectator bars (patch_spectator)
     'RK_SpecBot': scalable_border('spec_bar_bot', 0, 0),
+    'RK_CpCount': scalable_border('cp_count', 0, 0),  # under how many are taking a point (patch_cp_icon)
     'RK_KeyChip': scalable_border('menu_key', 0, 0),  # build / disguise menu number labels (patch_menu)
     'RK_IntelCard': scalable_border('intel_card', 0, 0),  # the intel you carry (patch_flagpanel)
     'RK_CpNote': scalable_border('cp_note', 0, 0),  # why a point cannot be taken (patch_cp_progress)
-    'RK_CpCount': scalable_border('ig_white', 0, 0),  # how many are taking it (patch_cp_icon)
 }
 RK_BORDERS['RK_Card_none'] = scalable_border('blank', 0, 0)
 for _c in screens.CARD_BORDERS + extras.XH_CARDS + blackwall.KS_CARDS:  # whole-image borders: zero corners stretch the art over the button
@@ -451,6 +452,9 @@ def build_scheme(src_text):
         'Slider.NobColor': 'RK_Red', 'Slider.TrackColor': '30 31 32 255',
         'ScrollBarSlider.FgColor': 'RK_Grey', 'ScrollBarButton.FgColor': 'RK_Grey',
         'ItemColor': '224 26 46 200', 'MenuColor': 'RK_Text', 'VguiScreenCursor': 'RK_Red',
+        # what the game switches off (a trade not ready yet, the last page's arrow, Craft with nothing in it): the stock
+        # writes it black, lost on our dark buttons. The light and the green ones keep that (buttons_rest_colour)
+        'Label.DisabledFgColor2': 'TanDark',
         'SelectionNumberFg': 'RK_Text', 'SelectionTextFg': 'RK_Text',
     })
     import picks
@@ -522,6 +526,7 @@ IMAGE_MAP = {
     '../hud/color_panel_red_more_opaque': T + 'panel_red_opaque',
     '../hud/color_panel_blu': T + 'panel_blue', '../hud/color_panel_blu_opaque': T + 'panel_blue_opaque',
     '../hud/color_panel_blu_more_opaque': T + 'panel_blue_opaque',
+    '../hud/color_panel_browner': T + 'panel',      # the stopwatch's goal at a round's start
     '../hud/color_panel_clear': T + 'panel_clear', '../hud/notification_black': T + 'panel_clear',
     '../hud/notification_purple': T + 'panel_clear',   # the truce's (Halloween bosses)
     '../hud/death_panel_red_bg': T + 'panel_red', '../hud/death_panel_blue_bg': T + 'panel_blue',
@@ -2468,12 +2473,14 @@ def patch_cp_progress(root):
 
 
 def patch_cp_icon(root):
-    """A point being taken: the figure and the count (which the game writes in black) on light plates side by side."""
+    """A point being taken: the figure and how many they are, white with an ink edge on the icon. The game's code writes
+    the number in black; a label that is not enabled is drawn in its disabled colour instead, which it leaves alone."""
     body = next(e[1] for e in root if isinstance(e[1], list))
     w, h = build_art.CP_CAPPER
     kv.setmany(kv.find(body, 'CapPlayerImage'), wide=w, tall=h, image=T + 'cp_capper')
-    kv.setmany(kv.find(body, 'CapNumPlayers'), xpos=15, ypos=(33 - h) // 2, wide=14, tall=h, textAlignment='center',
-               border='RK_CpCount')
+    w, h = build_art.CP_COUNT
+    kv.setmany(kv.find(body, 'CapNumPlayers'), xpos=33 - w, ypos=(33 - h) // 2, wide=w, tall=h, textAlignment='west',
+               textinsetx=1, font='RK_CpCount', border='RK_CpCount', enabled=0, disabledfgcolor2_override='236 232 232 255')
     kv.setmany(kv.find(body, 'CPTimerBG'), image=T + 'cp_timer')
 
 
@@ -2822,6 +2829,7 @@ def build_parts(work, pdir, own, refs=()):
         'resource/ui/hudobjectivekothtimepanel.res': ingame.patch_koth_timers,
         'resource/ui/hudstopwatch.res': ingame.patch_stopwatch,
         'resource/ui/hudpasstimeballstatus.res': ingame.patch_passtime,
+        'resource/ui/hudobjectiveplayerdestruction.res': ingame.patch_player_destruction,
         'resource/ui/hudpasstimepassnotify.res': patch_pass_notify,
         'resource/ui/winpanel.res': screens.winpanel,
         'resource/ui/hudarenawinpanel.res': screens.arena_winpanel,
@@ -3052,7 +3060,10 @@ def buttons_rest_colour(root):
     """A button paints its plain fgcolor (often the stock file's Black) until its first state change, when its
     defaultFgColor_override takes over: a button the game does not focus first (MAP INFO's BACK) stayed black on
     black until the pointer went over it. Its fgcolor is its resting colour now; without one of its own (the
-    tournament box's Ready, the training's Replay, the store's Add to cart) the scheme's."""
+    tournament box's Ready, the training's Replay, the store's Add to cart) the scheme's. Switched off, one with a light
+    or a coloured ground of its own is written in black as in the stock: the scheme's grey is for the dark ones. Held
+    down, the scheme's text is black for its red ground: one that paints no ground keeps the colour it has under the
+    pointer."""
     for blk in [ent[1] for ent in kv.walk(root) if isinstance(ent[1], list)]:
         if 'button' not in (kv.get(blk, 'ControlName') or '').lower():
             continue
@@ -3061,6 +3072,19 @@ def buttons_rest_colour(root):
             kv.set(blk, 'fgcolor', rest)
         elif dark_text(kv.get(blk, 'fgcolor')):
             kv.set(blk, 'fgcolor', 'Button.TextColor')
+        if lit_ground(kv.get(blk, 'defaultBgColor_override')) and kv.get(blk, 'disabledfgcolor2_override') is None:
+            kv.set(blk, 'disabledfgcolor2_override', '0 0 0 255')
+        if kv.get(blk, 'paintbackground') == '0' and kv.get(blk, 'depressedFgColor_override') is None:
+            kv.set(blk, 'depressedFgColor_override', kv.get(blk, 'armedFgColor_override') or 'Button.ArmedTextColor')
+
+
+def lit_ground(val):
+    """A button's own ground, light or coloured: by its numbers, or its name in the scheme (SaleGreen, TanDark)."""
+    val = SCHEME_BY_NAME.get((val or '').lower(), val or '')
+    n = val.split()
+    if len(n) in (3, 4) and all(map(digits, n)):
+        return luma(val) >= 75 and (len(n) == 3 or int(n[3]) >= 128)
+    return 'green' in val.lower()
 
 
 def dark_text(val):

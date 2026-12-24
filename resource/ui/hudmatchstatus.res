@@ -668,7 +668,7 @@
 		{
 			"ControlName"		"CAvatarImagePanel"
 			"fieldName"		"BlueLeaderAvatar"
-			"xpos"		"11"
+			"xpos"		"101"
 			"ypos"		"10"
 			"zpos"		"5"
 			"wide"		"35"
@@ -683,7 +683,7 @@
 		{
 			"ControlName"		"EditablePanel"
 			"fieldName"		"BlueLeaderAvatarBG"
-			"xpos"		"9"
+			"xpos"		"99"
 			"ypos"		"8"
 			"zpos"		"4"
 			"wide"		"39"
@@ -711,6 +711,8 @@
 			"if_large"
 			{
 				"tall"		"315"
+				"linespacing"		"24"
+				"linegap"		"1"
 			}
 		}
 		"BluePlayerListBG"
@@ -816,7 +818,7 @@
 		{
 			"ControlName"		"CAvatarImagePanel"
 			"fieldName"		"RedLeaderAvatar"
-			"xpos"		"102"
+			"xpos"		"11"
 			"ypos"		"10"
 			"zpos"		"5"
 			"wide"		"35"
@@ -831,7 +833,7 @@
 		{
 			"ControlName"		"EditablePanel"
 			"fieldName"		"RedLeaderAvatarBG"
-			"xpos"		"100"
+			"xpos"		"9"
 			"ypos"		"8"
 			"zpos"		"4"
 			"wide"		"39"
@@ -859,6 +861,8 @@
 			"if_large"
 			{
 				"tall"		"315"
+				"linespacing"		"24"
+				"linegap"		"1"
 			}
 		}
 		"RedPlayerListBG"

@@ -115,7 +115,7 @@
 		"ypos_minmode"		"320"
 		"wide_minmode"		"40"
 		"tall_minmode"		"10"
-		"font_minmode"		"RK_StripLabel"
+		"font_minmode"		"RK_MMLabel"
 		"textAlignment_minmode"		"west"
 		"fgcolor_minmode"		"196 191 196 255"
 	}
@@ -1721,7 +1721,7 @@
 		"enabled"		"1"
 		"labelText"		"MAX"
 		"textAlignment"		"west"
-		"font"		"RK_StripLabel"
+		"font"		"RK_MMLabel"
 		"fgcolor"		"196 191 196 255"
 		"textinsetx"		"0"
 		"mouseinputenabled"		"0"

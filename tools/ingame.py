@@ -523,6 +523,7 @@ INNER = 160
 # high as in the corner layout (386 read as too high in the game); a Spy's disguise card under it stays clear.
 CENTRE_LINE = 396
 CP_GAP = 3                      # units between the control points' icons and the screen's foot, and between two rows of them
+CP_ICON = 33                    # their size (controlpointicon.res, the game's own)
 HEALTH_DY = round(CENTRE_LINE - (CARD[1] + CARD[3] / 2))
 AMMO_DY = round(CENTRE_LINE - (AMMO[1] + AMMO[3] / 2))
 # HUD Settings' DISTANCE (picks.py, through update.bat) moves the CENTRED cards: CLOSE (INNER 160, the default), WIDE
@@ -1151,10 +1152,10 @@ def tex_box_track():
 
 def tex_box_plate():
     """Over the fill: the plate, opaque so the stock cross's arms either side of the gauge vanish under it, with a cut
-    corner and a window over the gauge, as in the tag's (tex_tag_plate). No hairline: the box has a frame."""
+    corner and a window over the gauge, as in the tag's (tex_tag_plate). No hairline and no short line at its foot: the
+    box has a frame, and in a row of twelve the line looks left over."""
     p = Px(*BOX_TAG, k=4)
     p.poly(chamfer(0, 0, p.W, p.H, tl=6), c(CARD_FILL))
-    p.line([(1.5 * PX, p.H - 1.5), (6 * PX, p.H - 1.5)], c(WHITE, 200), 1.25)
     a = np.asarray(p.result()).copy()
     s = a.shape[1] / p.W
     gx, gy, gw, gh = (v * PX for v in BOX_GAUGE)
@@ -1216,6 +1217,15 @@ def tex_timer_state():
     p = Px(STATE_W, ROW_H)
     p.poly(chamfer(0, 0, p.W, p.H, bl=8, br=8), c(PANEL))
     p.outline(chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=7.5, br=7.5), c(RED, 190), 1)
+    return p.result()
+
+
+def tex_countdown():
+    """The plate of Player Destruction's countdown under the timer (patch_player_destruction)."""
+    import picks
+    p = Px(*PD_COUNT)
+    p.poly(chamfer(0, 0, p.W, p.H, bl=10, br=10), c(PANEL, picks.panel_a(236)))
+    p.outline(chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=9.5, br=9.5), c(RED, 190), 1)
     return p.result()
 
 
@@ -1384,6 +1394,7 @@ def textures(out):
     out.thumb('ig_timer', tex_timer(), team=True)
     out.thumb('ig_timer_lit', tex_timer_lit())
     out.thumb('ig_timer_state', tex_timer_state(), team=True)
+    out.thumb('ig_countdown', tex_countdown(), team=True)
     out.thumb('ig_ctf_row', tex_ctf_row())
     for name, color, a in (('ig_round_off', WHITE, 70), ('ig_round_red', TEAM_RED, 255), ('ig_round_blue', TEAM_BLU, 255)):
         out.thumb(name, tex_round_win(color, a), mips=False)
@@ -1920,22 +1931,28 @@ def patch_uber(root):
 
 
 ACCOUNT_RISE = 36   # the metal panel reaches this far above its strip: the +/- metal numbers float up in it
+ACCOUNT_SIDE = 40   # and this far past the strip's end: they rise beside it
+
+
+def account_left():
+    """How much of ACCOUNT_SIDE is left of the strip: all in CORNERS, whose strips end at the screen's side."""
+    return ACCOUNT_SIDE if CORNERS else 0
 
 
 def patch_account(root):
     """The engineer's metal: the METAL strip over the ammo card, in the first row of the item meters (the engineer's
     own meters, revenge crits and the Pomson, sit a row up: METER_ROW), the count in its middle; the +/- metal
-    floats up from right of it."""
+    floats up beside it, clear of the rows over it and of the reserve on MINMODE's plate (it rose across them)."""
     body = kv.find(root, 'Resource/UI/HudAccountPanel.res')
-    w, h = STRIP[2], STRIP[3]
-    kv.setmany(kv.find(body, 'CHudAccountPanel'), delta_item_x=w // 2 + 12, delta_item_start_y=ACCOUNT_RISE - 6,
+    w, h, left = STRIP[2], STRIP[3], account_left()
+    kv.setmany(kv.find(body, 'CHudAccountPanel'), delta_item_x=8 if left else w + 4, delta_item_start_y=ACCOUNT_RISE - 1,
                delta_item_end_y=2, PositiveColor='236 232 232 255', NegativeColor='255 52 76 255',
                delta_item_font='RK_FloatNum')
-    kv.setmany(kv.find(body, 'AccountBG'), xpos=0, ypos=ACCOUNT_RISE, wide=w, tall=h, scaleImage=1,
+    kv.setmany(kv.find(body, 'AccountBG'), xpos=left, ypos=ACCOUNT_RISE, wide=w, tall=h, scaleImage=1,
                **team_keys('ig_strip_metal'))
     kv.setmany(kv.find(body, 'MetalIcon'), xpos=0, ypos=0, wide=0, tall=0)
     nx, ny, nw, nh = STRIP_COUNT
-    kv.setmany(kv.find(body, 'AccountValue'), xpos=nx, ypos=ACCOUNT_RISE + ny, wide=nw, tall=nh, font='RK_StripNum',
+    kv.setmany(kv.find(body, 'AccountValue'), xpos=left + nx, ypos=ACCOUNT_RISE + ny, wide=nw, tall=nh, font='RK_StripNum',
                fgcolor='RK_Text', textAlignment='center', textinsetx=0)
 
 
@@ -2281,13 +2298,30 @@ def patch_timepanel(root):
 def patch_passtime(root):
     """PASS Time: the ball's track runs across the screen's foot, 380 units wide, over everything: its ends lay on the
     cards' inner ends in CLOSE (on 4:3 in every layout) and the ball on the middle's card (ÜberCharge, stickies). As
-    wide as the room between the cards now, and under the middle's. The events' texts ("... STOLE THE BALL") stand
-    straight over the scene: outlined, the title whole (it was taller than its label); in MINMODE over the crosshair,
-    the numbers are where the stock has them."""
+    wide as the room between the cards now, and under the middle's (passtime_track). The events' texts ("... STOLE THE
+    BALL") stand straight over the scene: outlined, the title whole (it was taller than its label); in MINMODE over the
+    crosshair, the numbers are where the stock has them."""
     body = next(e[1] for e in root if isinstance(e[1], list))
-    room = (SCREEN_W or 853) / 2 - CORNER_EDGE - CARD[2] if CORNERS else INNER
+    passtime_track(body)
+    title = kv.find(body, 'EventTitleLabel')
+    kv.setmany(title, font='RK_EventBig', ypos='c94', fgcolor_override='236 232 232 255')
+    if not CORNERS:
+        kv.set(title, 'ypos_minmode', 'c-70')
+    for n in ('EventBonusLabel', 'EventDetailLabel'):
+        kv.setmany(kv.find(body, n), font='RK_Event')
+
+
+def card_room():
+    """From the screen's middle to the inner end of the nearer card, units."""
+    return (SCREEN_W or 853) / 2 - CORNER_EDGE - CARD[2] if CORNERS else INNER
+
+
+def passtime_track(body, less=0):
+    """The track and what runs on it, in the room between the cards; less: by how much a LARGE card narrows it on its
+    side (cardsize.apply)."""
+    room = card_room() - less
     k = min(190, room - 4) / 190
-    ball = min(34, round(42 * k))
+    ball = max(20, min(34, round(42 * k)))
     y = CENTRE_LINE + UBER_CARD[1] // 2 + 1 + ball // 2             # the middle of the track
     half, tall = round(190 * k), 2 * round(24 * k)
     kv.setmany(kv.find(body, 'ProgressLevelBar'), xpos='c-%d' % half, ypos=y - tall // 2, wide=2 * half, tall=tall)
@@ -2301,12 +2335,47 @@ def patch_passtime(root):
             kv.setmany(blk, wide=size, tall=size)
     # the carrier's name under the ball: the place is an offset from the foot of the track's picture (pinned to it)
     kv.setmany(kv.find(body, 'ProgressBallCarrierName'), ypos=ball // 2 - 3 - tall // 2)
-    title = kv.find(body, 'EventTitleLabel')
-    kv.setmany(title, font='RK_EventBig', ypos='c94', fgcolor_override='236 232 232 255')
-    if not CORNERS:
-        kv.set(title, 'ypos_minmode', 'c-70')
-    for n in ('EventBonusLabel', 'EventDetailLabel'):
-        kv.setmany(kv.find(body, n), font='RK_Event')
+
+
+PD_COUNT = (64, 24)   # Player Destruction's countdown, units
+
+
+def patch_player_destruction(root):
+    """Player Destruction: the countdown (to the next zone, the saucer...) stood right behind our centre cards, which
+    covered its number (the stock has ÜberCharge and stickies at the screen's right), and what you carry in the screen's
+    corner, under the health card of WIDE and CORNERS. The first under the timer now, on a plate of its own, the second in
+    the middle of the score panel, between what the two teams carry."""
+    body = next(e[1] for e in root if isinstance(e[1], list))
+    w, h = PD_COUNT
+    box = kv.find(body, 'CountdownContainer')
+    kv.setmany(box, xpos='cs-0.5', ypos=ROW_Y + ROW_H + 2, wide=w, tall=h)
+    # Powerhouse's event builds its own countdown on this file: only keys it sets again itself (no teambg_1, the shadow stays)
+    kv.setmany(kv.find(box, 'Background'), xpos=0, ypos=0, wide=w, tall=h, image=T + 'ig_countdown',
+               teambg_2=T + 'ig_countdown', teambg_3=T + 'b/ig_countdown')
+    kv.setmany(kv.find(box, 'CountdownImage'), xpos=6, ypos=2, wide=20, tall=20)
+    for n, off in (('CountdownLabelTime', 0), ('CountdownLabelTimeTimeShadow', 1)):
+        kv.setmany(kv.find(box, n), xpos=26 + off, ypos=2 + off, wide=34, tall=20, font='RK_Timer')
+    own = kv.find(body, 'CarriedContainer')
+    back = kv.find(own, 'WhiteBG')
+    x, y, wide = (int(kv.get(back, k)) for k in ('xpos', 'ypos', 'wide'))
+    kv.setmany(own, xpos='c-%d' % (x + wide // 2), ypos=413 - y)
+    destruction_row(body)
+
+
+def destruction_row(body, less=0):
+    """What each team carries (a picture and a number, at either end of the score panel's top) and the scores under it,
+    drawn in where a card would cover them: a LARGE one in CLOSE, both CORNERS on 4:3. less: see passtime_track."""
+    room = card_room() - less
+    panel = kv.find(body, 'ScoreContainer')
+    bars = kv.find(panel, 'ProgressBarContainer')
+    by = round(min(51, max(0, 138 - room)))
+    for n, blue, red in (('FlagImage%s', 15, 271), ('Escrow%s', 40, 235), ('Escrow%sShadow', 41, 236)):
+        kv.set(kv.find(bars, n % 'Blue'), 'xpos', blue + by)
+        kv.set(kv.find(bars, n % 'Red'), 'xpos', red - by)
+    if SPREAD_MODE == 'cornersplus':      # its cards stand beside the scores too, the others end over them
+        by = round(max(0, 120 - room))
+        kv.set(kv.find(panel, 'BlueScoreValueContainer'), 'xpos', 80 + by)
+        kv.set(kv.find(panel, 'RedScoreValueContainer'), 'xpos', 'r%d' % (140 + by))
 
 
 def patch_stopwatch(root):
@@ -2382,8 +2451,11 @@ def patch_koth_timers(root):
                        textAlignment='east' if name == 'BlueTimer' else 'west')
             for k in ('xpos_minmode', 'wide_minmode', 'font_minmode', 'font_lodef', 'ypos_minmode'):
                 kv.remove(m, k)
-        if name == 'RedTimer':  # in a match both timers share the spot: one box (the blue one's) is enough
+        if name == 'RedTimer':
+            # in a match both timers share the spot: one box (the blue one's) is enough, and the red time goes over it. At
+            # the stock file's equal zpos the game paints the later of the two first, and the box hid the red time
             kv.add_block(blk, 'RK_TimerBG', {'if_match': [['visible', '0', None], ['wide', '0', None]]})
+            kv.set(blk, 'zpos', 3)
     lit = kv.find(body, 'ActiveTimerBG')
     if lit is not None:   # stock's yellow plate stuck out under our box
         kv.setmany(lit, ypos=0, wide=TIMER_LIT[0], tall=TIMER_LIT[1], image=T + 'ig_timer_lit', scaleImage=1)
@@ -2446,7 +2518,9 @@ def patch_hudlayout(body):
     blk = kv.find(body, 'HudMedicCharge')
     if blk is not None:   # 0.9: the Über card, centred under the crosshair, on the cards' line
         uw, uh = UBER_CARD
-        kv.setmany(blk, xpos=f'c-{uw // 2}', ypos=CENTRE_LINE - uh // 2, wide=uw, tall=uh, zpos=2)
+        # under what a map or a mode writes there (the stock has the card at the screen's right): VS Saxton Hale's damage
+        # stands in its middle, between the label and the percent
+        kv.setmany(blk, xpos=f'c-{uw // 2}', ypos=CENTRE_LINE - uh // 2, wide=uw, tall=uh, zpos=-1)
         kv.set(blk, 'xpos_minmode', f'c-{uw // 2}')
         kv.set(blk, 'ypos_minmode', CENTER[1] + STRIP[3] - uh)
     for n in ('HudDemomanPipes',):
@@ -2461,9 +2535,10 @@ def patch_hudlayout(body):
     blk = kv.find(body, 'CHudAccountPanel')
     if blk is not None:
         sx, sy, sw, sh = strip_box(0)
-        kv.setmany(blk, xpos=sx, ypos=sy - ACCOUNT_RISE, wide=sw, tall=sh + ACCOUNT_RISE, zpos=2)
+        kv.setmany(blk, xpos=left_by(sx, account_left()), ypos=sy - ACCOUNT_RISE, wide=sw + ACCOUNT_SIDE,
+                   tall=sh + ACCOUNT_RISE, zpos=2)
         asx, asy, _, _ = strip_box(0, True)
-        kv.set(blk, 'xpos_minmode', asx)
+        kv.set(blk, 'xpos_minmode', left_by(asx, account_left()))
         kv.set(blk, 'ypos_minmode', asy - ACCOUNT_RISE)
     # sticky launcher / bow / flame-rocket charge-up: a segmented bar right under the centre strip, as long as it
     # (patch_charge lays the bar out in its panel)
@@ -2530,6 +2605,20 @@ def patch_hudlayout(body):
     blk = kv.find(body, 'HudControlPointIcons')
     if blk is not None:
         kv.set(blk, 'separator_height', CP_GAP)
+    blk = kv.find(body, 'HudArenaCapPointCountdown')        # arena: the seconds until the point opens, on its icon's middle
+    if blk is not None:
+        kv.set(blk, 'ypos', round(480 - CP_GAP - CP_ICON / 2 - int(kv.get(blk, 'tall')) / 2))
+    # the end of a round: the page's foot under those icons' (they stuck out of it) and its heads off the crosshair;
+    # arena's in the same column and over the cards as the win panel is (its zpos; screens.arena_winpanel)
+    blk = kv.find(body, 'WinPanel')
+    if blk is not None:
+        kv.set(blk, 'ypos', 223)
+    blk = kv.find(body, 'ArenaWinPanel')
+    if blk is not None:
+        kv.setmany(blk, xpos='c-150', ypos=263, wide=300, tall=217, zpos=4)
+    blk = kv.find(body, 'HudArenaClassLayout')               # MINMODE: over its plates (extras.arena_classes)
+    if blk is not None:
+        kv.setmany(blk, ypos=155, ypos_minmode=105)
     # MvM's credits (their chip 14 in, 71 down in the panel): there too; the disguise card lay on them
     blk = kv.find(body, 'CurrencyStatusPanel')
     if blk is not None:
@@ -2567,8 +2656,10 @@ def spell_place():
 
 
 def left_by(x, n):
-    """The place x ('c-205', 222) n units to the left."""
-    return x - n if isinstance(x, int) else 'c%d' % (int(x[1:]) - n)
+    """The place x ('c-205', 'r136', 222) n units to the left."""
+    if isinstance(x, int):
+        return x - n
+    return 'r%d' % (int(x[1:]) + n) if x[0] == 'r' else 'c%d' % (int(x[1:]) - n)
 
 
 def patch_health_account(root):

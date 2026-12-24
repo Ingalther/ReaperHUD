@@ -69,6 +69,7 @@
 			"scaleImage"		"1"
 		}
 		"fgcolor"		"210 206 208 255"
+		"disabledfgcolor2_override"		"0 0 0 255"
 	}
 	"TriggerButton"
 	{
@@ -173,6 +174,7 @@
 			"scaleImage"		"1"
 		}
 		"fgcolor"		"255 255 255 255"
+		"disabledfgcolor2_override"		"0 0 0 255"
 	}
 	"DeclineButton"
 	{
@@ -221,5 +223,6 @@
 			"scaleImage"		"1"
 		}
 		"fgcolor"		"210 206 208 255"
+		"disabledfgcolor2_override"		"0 0 0 255"
 	}
 }
