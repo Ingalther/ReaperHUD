@@ -19,6 +19,17 @@ NOTICE = ('A NOTE ON TESTING',
 
 # every update since 1.0, newest first: (version, [(line, important)]); important lines are drawn in red
 VERSIONS = [
+    ('1.4.8', [('PILLAR: overheal climbs inside the bar', True),
+               ('GLASS: no stray bars or black corners', True),
+               ('KOTH: both teams\' times show', True),
+               ('CTF score on its own row under the timer', False),
+               ('Engineer: metal gained and spent shows', False),
+               ('Medic: READY no longer hides the percent', False),
+               ('Readable capture count on the points', False),
+               ('Round end, arena and MvM screens fixed', False),
+               ('GLASS on notices, menus and votes too', False),
+               ('Readable switched-off buttons', False),
+               ('Fixes: MINMODE, LARGE cards, 4:3 screens', False)]),
     ('1.4.7', [('PILLAR shows overheal over the bar', True),
                ('PILLAR bar in the target ID, with overheal', True),
                ('GLASS on meters, Uber, kill feed and more', True),
