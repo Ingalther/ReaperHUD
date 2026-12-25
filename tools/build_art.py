@@ -864,12 +864,31 @@ def escort_strip(w=1024, h=128):
     return im
 
 
-def cp_rim(size=256):
-    """The capture ring's rim on a dark disc: the game's pie lies on it, and the scene no longer shows between them."""
+def cp_shade(w, h):
+    """PANELS: GLASS: the dark of the capture ring's rim, 0-1, in a picture of the note's box, w x h px: the glass behind
+    the game's pie, gone at the rim's edge. The rim is this (cp_rim), the note's card the rest of its glass (cp_note)."""
+    import cardsize
     import picks
+    spot = cardsize.cp_places(100, *cardsize.cp_room(cardsize.obj_size()))
+    (px, py, pw, ph), (rx, ry, rim, _), pie = spot['Blocked'], spot['RK_CpRim'], spot['ProgressBar'][2]
+    x = px + (np.arange(w) + 0.5) / w * pw - rx - rim / 2
+    y = py + (np.arange(h) + 0.5) / h * ph - ry - rim / 2
+    t = np.clip((rim / 2 - np.hypot(x[None, :], y[:, None])) / (rim / 2 - pie / 2), 0, 1)
+    return picks.GLASS_A / 255 * t * t * (3 - 2 * t)
+
+
+def cp_rim(size=256):
+    """The capture ring's rim on a dark disc: the game's pie lies on it, and the scene no longer shows between them.
+    PANELS: GLASS: the disc alone, its edge soft, for the note's card comes to lie on it (cp_shade)."""
+    import picks
+    if picks.panel_a(200) != 200:
+        a = cp_shade(CP_NOTE[0] * 8, CP_NOTE[1] * 8)
+        im = Image.new('RGBA', a.shape[::-1], c(INK, 0))
+        im.putalpha(Image.fromarray(np.round(255 * a).astype(np.uint8)))
+        return im
     t = Tex(size, size, 2)
     m = size / 2
-    t.ellipse(m, m, size * 0.44, size * 0.44, fill=c(INK, picks.panel_a(200)))
+    t.ellipse(m, m, size * 0.44, size * 0.44, fill=c(INK, 200))
     t.ellipse(m, m, size * 0.46, size * 0.46, outline=c(INK, 230), width=size * 0.06)
     t.ellipse(m, m, size * 0.44, size * 0.44, outline=c(RED), width=size * 0.015)
     for i in range(24):
@@ -883,12 +902,18 @@ def cp_rim(size=256):
 CP_NOTE = (68, 30)           # units: the card with the reason a point cannot be taken, in the capture ring's place
 
 
-def cp_note(k=8):
+def cp_note(k=8, cart=False):
     """'Defend this point.', 'Capture blocked by enemy'...: the game writes them straight over the scene. A card of
-    their own, solid on PANELS: GLASS too (the ring passes under it), its line grey: a border has no team colours."""
+    their own, its line grey: a border has no team colours. The capture ring's rim is always under it (not the cart's):
+    on PANELS: GLASS the card is thinner by the rim's dark, so both together are one even glass."""
+    import picks
     w, h = CP_NOTE[0] * k, CP_NOTE[1] * k
     t = Tex(w, h, 2)
-    t.poly(chamfer(1, 1, w - 1, h - 1, tr=30, bl=30), c(INK))
+    t.poly(chamfer(1, 1, w - 1, h - 1, tr=30, bl=30), c(INK, picks.panel_a(255)))
+    if picks.panel_a(255) != 255 and not cart:
+        a = np.asarray(t.im.getchannel('A'), np.float32) / 255
+        a = np.clip(1 - (1 - a) / (1 - cp_shade(*t.im.size)), 0, 1)
+        t.im.putalpha(Image.fromarray(np.round(255 * a).astype(np.uint8)))
     t.outline(chamfer(2, 2, w - 2, h - 2, tr=30, bl=30), c(WHITE, 110), 3)
     return t.result()
 
@@ -937,10 +962,11 @@ def shade(im, r, a=0.8):
 
 def cp_timer(k=8):
     """The seconds a point's own timer gives (some community maps): a plate that comes out from under the icon."""
+    import picks
     w, h = 66 * k, 33 * k
     t = Tex(w, h, 2)
     x0, x1, y0, y1 = 20 * k, 45 * k, 7 * k, 26 * k
-    t.poly(chamfer(x0, y0, x1, y1, br=4 * k), c(INK, 232))
+    t.poly(chamfer(x0, y0, x1, y1, br=4 * k), c(INK, picks.panel_a(232)))
     t.outline(chamfer(x0, y0, x1, y1, br=4 * k), c(WHITE, 110), k * 0.45)
     return t.result()
 
@@ -979,6 +1005,7 @@ def ctf_bar(w=1024, h=222):
 def ring(team, pointer=False, size=256):
     """CTF compass ring (the game turns it toward the flag): a dark disc in a bright ring of the team colour that
     glows into the floor around it, a pointer at the top. Kept inside the texture's circle, so it turns cleanly."""
+    import picks
     t = Tex(size, size, 2)
     m = size / 2
     col = TEAM[team] if team in TEAM else (180, 90, 92)
@@ -988,7 +1015,7 @@ def ring(team, pointer=False, size=256):
     if pointer:
         t.poly([(m, size * 0.045), (m + size * 0.075, size * 0.15), (m - size * 0.075, size * 0.15)], c(col))
     t.glow(size * 0.028, col, 1.5)
-    t.ellipse(m, m, r - w / 2, r - w / 2, fill=c(INK, 225))
+    t.ellipse(m, m, r - w / 2, r - w / 2, fill=c(INK, picks.panel_a(225)))
     t.ellipse(m, m, r, r, outline=c(lit), width=w)
     t.ellipse(m, m, size * 0.305, size * 0.305, outline=c(WHITE, 70), width=size * 0.008)
     if pointer:
@@ -1729,13 +1756,13 @@ def panels_previews(out, w, h):
     k = w / vw
     sk = shot.height / 480
     view = shot.crop((round(vx * sk), round(vy * sk), round((vx + vw) * sk), round((vy + vh) * sk)))
-    photo = G.tex_photo_bg()
     hx, hy = full_w / 2 - G.SPREADS['close'] - G.CARD[2], G.CENTRE_LINE - G.CARD[3] / 2
     ax, ay = full_w / 2 + G.SPREADS['close'], G.CENTRE_LINE - G.AMMO[3] / 2
     for key in ('solid', 'glass'):
         glassy = key == 'glass'
         card = G.card_with_gauge(G.tex_health(glassy), 0.71)
         ammo = G.tex_ammo(glassy)
+        photo = G.tex_photo_bg(glassy)
         for hover in (False, True):
             t = Tex(w, h, 1)
             t.paste(view, 0, 0, w, h)
@@ -2012,6 +2039,7 @@ def hud_cards(out):
     out.thumb('escort_strip', escort_strip(), team=True)
     out.thumb('cp_rim', cp_rim(), team=True)
     out.thumb('cp_note', cp_note())
+    out.thumb('cart_note', cp_note(cart=True))
     out.thumb('cp_capper', cp_capper())
     out.thumb('cp_count', cp_count())
     out.thumb('cp_timer', cp_timer())

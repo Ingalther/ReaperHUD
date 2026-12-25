@@ -12,7 +12,7 @@ import os
 import zlib
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 import kv
 from build_art import Tex, c, chamfer, linear_alpha, to_blue, PANEL, RED, HOT, RED_DIM, WHITE, GREY, INK
@@ -99,6 +99,7 @@ FONTS = {
     'RK_Timer': font_block('Rajdhani', 18, 700),                      # round timer: 32 px
     'RK_TimerHalf': font_block('Rajdhani', 11, 700),                  # KOTH in a match: two times in one box
     'RK_Captures': font_block('Rajdhani', 14, 700),                   # CTF: a team's captures, two figures to a cell
+    'RK_Limit': font_block('Rajdhani', 8, 700),                       # CTF on GLASS: the capture limit (tex_ctf_glass)
     'RK_SlotTime': font_block('Rajdhani', 7, 700, outline=1),         # respawn seconds on a teammate's slot
     'RK_QueueLine': font_block('Rajdhani', 10, 700, outline=1),       # "Searching for a match" (extras.queue_status)
     'RK_EventBig': font_block('Rajdhani', 22, 700, outline=1),        # PASS Time's events (patch_passtime)
@@ -872,9 +873,11 @@ def tex_team_add(wu, hu, feather, col, k=2.0):
     return Image.fromarray(np.clip(np.rint(img), 0, 255).astype(np.uint8), 'RGBA')
 
 
-def tex_photo_bg():
+def tex_photo_bg(glassy=None):
+    """Behind the class picture: a dark window with a red glow. PANELS: GLASS: the glow alone, over the card's glass."""
     p = Px(PHOTO[2], PHOTO[3])
-    p.rect(0, 0, p.W, p.H, c((26, 5, 10), 255))
+    if card_alpha(glassy) == 255:
+        p.rect(0, 0, p.W, p.H, c((26, 5, 10), 255))
     yy = np.linspace(0, 1, p.t.im.height)[:, None]
     glow = np.clip(np.exp(-((yy - 0.75) / 0.45) ** 2) * 70, 0, 255) * np.ones((1, p.t.im.width))
     g = Image.new('RGBA', p.t.im.size, c(RED, 0))
@@ -1176,7 +1179,7 @@ def tex_box_plate():
 TIMER = (38, 26)     # the round timer's box at the top centre, units
 CTF_BOX = (62, 26)   # CTF's box behind it: a team's captures at each end, either side of the timer's (patch_flag_scores)
 TIME_W = 59          # the time's label: wider than its box, or a long one (300:00) is cut off with dots
-TIMER_CORE = 12, 19  # units from the middle: these boxes are opaque up to the first (GLASS too), the panels' glass from the second
+TIMER_CORE = 12, 19  # units from the middle: SOLID's boxes are opaque up to the first, as dark as its panels from the second
 
 
 def middle_only(im, wide, side=None):
@@ -1202,15 +1205,19 @@ def box_edge(p, seed):
 
 
 def tex_timer():
-    """Round timer box at the top centre, its lower corners cut, the hairline torn. Its middle is opaque in GLASS too, or
-    CTF's PLAYING TO and its number, which are behind it (patch_flag_scores), showed through round the time."""
-    def box(alpha):
+    """Round timer box at the top centre, its lower corners cut, the hairline torn. CTF's box is behind it
+    (patch_flag_scores): its capture limit does not show round the time under an opaque middle. PANELS: GLASS: glass all
+    over, without the caption: CTF's box has its limit at that place (tex_ctf_glass)."""
+    def box(alpha, caption=True):
         p = Px(*TIMER)
         box_glass(p, alpha)
         box_edge(p, 21)
-        p.text(p.W / 2, 48, 'ROUND TIME', ('mono', 9), c(name_grey()), 'mm')
+        if caption:
+            p.text(p.W / 2, 48, 'ROUND TIME', ('mono', 9), c(name_grey()), 'mm')
         return p.result()
-    return middle_only(box(255), TIMER[0], box(_picks.panel_a(236)))
+    if card_alpha() < 255:
+        return box(card_alpha(), caption=False)
+    return middle_only(box(255), TIMER[0], box(236))
 
 
 CTF_CELL = (CTF_BOX[0] - TIMER[0]) // 2   # a team's end of the box: as wide as the timer's box leaves it
@@ -1220,8 +1227,7 @@ def tex_ctf_box(goal, blue=False):
     """CTF's box at the top (patch_flag_scores): a cell in each team's colour at its ends, for the captures, fading into
     the black towards the middle; the hairline in the player's team's colour (blue: on BLU). In the middle, the round
     timer's place when there is one: the capture limit's caption (goal: its number is the game's), and only that middle,
-    to go over the other of the two, which has an infinity sign there: no limit. Solid in GLASS too: the cells are, and
-    a wall in the light shone through between them and the opaque middle."""
+    to go over the other of the two, which has an infinity sign there: no limit. PANELS: GLASS: tex_ctf_glass."""
     cell, mid = CTF_CELL * PX, CTF_BOX[0] / 2 * PX
     fade = round(mid - cell - 6 * PX)                       # the colour is gone 6 units from the middle
     p, lines = Px(*CTF_BOX), Px(*CTF_BOX)                   # lines: what takes the player's team's colour
@@ -1255,13 +1261,70 @@ def tex_ctf_box(goal, blue=False):
     return middle_only(im, CTF_BOX[0]) if goal else im
 
 
+CTF_MIDDLE = 100             # PANELS: GLASS: the alpha of the middle of CTF's box: a timer's glass comes over it
+CTF_LIMIT = (10, 17, 14, 8)  # GLASS: the capture limit's number, after its caption: from the middle, y, wide, tall (units)
+
+
+def as_glass(col):
+    """The alpha at which `col` lets as much of the scene through as the panels' black glass (linear_alpha darkens the
+    scene the less, the brighter the colour)."""
+    def through(a, of):
+        return (1 - a) - ((1 - (1 - a) ** 2.2) - a) * (1 - max(of) / 255)
+    want, a = through(card_alpha() / 255, PANEL), 0.0
+    while a < 1 and through(a, col) > want:
+        a += 0.002
+    return 255 * min(1, a)
+
+
+def tex_ctf_glass(goal, blue=False):
+    """tex_ctf_box on PANELS: GLASS: nothing opaque, so a round timer's box does not hide what is behind it. Only what may
+    show through round the time stands there: the kanji for a score, faint, and at the foot, clear of the digits, the line
+    with the limit (goal: its caption, over a soft shade as long as the line). The glass thins out towards the middle, for
+    a timer's comes over it there."""
+    cell, mid = CTF_CELL * PX, CTF_BOX[0] / 2 * PX
+    p, lines = Px(*CTF_BOX), Px(*CTF_BOX)
+    shape = chamfer(0, 0, p.W, p.H, bl=12, br=12)
+    if goal:
+        x1 = mid + CTF_LIMIT[0] * PX - 4.5
+        p.rect(x1 - 50, 45, x1 + 14, 52, c(INK, 235))
+        p.t.im = p.t.im.filter(ImageFilter.GaussianBlur(5 * p.k * p.t.ss))
+        p.text(x1, 48, 'PLAYING TO', ('mono', 9), c(WHITE), 'rm')
+        return p.result()
+    p.poly(shape, (255, 255, 255, 255))
+    a = np.asarray(p.result(), np.float32).copy()
+    x = (np.arange(a.shape[1]) + 0.5) / a.shape[1] * p.W
+    far = np.clip((np.minimum(x, p.W - x) - cell) / (mid - cell - 6 * PX), 0, 1)     # 0 in the cells, 1 in the middle
+    far = (far * far * (3 - 2 * far))[:, None]
+    deep = np.where(x[:, None] < mid, (14, 34, 74), (92, 15, 22))
+    level = np.where(x[:, None] < mid, as_glass((14, 34, 74)), as_glass((92, 15, 22)))
+    a[..., :3] = deep * (1 - far) + np.array(PANEL) * far
+    a[..., 3:] *= (level * (1 - far) + CTF_MIDDLE * far) / 255
+    p = Px(*CTF_BOX)
+    p.t.im = Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8), 'RGBA').resize(p.t.im.size, Image.LANCZOS)
+    scan_in(p, shape, WHITE, 10)
+    fade = round(mid - cell - 6 * PX)
+    for side, color, name in ((-1, TEAM_BLU, 'BLU'), (1, TEAM_RED, 'RED')):
+        def span(a, b):
+            return sorted((mid + side * (mid - a), mid + side * (mid - b)))
+        x0, x1 = span(0, cell)
+        p.rect(x0, 0, x1, 1.5, c(color))
+        p.text((x0 + x1) / 2, 48, name, ('mono', 9), c(color), 'mm')
+        for i in range(fade):
+            x0, x1 = span(cell + i, cell + i + 1)
+            p.rect(x0, 0, x1, 1.5, c(color, 255 * (1 - i / fade) ** 2))
+    p.text(mid, 25, '得点', ('jp5', 21), c(RED, 150), 'mm')
+    box_edge(lines, 21)
+    im, over = p.result(), lines.result()
+    im.alpha_composite(to_blue(over) if blue else over)
+    return im
+
+
 TIMER_LIT = (TIMER[0] + 6, 30)   # KOTH's lit frame, units: 3 past the timer box at the sides, 4 under it
 
 
 def tex_timer_lit():
     """KOTH outside a match: the frame the game puts behind the timer that is running (ActiveTimerBG, it blinks in),
     a white rim round the box and its light outside it. Nothing where the box is: a glass one would show it."""
-    from PIL import ImageFilter
     p = Px(*TIMER_LIT)
     x0, x1, y1 = 3 * PX, (3 + TIMER[0]) * PX, TIMER[1] * PX
     box = chamfer(x0, -8, x1, y1, bl=12, br=12)
@@ -1291,9 +1354,9 @@ def tex_round_win(color, a):
 
 
 def tex_timer_state():
-    """The plate of the timer's state line (patch_timepanel): solid in GLASS too."""
+    """The plate of the timer's state line (patch_timepanel)."""
     p = Px(STATE_W, ROW_H)
-    p.poly(chamfer(0, 0, p.W, p.H, bl=8, br=8), c(PANEL))
+    p.poly(chamfer(0, 0, p.W, p.H, bl=8, br=8), c(PANEL, card_alpha()))
     p.outline(chamfer(0.5, 0.5, p.W - 0.5, p.H - 0.5, bl=7.5, br=7.5), c(RED, 190), 1)
     return p.result()
 
@@ -1461,9 +1524,10 @@ def textures(out):
     out.thumb('ig_timer_lit', tex_timer_lit())
     out.thumb('ig_timer_state', tex_timer_state(), team=True)
     out.thumb('ig_countdown', tex_countdown(), team=True)
+    ctf = tex_ctf_box if card_alpha() == 255 else tex_ctf_glass
     for name, goal in (('ig_ctf_box', False), ('ig_ctf_goal', True)):
-        out.thumb(name, tex_ctf_box(goal))
-        out.thumb('b/' + name, tex_ctf_box(goal, blue=True))
+        out.thumb(name, ctf(goal))
+        out.thumb('b/' + name, ctf(goal, blue=True))
     for name, color, a in (('ig_round_off', WHITE, 70), ('ig_round_red', TEAM_RED, 255), ('ig_round_blue', TEAM_BLU, 255)):
         out.thumb(name, tex_round_win(color, a), mips=False)
     out.thumb('ig_slot', tex_slot(), mips=False)
@@ -2237,18 +2301,21 @@ def patch_matchstatus(root):
     timer = kv.find(body, 'ObjectiveStatusTimePanel')
     if timer is not None:
         # outside a match (community servers) the timer sat 24 units down with the stock plate: now it is the same
-        # box at the top, between the teammates' slots (its box is drawn by HudObjectiveTimePanel.res)
-        kv.set(timer, 'ypos', 0)
+        # box at the top, between the teammates' slots (its box is drawn by HudObjectiveTimePanel.res). As wide outside a
+        # match as in one: when the game goes from the one layout to the other (tf_use_match_hud, and every map change to
+        # or from Mann vs. Machine) it loads the timer's own file first and the panel's size after it, so the box and the
+        # state plates, centred in the panel, stayed centred in the old width: 25 units beside the time
+        kv.setmany(timer, xpos='cs-0.5', ypos=0, wide=TIMER_PANEL)
         m = kv.find(timer, 'if_match')
         if m is not None:
             kv.setmany(m, xpos='cs-0.5', ypos=0, wide=TIMER_PANEL)
-        timer_deltas(timer, 110, TIMER_PANEL)
+        timer_deltas(timer, TIMER_PANEL, TIMER_PANEL)
         val = kv.find(timer, 'TimePanelValue')
         if val is not None:
-            kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=TIMER_Y, wide=TIME_W, tall=18, font='RK_Timer')
+            kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=time_y(), wide=TIME_W, tall=18, font='RK_Timer')
             vm = kv.find(val, 'if_match')
             if vm is not None:
-                kv.setmany(vm, xpos='cs-0.5', ypos=TIMER_Y, wide=TIME_W, tall=18, font='RK_Timer')
+                kv.setmany(vm, xpos='cs-0.5', ypos=time_y(), wide=TIME_W, tall=18, font='RK_Timer')
             kv.set(val, 'fgcolor', 'RK_Text')
     status = kv.find(body, 'TeamStatus')
     if status is None:
@@ -2312,11 +2379,18 @@ def patch_matchstatus(root):
                    proportionaltoparent=1)
 
 
-TIMER_PANEL = 160   # the timer's panel in a match: as wide as its longest state line (WAITING FOR PLAYERS), not the box
+TIMER_PANEL = 160   # the timer's panel: as wide as its longest state line (WAITING FOR PLAYERS), not the box
 KOTH_PANEL = 100   # KOTH's timer panels are this wide (stock), both centred on the box in a match
 KOTH_X = {'BlueTimer': 5, 'RedTimer': 95}   # outside one, in a panel 200 wide: as far left of the middle as right of it
 PANEL_UP = 60      # how far a timer's panel goes up to leave what its own file draws off the screen (panel_up)
 TIMER_Y = u(26) - 9
+
+
+def time_y():
+    """The time's label: over the box's caption, on GLASS, whose box has none (tex_timer), in its middle."""
+    return TIMER_Y + (card_alpha() < 255)
+
+
 TIMER_LABELS = ('WaitingForPlayers', 'Overtime', 'SuddenDeath', 'Setup', 'ServerTimeLimit')
 ROW_Y, ROW_H = TIMER[1] + 1, 12   # the row right under the timer box: its state (OVERTIME, SETUP...)
 STATE_W = 80                      # the state's plate
@@ -2337,7 +2411,7 @@ def patch_timepanel(root):
     a team-coloured picture of its choosing, so that plate (and its progress ring) goes and the box is an image of
     ours, in a match too (in a match KOTH's two timers share one spot, so their boxes are one). Waiting for players,
     setup, overtime, sudden death and the server's time limit go on a plate of ours right under the box (the game shows
-    each label's plate with it), a solid one in GLASS too."""
+    each label's plate with it)."""
     body = next(e[1] for e in root if isinstance(e[1], list))
     for n in ('TimePanelBG', 'TimePanelProgressBar'):
         blk = kv.find(body, n)
@@ -2347,22 +2421,24 @@ def patch_timepanel(root):
                                           proportionaltoparent=1))
     for name in TIMER_LABELS:
         label = kv.find(body, name + 'Label')
-        # the server's time left (tf_hud_show_servertimelimit) stays through overtime and sudden death: behind them
+        # the server's time left (tf_hud_show_servertimelimit) stays through overtime and sudden death: behind them, on
+        # GLASS under them
         z = 6 if name == 'ServerTimeLimit' else 8
+        row = ROW_Y + ROW_H + 1 if name == 'ServerTimeLimit' and card_alpha() < 255 else ROW_Y
         if label is not None:
-            kv.setmany(label, proportionaltoparent=1, xpos='cs-0.5', ypos=ROW_Y, wide=STATE_W, tall=ROW_H, zpos=z + 1,
+            kv.setmany(label, proportionaltoparent=1, xpos='cs-0.5', ypos=row, wide=STATE_W, tall=ROW_H, zpos=z + 1,
                        font='RK_StripLabel', allcaps=1, textAlignment='center', fgcolor='RK_Text')
             m = kv.find(label, 'if_match')
             if m is not None:
-                kv.setmany(m, xpos='cs-0.5', ypos=ROW_Y, wide=STATE_W, font='RK_StripLabel')
+                kv.setmany(m, xpos='cs-0.5', ypos=row, wide=STATE_W, font='RK_StripLabel')
         plate = kv.find(body, name + ('LabelBG' if name == 'ServerTimeLimit' else 'BG'))
         if plate is not None:
-            kv.setmany(plate, proportionaltoparent=1, xpos='cs-0.5', ypos=ROW_Y, wide=STATE_W, tall=ROW_H, zpos=z,
+            kv.setmany(plate, proportionaltoparent=1, xpos='cs-0.5', ypos=row, wide=STATE_W, tall=ROW_H, zpos=z,
                        image=T + 'ig_timer_state', teambg_1=T + 'ig_timer_state', teambg_2=T + 'ig_timer_state',
                        teambg_3=T + 'b/ig_timer_state', scaleImage=1)
             m = kv.find(plate, 'if_match')
             if m is not None:
-                kv.setmany(m, xpos='cs-0.5', ypos=ROW_Y, wide=STATE_W, tall=ROW_H)
+                kv.setmany(m, xpos='cs-0.5', ypos=row, wide=STATE_W, tall=ROW_H)
 
 
 def patch_passtime(root):
@@ -2525,7 +2601,7 @@ def patch_koth_timers(root):
         if val is not None:
             # alpha: in a match the running time is bright and the other dim (build.py, ActiveTimerHighlight); the file
             # gives it back when the HUD changes to its layout outside a match, which has the lit frame instead
-            kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=TIMER_Y, wide=TIME_W, tall=18,
+            kv.setmany(val, proportionaltoparent=1, xpos='cs-0.5', ypos=time_y(), wide=TIME_W, tall=18,
                        font='RK_Timer', fgcolor=color, alpha=255)
             # in a match (casual) both timers share one box at the top: its blue half and its red half, each time
             # above the box's ROUND TIME line (the stock spot put them on it, one over the other)
@@ -2534,7 +2610,7 @@ def patch_koth_timers(root):
                 m = kv.add_block(val, 'if_match', {})
             half = 28        # wider than half the box: a label too narrow for a long time (10:00) cuts it off with dots
             kv.setmany(m, xpos=(KOTH_PANEL // 2 - 1 - half) if name == 'BlueTimer' else KOTH_PANEL // 2 + 1,
-                       ypos=TIMER_Y, wide=half, tall=18, font='RK_TimerHalf',
+                       ypos=time_y(), wide=half, tall=18, font='RK_TimerHalf',
                        textAlignment='east' if name == 'BlueTimer' else 'west')
             for k in ('xpos_minmode', 'wide_minmode', 'font_minmode', 'font_lodef', 'ypos_minmode'):
                 kv.remove(m, k)
@@ -2564,6 +2640,9 @@ def patch_flag_scores(body):
     goal, plate = kv.find(body, 'PlayingTo'), kv.find(body, 'PlayingToBG')
     kv.setmany(goal, xpos='cs-0.5', ypos=TIMER_Y, wide=TIMER[0], tall=18, zpos=5, proportionaltoparent=1,
                labelText='%rounds%', font='RK_Timer', textAlignment='center', fgcolor='RK_Text')
+    if card_alpha() < 255:          # after its caption at the box's foot (tex_ctf_glass)
+        x, y, w, h = CTF_LIMIT
+        kv.setmany(goal, xpos='c%d' % x, ypos=y, wide=w, tall=h, font='RK_Limit', textAlignment='west')
     kv.setmany(plate, xpos='cs-0.5', ypos=0, wide=CTF_BOX[0], tall=CTF_BOX[1], zpos=1, proportionaltoparent=1,
                **team_keys('ig_ctf_goal'))
     for blk in (goal, plate):       # with no flag in play the game shows these two all the same, on their own
@@ -2572,7 +2651,7 @@ def patch_flag_scores(body):
     for n, x in (('BlueScore', -CTF_BOX[0] // 2), ('RedScore', CTF_BOX[0] // 2 - CTF_CELL)):
         blk = kv.find(body, n)
         if blk is not None:
-            kv.setmany(blk, xpos='c%d' % (x - pad), ypos=TIMER_Y, wide=CTF_CELL + 2 * pad, tall=18, font='RK_Captures',
+            kv.setmany(blk, xpos='c%d' % (x - pad), ypos=time_y(), wide=CTF_CELL + 2 * pad, tall=18, font='RK_Captures',
                        fgcolor='RK_Text', textAlignment='center', zpos=5)
         sh = kv.find(body, n + 'Shadow')
         if sh is not None:

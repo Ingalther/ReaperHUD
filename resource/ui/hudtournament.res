@@ -6,7 +6,7 @@
 		"ControlName"		"EditablePanel"
 		"fieldName"		"HudTournament"
 		"xpos"		"c-125"
-		"ypos"		"0"
+		"ypos"		"30"
 		"wide"		"250"
 		"tall"		"480"
 		"proportionaltoparent"		"1"

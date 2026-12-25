@@ -274,6 +274,7 @@ RK_BORDERS = {
     'RK_KeyChip': scalable_border('menu_key', 0, 0),  # build / disguise menu number labels (patch_menu)
     'RK_IntelCard': scalable_border('intel_card', 0, 0),  # the intel you carry (patch_flagpanel)
     'RK_CpNote': scalable_border('cp_note', 0, 0),  # why a point cannot be taken (patch_cp_progress)
+    'RK_CartNote': scalable_border('cart_note', 0, 0),  # and why the cart does not move (escort_teardrop)
 }
 RK_BORDERS['RK_Card_none'] = scalable_border('blank', 0, 0)
 for _c in screens.CARD_BORDERS + extras.XH_CARDS + blackwall.KS_CARDS:  # whole-image borders: zero corners stretch the art over the button
@@ -631,7 +632,8 @@ GLASS_PANELS = {T + n: T + n + '_glass' for n in ('panel', 'panel_red', 'panel_b
 GLASS_FILES = tuple('resource/ui/%s.res' % n for n in (   # shown in a game, over the world: no page or dialog under them
     'hudplayerclass', 'freezepanel_basic', 'freezepanelcallout', 'waitingforplayerspanel', 'coachedbypanel',
     'hudarenaclasslayout', 'hudarenanotification', 'hudarenaplayercount', 'hudarenavspanel', 'hudmannvsmachinestatus',
-    'hudstalemate', 'hudtraining', 'hudtrainingmsg', 'annotationspanelcallout', 'layeredmappanel'))
+    'hudstalemate', 'hudtraining', 'hudtrainingmsg', 'annotationspanelcallout', 'layeredmappanel', 'hudtournament',
+    'hudteamgoaltournament'))
 
 
 def glass_panels(root, rel):
@@ -926,11 +928,16 @@ def patch_statpanel(root):
     kv.setmany(kv.find(body, 'StatBox'), wide=0, tall=0)  # the game paints it translucent black from code
 
 
+TOURNAMENT_Y = 30       # the box before a tournament match: under the top bar (ANIMS_MENU: the F4 box under it)
+
+
 def patch_tournament(root):
     """Match start countdown (casual / competitive): the digits on a square card, in the health font. The box before a
     match on a tournament server: the teams' rows in our team panels, the help line's box under it, not half over it (the
-    two see-through boxes made a darker band where they met)."""
+    two see-through boxes made a darker band where they met); all of it under the top bar, whose slots and CTF scores
+    hid its first line."""
     body = next(e[1] for e in root if isinstance(e[1], list))
+    kv.set(kv.find(body, 'HudTournament'), 'ypos', TOURNAMENT_Y)
     for t, image in (('BLUE', 'panel_blue'), ('RED', 'panel_red')):
         kv.setmany(kv.find(body, f'HudTournament{t}BG'), image=T + image, src_corner_width=23, src_corner_height=23)
     kv.setmany(kv.find(body, 'HudTournamentBGHelp'), ypos=55, tall=15, draw_corner_width=4, draw_corner_height=4)
@@ -2092,7 +2099,7 @@ event ActiveTimerHighlight
 }
 event ActiveTimerDim
 {
-	Animate TimePanelValue	Alpha	"120"	Linear 0.0 0.4
+	Animate TimePanelValue	Alpha	"@DIM"	Linear 0.0 0.4
 }
 
 // the plate under the timer box: stock's dark red is too dim on it
@@ -2173,6 +2180,26 @@ event MenuClose
 	Animate HudMenu FgColor			"0 0 0 0"	Linear 0.0 0.16
 	Animate HudMenu MenuColor		"0 0 0 0"	Linear 0.0 0.16
 	Animate HudMenu ItemColor		"0 0 0 0"	Linear 0.0 0.16
+}
+
+// the F4 box before a tournament match: under the "waiting for teams" box, which starts lower here (TOURNAMENT_Y)
+event HudTournamentSetupPanelOpen
+{
+	Animate HudTournamentSetup	Position	"c-90 -70"	Linear 0.0 0.001
+	Animate HudTournamentSetup	Position	"c-90 104"	Spline 0.001 0.2
+}
+event HudTournamentSetupPanelClose
+{
+	Animate HudTournamentSetup	Position	"c-90 104"	Linear 0.0 0.001
+	Animate HudTournamentSetup	Position	"c-90 -70"	Spline 0.001 0.2
+}
+
+// the tutorial's box, with each new text: down to its place under the timer. At the screen's foot, where the stock has
+// it, the health and ammo cards lay on its ends
+event TrainingHudBounce
+{
+	Animate ObjectiveStatusTraining	Position	"c-150 -8"	Linear 0.0 0.0
+	Animate ObjectiveStatusTraining	Position	"c-150 42"	Bounce 0.0 2.0
 }
 '''
 
@@ -2403,7 +2430,7 @@ def escort_teardrop(item):
         x = (wide - w) // 2
         for name, box in (('', dict(xpos=0, wide=wide)),
                           ('Teardrop', dict(visible=0, tall=0, iconColor='0 0 0 0')),
-                          ('Blocked', dict(xpos=x, ypos=0, wide=w, tall=h, zpos=2, icon='', border='RK_CpNote')),
+                          ('Blocked', dict(xpos=x, ypos=0, wide=w, tall=h, zpos=2, icon='', border='RK_CartNote')),
                           ('ProgressText', dict(xpos=x + 1, ypos=-2, wide=w - 2, tall=h + 4,
                                                 fgcolor_override='236 234 242 255', **({'font': font} if font else {}))),
                           ('Capping', dict(xpos=59, wide=arrow, tall=arrow))):
@@ -2468,7 +2495,7 @@ def patch_cp_progress(root):
     # carries the card as its border (its own picture is dropped: it crossed the text)
     kv.setmany(kv.find(body, 'Blocked'), zpos=22, icon='', border='RK_CpNote')
     kv.setmany(kv.find(body, 'ProgressText'), fgcolor_override='236 234 242 255')
-    cardsize.cp_ring(body, cardsize.CP_ROOM, build_art.CP_NOTE)
+    cardsize.cp_ring(body)
 
 
 def patch_cp_icon(root):
@@ -2909,7 +2936,8 @@ def build_parts(work, pdir, own, refs=()):
         shutil.copy(os.path.join(HERE, 'fonts', fn), os.path.join(OUT, 'resource', 'fonts', fn.lower()))
     shutil.copy(os.path.join(HERE, 'fonts', 'OFL.txt'), os.path.join(OUT, 'resource', 'fonts', 'ofl.txt'))
     write(os.path.join(OUT, 'resource/ui/chatfilters.res'), ingame.chat_filters())
-    write(os.path.join(OUT, 'scripts/hudanimations_rk.txt'), ANIMS + blackwall.anims(picks.get('lowhp') != 'off') + ingame.CHAT_ANIMS + ANIMS_HITMARKER + ANIMS_MENU)
+    dim = '120' if picks.panel_a(255) == 255 else '185'       # on GLASS the other time was lost over a bright scene
+    write(os.path.join(OUT, 'scripts/hudanimations_rk.txt'), ANIMS.replace('@DIM', dim) + blackwall.anims(picks.get('lowhp') != 'off') + ingame.CHAT_ANIMS + ANIMS_HITMARKER + ANIMS_MENU)
     write(os.path.join(OUT, 'scripts/hudanimations_manifest.txt'),
           'hudanimations_manifest\n{\n\t"file"\t\t"scripts/hudanimations.txt"\n'
           '\t"file"\t\t"scripts/hudanimations_rk.txt"\n\t"file"\t\t"scripts/hudanimations_tf.txt"\n}\n')

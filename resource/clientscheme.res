@@ -3852,6 +3852,20 @@
 				"dropshadow"		"0"
 			}
 		}
+		"RK_Limit"
+		{
+			"1"
+			{
+				"name"		"Rajdhani"
+				"tall"		"8"
+				"weight"		"700"
+				"additive"		"0"
+				"antialias"		"1"
+				"italic"		"0"
+				"outline"		"0"
+				"dropshadow"		"0"
+			}
+		}
 		"RK_SlotTime"
 		{
 			"1"
@@ -6839,6 +6853,16 @@
 			"bordertype"		"scalable_image"
 			"backgroundtype"		"2"
 			"image"		"replay/thumbnails/rk/cp_note"
+			"src_corner_height"		"0"
+			"src_corner_width"		"0"
+			"draw_corner_width"		"0"
+			"draw_corner_height"		"0"
+		}
+		"RK_CartNote"
+		{
+			"bordertype"		"scalable_image"
+			"backgroundtype"		"2"
+			"image"		"replay/thumbnails/rk/cart_note"
 			"src_corner_height"		"0"
 			"src_corner_width"		"0"
 			"draw_corner_width"		"0"

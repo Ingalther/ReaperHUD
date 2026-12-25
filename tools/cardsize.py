@@ -377,27 +377,49 @@ OBJ_KEYS = re.compile(r'^(xpos|ypos|wide|tall|progress_xpos|progress_wide)(_minm
 CARD_TOP = ingame.CENTRE_LINE - ingame.UBER_CARD[1] // 2
 CARD_FOOT = CARD_TOP + ingame.UBER_CARD[1]
 CP_ROOM = 480 - ingame.CP_GAP - 33 - CARD_FOOT - 1      # over the points' icons (33 tall): the ring, or the note
+OBJ_GAP = 2                                             # and under them in SMALL and LARGE
 NOTE_FOOT = CARD_TOP - 2                                # the cart's note: over those cards
 NOTE_TOP_MM = ingame.CENTER[1] + ingame.STRIP[3] + 2 + ingame.CHARGE_H + 5      # MINMODE: under them, and the plates
 TWO_DOWN, TWO_LIFT = 12, 30                             # payload race (build.two_carts)
 TWO_TOPS = (304, 320)                                   # the stock's two tracks: their panels' top edges
 
 
-def cp_ring(body, room, note):
-    """The capture ring's panel, `room` units tall (the game stands it on the point's icon), the ring filling it, the
-    note (its box) across the ring and at least as tall: the ring is always there, and showed over and under a lower card.
+def obj_size():
+    return OBJ_SIZES.get(picks.get('objsize'), 1.0)
+
+
+def cp_room(s):
+    """OBJECTIVE SIZE s: the height of the capture ring's panel over the points' icons, and its note's box (cp_places).
+    LARGE: the ring keeps to the room under the centre cards, the note's text is as it was."""
+    import build_art
+    w, h = build_art.CP_NOTE
+    if s > 1:
+        return 480 - OBJ_GAP - round(ingame.CP_ICON * s) - CARD_FOOT - 1, (w, h)
+    return round(CP_ROOM * s), (round(w * s), round(h * s))
+
+
+def cp_places(wide, room, note):
+    """The capture ring, in a panel wide x room units (the game stands it on the point's icon): the ring fills it, the
+    note lies across the ring and is at least as tall: the ring is always there, and showed over and under a lower card.
     The middle is half a unit right of the panel's, as in the stock."""
-    own = body[0][1]
-    mid = num(kv.get(own, 'wide')) / 2 + 0.5
+    mid = wide / 2 + 0.5
     odd = lambda v: 2 * round((v - 1) / 2) + 1
     rim = odd(room - 1)
     pie = odd(rim * 0.8)
     nw, nh = note[0], max(rim, min(note[1], room))
-    kv.set(own, 'tall', room)
-    for name, x, top, w, h in (('RK_CpRim', mid - rim / 2, 0, rim, rim),
-                               ('ProgressBar', mid - pie / 2, (rim - pie) // 2, pie, pie),
-                               ('Blocked', mid - nw / 2, 0, nw, nh), ('ProgressText', mid - nw / 2 + 1, -2, nw - 2, nh + 4)):
-        kv.setmany(kv.find(body, name), xpos=round(x), ypos=top, wide=w, tall=h)
+    return {name: (round(x), top, w, h) for name, x, top, w, h in (
+        ('RK_CpRim', mid - rim / 2, 0, rim, rim), ('ProgressBar', mid - pie / 2, (rim - pie) // 2, pie, pie),
+        ('Blocked', mid - nw / 2, 0, nw, nh), ('ProgressText', mid - nw / 2 + 1, -2, nw - 2, nh + 4))}
+
+
+def cp_ring(body, s=1):
+    room, note = cp_room(s)
+    kv.set(body[0][1], 'tall', room)
+    spot = cp_places(num(kv.get(body[0][1], 'wide')), room, note)
+    if ingame.card_alpha() < 255:      # one box for both, so they fit to the pixel on any screen (build_art.cp_shade)
+        spot['RK_CpRim'] = spot['Blocked']
+    for name, (x, y, w, h) in spot.items():
+        kv.setmany(kv.find(body, name), xpos=x, ypos=y, wide=w, tall=h)
 
 
 def hang_notes(body, tops=TWO_TOPS):
@@ -465,7 +487,7 @@ def apply_obj(out, write):
     centre itself, from the icons' size and the gaps between them (hudlayout's HudControlPointIcons).
     LARGE: under the centre cards there is room for a track and points a fifth larger, but not for the cart's badge,
     the race's two tracks and the capture ring: the first two grow by a tenth, the ring keeps to the room left."""
-    s = OBJ_SIZES.get(picks.get('objsize'), 1.0)
+    s = obj_size()
     if s == 1.0:
         return
     big = s > 1
@@ -519,34 +541,30 @@ def apply_obj(out, write):
     lay_rel = 'scripts/hudlayout.res'
     lay = load(lay_rel)
     icons = kv.find(kv.find(lay, 'Resource/HudLayout.res'), 'HudControlPointIcons')
-    gap = 2
     if icons is not None:
         for e in icons:
             if e[0].lower() in ('separator_width', 'height_offset') and num(e[1]) is not None:
                 e[1] = str(round(num(e[1]) * s))
             elif e[0].lower() == 'separator_height':
-                e[1] = str(gap)
+                e[1] = str(OBJ_GAP)
     count = kv.find(kv.find(lay, 'Resource/HudLayout.res'), 'HudArenaCapPointCountdown')
     if count is not None:       # on the icon's middle (ingame.patch_hudlayout)
-        kv.set(count, 'ypos', round(480 - gap - ingame.CP_ICON * s / 2 - num(kv.get(count, 'tall')) / 2))
+        kv.set(count, 'ypos', round(480 - OBJ_GAP - ingame.CP_ICON * s / 2 - num(kv.get(count, 'tall')) / 2))
     save(lay_rel, lay)
 
     rel = 'resource/ui/controlpointprogressbar.res'
     if have(rel):
         root = load(rel)
         b = body(root)
-        import build_art
-        note = build_art.CP_NOTE
         if big:      # the note's text as it was
             for n in (b[0][0], 'Teardrop', 'TeardropSide'):
                 blk = kv.find(b, n)
                 kv.set(blk, 'wide', round(num(kv.get(blk, 'wide')) * s))
-            cp_ring(b, 480 - gap - round(ingame.CP_ICON * s) - CARD_FOOT - 1, note)
         else:
             for _, blk, _ in b:
                 if isinstance(blk, list):
                     _obj_scale(blk, s, fonts)
-            cp_ring(b, round(CP_ROOM * s), (round(note[0] * s), round(note[1] * s)))
+        cp_ring(b, s)
         save(rel, root)
     copy_fonts(out, write, fonts, s, '_O')
     print(f'  objective size: x{s} ({len(fonts)} fonts resized)')

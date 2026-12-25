@@ -514,9 +514,9 @@
 					"tall"		"26"
 					"zpos"		"2"
 					"icon"		""
-					"border"		"RK_CpNote"
+					"border"		"RK_CartNote"
 				}
-				"border"		"RK_CpNote"
+				"border"		"RK_CartNote"
 			}
 			"Capping"
 			{

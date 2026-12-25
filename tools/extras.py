@@ -1081,6 +1081,21 @@ def queue_status(root):
     _set(body, 'QueueText', font='RK_QueueLine', fgcolor_override='236 232 232 255')
 
 
+TRAINING_Y = 42          # the tutorial's box: under the timer and its state plate
+
+
+def training(root):
+    """The tutorial's box with what to do stood at the foot of the screen, the health and ammo cards on its ends: it
+    stands under the timer now (build.ANIMS_MENU drops it in there with each new text). Its card was one stretched
+    picture, larger than the box: its edges were never seen."""
+    body = _body(root)
+    _set(body, 'ObjectiveStatusTraining', xpos='c-150', ypos=TRAINING_Y, wide=300)   # on 4:3 clear of the Engineer's cards
+    _set(body, 'HudTrainingMsgBG', xpos=0, ypos=0, wide=300, tall=90, src_corner_width=23, src_corner_height=23,
+         draw_corner_width=5, draw_corner_height=5)
+    for n, x in (('GoalLabel', 0), ('GoalLabelShadow', 1), ('MsgLabel', 10), ('PressSpacebarToContinue', 10)):
+        _set(body, n, xpos=x)
+
+
 def tournament_setup(root):
     """The F4 box before a tournament match: "Not Ready" was the stock's dark red, next to lost on the dark box; the
     name's black field ran on under the words after it."""
@@ -1387,6 +1402,7 @@ RES = {
     'resource/ui/hudstalemate.res': sudden_death,
     'resource/ui/hudachievementtrackeritem.res': achievement_row,
     'resource/ui/hudtournamentsetup.res': tournament_setup,
+    'resource/ui/hudtraining.res': training,
     'resource/ui/hudarenavspanel.res': arena_over_scene,
     'resource/ui/hudarenacappointcountdown.res': arena_over_scene,
     'resource/ui/econ/notificationtoastcontrol.res': toast_control,

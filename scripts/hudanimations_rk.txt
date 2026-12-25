@@ -435,3 +435,23 @@ event MenuClose
 	Animate HudMenu MenuColor		"0 0 0 0"	Linear 0.0 0.16
 	Animate HudMenu ItemColor		"0 0 0 0"	Linear 0.0 0.16
 }
+
+// the F4 box before a tournament match: under the "waiting for teams" box, which starts lower here (TOURNAMENT_Y)
+event HudTournamentSetupPanelOpen
+{
+	Animate HudTournamentSetup	Position	"c-90 -70"	Linear 0.0 0.001
+	Animate HudTournamentSetup	Position	"c-90 104"	Spline 0.001 0.2
+}
+event HudTournamentSetupPanelClose
+{
+	Animate HudTournamentSetup	Position	"c-90 104"	Linear 0.0 0.001
+	Animate HudTournamentSetup	Position	"c-90 -70"	Spline 0.001 0.2
+}
+
+// the tutorial's box, with each new text: down to its place under the timer. At the screen's foot, where the stock has
+// it, the health and ammo cards lay on its ends
+event TrainingHudBounce
+{
+	Animate ObjectiveStatusTraining	Position	"c-150 -8"	Linear 0.0 0.0
+	Animate ObjectiveStatusTraining	Position	"c-150 42"	Bounce 0.0 2.0
+}
