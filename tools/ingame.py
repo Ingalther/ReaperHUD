@@ -1263,6 +1263,7 @@ def tex_ctf_box(goal, blue=False):
 
 CTF_MIDDLE = 100             # PANELS: GLASS: the alpha of the middle of CTF's box: a timer's glass comes over it
 CTF_LIMIT = (10, 17, 14, 8)  # GLASS: the capture limit's number, after its caption: from the middle, y, wide, tall (units)
+CTF_PALE = 0.65              # GLASS: how far the teams' names under the scores go from their colour to white
 
 
 def as_glass(col):
@@ -1308,7 +1309,8 @@ def tex_ctf_glass(goal, blue=False):
             return sorted((mid + side * (mid - a), mid + side * (mid - b)))
         x0, x1 = span(0, cell)
         p.rect(x0, 0, x1, 1.5, c(color))
-        p.text((x0 + x1) / 2, 48, name, ('mono', 9), c(color), 'mm')
+        pale = tuple(round(v + (255 - v) * CTF_PALE) for v in color)    # the team's own colour is lost over a bright wall
+        p.text((x0 + x1) / 2, 48, name, ('mono', 9), c(pale), 'mm')
         for i in range(fade):
             x0, x1 = span(cell + i, cell + i + 1)
             p.rect(x0, 0, x1, 1.5, c(color, 255 * (1 - i / fade) ** 2))
