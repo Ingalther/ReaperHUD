@@ -51,7 +51,7 @@
 	{
 		"ControlName"		"CExLabel"
 		"fieldName"		"WaitingForPlayersLabel"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"zpos"		"9"
 		"wide"		"80"
@@ -67,12 +67,11 @@
 		"if_match"
 		{
 			"proportionaltoparent"		"1"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"wide"		"80"
 			"font"		"RK_StripLabel"
 		}
-		"proportionaltoparent"		"1"
 		"allcaps"		"1"
 		"fgcolor"		"RK_Text"
 	}
@@ -80,7 +79,7 @@
 	{
 		"ControlName"		"CTFImagePanel"
 		"fieldName"		"WaitingForPlayersBG"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"ypos_hidef"		"-100"
 		"ypos_lodef"		"-100"
@@ -94,11 +93,10 @@
 		"if_match"
 		{
 			"wide"		"80"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"tall"		"12"
 		}
-		"proportionaltoparent"		"1"
 		"teambg_1"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_2"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_3"		"replay/thumbnails/rk/b/ig_timer_state"
@@ -107,7 +105,7 @@
 	{
 		"ControlName"		"CExLabel"
 		"fieldName"		"OvertimeLabel"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"zpos"		"9"
 		"wide"		"80"
@@ -123,12 +121,11 @@
 		"if_match"
 		{
 			"proportionaltoparent"		"1"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"wide"		"80"
 			"font"		"RK_StripLabel"
 		}
-		"proportionaltoparent"		"1"
 		"allcaps"		"1"
 		"fgcolor"		"RK_Text"
 	}
@@ -136,7 +133,7 @@
 	{
 		"ControlName"		"CTFImagePanel"
 		"fieldName"		"OvertimeBG"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"ypos_hidef"		"-100"
 		"ypos_lodef"		"-100"
@@ -150,11 +147,10 @@
 		"if_match"
 		{
 			"wide"		"80"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"tall"		"12"
 		}
-		"proportionaltoparent"		"1"
 		"teambg_1"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_2"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_3"		"replay/thumbnails/rk/b/ig_timer_state"
@@ -163,7 +159,7 @@
 	{
 		"ControlName"		"CExLabel"
 		"fieldName"		"SuddenDeathLabel"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"zpos"		"9"
 		"wide"		"80"
@@ -179,12 +175,11 @@
 		"if_match"
 		{
 			"proportionaltoparent"		"1"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"wide"		"80"
 			"font"		"RK_StripLabel"
 		}
-		"proportionaltoparent"		"1"
 		"allcaps"		"1"
 		"fgcolor"		"RK_Text"
 	}
@@ -192,7 +187,7 @@
 	{
 		"ControlName"		"CTFImagePanel"
 		"fieldName"		"SuddenDeathBG"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"ypos_hidef"		"-100"
 		"ypos_lodef"		"-100"
@@ -206,11 +201,10 @@
 		"if_match"
 		{
 			"wide"		"80"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"tall"		"12"
 		}
-		"proportionaltoparent"		"1"
 		"teambg_1"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_2"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_3"		"replay/thumbnails/rk/b/ig_timer_state"
@@ -219,7 +213,7 @@
 	{
 		"ControlName"		"CExLabel"
 		"fieldName"		"SetupLabel"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"zpos"		"9"
 		"wide"		"80"
@@ -235,12 +229,11 @@
 		"if_match"
 		{
 			"proportionaltoparent"		"1"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"wide"		"80"
 			"font"		"RK_StripLabel"
 		}
-		"proportionaltoparent"		"1"
 		"allcaps"		"1"
 		"fgcolor"		"RK_Text"
 	}
@@ -248,7 +241,7 @@
 	{
 		"ControlName"		"CTFImagePanel"
 		"fieldName"		"SetupBG"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"ypos_hidef"		"-100"
 		"ypos_lodef"		"-100"
@@ -262,11 +255,10 @@
 		"if_match"
 		{
 			"wide"		"80"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"tall"		"12"
 		}
-		"proportionaltoparent"		"1"
 		"teambg_1"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_2"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_3"		"replay/thumbnails/rk/b/ig_timer_state"
@@ -275,7 +267,7 @@
 	{
 		"ControlName"		"CExLabel"
 		"fieldName"		"ServerTimeLimitLabel"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"zpos"		"7"
 		"wide"		"80"
@@ -291,12 +283,11 @@
 		"if_match"
 		{
 			"proportionaltoparent"		"1"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"wide"		"80"
 			"font"		"RK_StripLabel"
 		}
-		"proportionaltoparent"		"1"
 		"allcaps"		"1"
 		"fgcolor"		"RK_Text"
 	}
@@ -304,7 +295,7 @@
 	{
 		"ControlName"		"CTFImagePanel"
 		"fieldName"		"ServerTimeLimitLabelBG"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"27"
 		"ypos_hidef"		"-100"
 		"ypos_lodef"		"-100"
@@ -318,11 +309,10 @@
 		"if_match"
 		{
 			"wide"		"80"
-			"xpos"		"cs-0.5"
+			"xpos"		"79-s0.5"
 			"ypos"		"27"
 			"tall"		"12"
 		}
-		"proportionaltoparent"		"1"
 		"teambg_1"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_2"		"replay/thumbnails/rk/ig_timer_state"
 		"teambg_3"		"replay/thumbnails/rk/b/ig_timer_state"
@@ -331,7 +321,7 @@
 	{
 		"ControlName"		"CTFImagePanel"
 		"fieldName"		"RK_TimerBG"
-		"xpos"		"cs-0.5"
+		"xpos"		"79-s0.5"
 		"ypos"		"0"
 		"zpos"		"1"
 		"wide"		"38"
@@ -341,7 +331,6 @@
 		"scaleImage"		"1"
 		"image"		"replay/thumbnails/rk/ig_timer"
 		"mouseinputenabled"		"0"
-		"proportionaltoparent"		"1"
 		"teambg_1"		"replay/thumbnails/rk/ig_timer"
 		"teambg_2"		"replay/thumbnails/rk/ig_timer"
 		"teambg_3"		"replay/thumbnails/rk/b/ig_timer"

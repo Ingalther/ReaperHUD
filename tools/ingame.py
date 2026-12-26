@@ -2304,9 +2304,7 @@ def patch_matchstatus(root):
     if timer is not None:
         # outside a match (community servers) the timer sat 24 units down with the stock plate: now it is the same
         # box at the top, between the teammates' slots (its box is drawn by HudObjectiveTimePanel.res). As wide outside a
-        # match as in one: when the game goes from the one layout to the other (tf_use_match_hud, and every map change to
-        # or from Mann vs. Machine) it loads the timer's own file first and the panel's size after it, so the box and the
-        # state plates, centred in the panel, stayed centred in the old width: 25 units beside the time
+        # match as in one, since the box and the state plates stand where a panel this wide has its middle (TIMER_MID)
         kv.setmany(timer, xpos='cs-0.5', ypos=0, wide=TIMER_PANEL)
         m = kv.find(timer, 'if_match')
         if m is not None:
@@ -2381,9 +2379,16 @@ def patch_matchstatus(root):
                    proportionaltoparent=1)
 
 
-TIMER_PANEL = 160   # the timer's panel: as wide as its longest state line (WAITING FOR PLAYERS), not the box
-KOTH_PANEL = 100   # KOTH's timer panels are this wide (stock), both centred on the box in a match
-KOTH_X = {'BlueTimer': 5, 'RedTimer': 95}   # outside one, in a panel 200 wide: as far left of the middle as right of it
+# the round timer's panel and KOTH's two: wider than the longest state line (WAITING FOR PLAYERS), and of the widths near
+# this one the one that rounds best: on the usual screens KOTH's lit frame stands evenly round its box
+TIMER_PANEL = 158
+# What the timer's own file draws is centred in that width by number, not in the panel ('cs-0.5'). The game reads that
+# file before it gives the panel its size, and often only once: at its start the panel is still a new one's 64 pixels
+# wide, and as the game goes from its one layout to the other (tf_use_match_hud) the panel has the old one's width. The
+# box and the state plates stayed centred in that, beside the time
+TIMER_MID = f'{TIMER_PANEL // 2}-s0.5'
+# KOTH's two outside a match, in a panel 200 wide: their middles as far left of its middle as right of it
+KOTH_X = {'BlueTimer': 55 - TIMER_PANEL // 2, 'RedTimer': 145 - TIMER_PANEL // 2}
 PANEL_UP = 60      # how far a timer's panel goes up to leave what its own file draws off the screen (panel_up)
 TIMER_Y = u(26) - 9
 
@@ -2419,8 +2424,7 @@ def patch_timepanel(root):
         blk = kv.find(body, n)
         if blk is not None:
             kv.setmany(blk, wide=0, tall=0)
-    kv.add_block(body, 'RK_TimerBG', timg('RK_TimerBG', 'cs-0.5', 0, TIMER[0], TIMER[1], 'ig_timer', z=1,
-                                          proportionaltoparent=1))
+    kv.add_block(body, 'RK_TimerBG', timg('RK_TimerBG', TIMER_MID, 0, TIMER[0], TIMER[1], 'ig_timer', z=1))
     for name in TIMER_LABELS:
         label = kv.find(body, name + 'Label')
         # the server's time left (tf_hud_show_servertimelimit) stays through overtime and sudden death: behind them, on
@@ -2428,19 +2432,19 @@ def patch_timepanel(root):
         z = 6 if name == 'ServerTimeLimit' else 8
         row = ROW_Y + ROW_H + 1 if name == 'ServerTimeLimit' and card_alpha() < 255 else ROW_Y
         if label is not None:
-            kv.setmany(label, proportionaltoparent=1, xpos='cs-0.5', ypos=row, wide=STATE_W, tall=ROW_H, zpos=z + 1,
+            kv.setmany(label, xpos=TIMER_MID, ypos=row, wide=STATE_W, tall=ROW_H, zpos=z + 1,
                        font='RK_StripLabel', allcaps=1, textAlignment='center', fgcolor='RK_Text')
             m = kv.find(label, 'if_match')
             if m is not None:
-                kv.setmany(m, xpos='cs-0.5', ypos=row, wide=STATE_W, font='RK_StripLabel')
+                kv.setmany(m, xpos=TIMER_MID, ypos=row, wide=STATE_W, font='RK_StripLabel')
         plate = kv.find(body, name + ('LabelBG' if name == 'ServerTimeLimit' else 'BG'))
         if plate is not None:
-            kv.setmany(plate, proportionaltoparent=1, xpos='cs-0.5', ypos=row, wide=STATE_W, tall=ROW_H, zpos=z,
+            kv.setmany(plate, xpos=TIMER_MID, ypos=row, wide=STATE_W, tall=ROW_H, zpos=z,
                        image=T + 'ig_timer_state', teambg_1=T + 'ig_timer_state', teambg_2=T + 'ig_timer_state',
                        teambg_3=T + 'b/ig_timer_state', scaleImage=1)
             m = kv.find(plate, 'if_match')
             if m is not None:
-                kv.setmany(m, xpos='cs-0.5', ypos=row, wide=STATE_W, tall=ROW_H)
+                kv.setmany(m, xpos=TIMER_MID, ypos=row, wide=STATE_W, tall=ROW_H)
 
 
 def patch_passtime(root):
@@ -2572,8 +2576,8 @@ def patch_roundcounter(root):
 
 
 # where the game puts ActiveTimerBG for the team whose timer runs (HudLayout): round its box, in the middle of its panel
-KOTH_LIT_X = {'blue': KOTH_X['BlueTimer'] + KOTH_PANEL // 2 - TIMER_LIT[0] // 2,
-              'red': KOTH_X['RedTimer'] + KOTH_PANEL // 2 - TIMER_LIT[0] // 2}
+KOTH_LIT_X = {'blue': KOTH_X['BlueTimer'] + TIMER_PANEL // 2 - TIMER_LIT[0] // 2,
+              'red': KOTH_X['RedTimer'] + TIMER_PANEL // 2 - TIMER_LIT[0] // 2}
 
 
 def panel_up(blk, value):
@@ -2597,8 +2601,8 @@ def patch_koth_timers(root):
         blk = kv.find(body, name)
         if blk is None:
             continue
-        kv.setmany(blk, xpos=KOTH_X[name], ypos=0)
-        timer_deltas(blk, KOTH_PANEL, KOTH_PANEL, -15 if name == 'BlueTimer' else 15)
+        kv.setmany(blk, xpos=KOTH_X[name], ypos=0, wide=TIMER_PANEL)
+        timer_deltas(blk, TIMER_PANEL, TIMER_PANEL, -15 if name == 'BlueTimer' else 15)
         val = kv.find(blk, 'TimePanelValue')
         if val is not None:
             # alpha: in a match the running time is bright and the other dim (build.py, ActiveTimerHighlight); the file
@@ -2611,7 +2615,7 @@ def patch_koth_timers(root):
             if m is None:
                 m = kv.add_block(val, 'if_match', {})
             half = 28        # wider than half the box: a label too narrow for a long time (10:00) cuts it off with dots
-            kv.setmany(m, xpos=(KOTH_PANEL // 2 - 1 - half) if name == 'BlueTimer' else KOTH_PANEL // 2 + 1,
+            kv.setmany(m, xpos=(TIMER_PANEL // 2 - 1 - half) if name == 'BlueTimer' else TIMER_PANEL // 2 + 1,
                        ypos=time_y(), wide=half, tall=18, font='RK_TimerHalf',
                        textAlignment='east' if name == 'BlueTimer' else 'west')
             for k in ('xpos_minmode', 'wide_minmode', 'font_minmode', 'font_lodef', 'ypos_minmode'):

@@ -124,20 +124,20 @@ def color(v):
 
 def coord(v, parent, self_size):
     """xpos / ypos: N, rN (from the far edge), cN (from the centre), with an 's' the number is a multiple of the
-    panel's own size ('cs-0.5' centres it, 'rs1' puts it against the far edge), an extra +/-N after that."""
+    panel's own size ('cs-0.5' centres it, 'rs1' puts it against the far edge), an extra +/-N or +/-sN after that
+    ('80-s0.5': its middle at 80)."""
     v = str(v).strip()
     anchor, far = 0.0, False
     if v[:1] == 'r':
         anchor, far, v = parent, True, v[1:]
     elif v[:1] == 'c':
         anchor, v = parent / 2, v[1:]
-    m = re.fullmatch(r'(s)?(-?[\d.]+)?([+-][\d.]+)?', v)
+    m = re.fullmatch(r'(s)?(-?[\d.]+)?(?:([+-])(s)?([\d.]+))?', v)
     if not m:
         return anchor
-    k, off = float(m.group(2) or 0), float(m.group(3) or 0)
-    if m.group(1):
-        return anchor + (-k if far else k) * self_size + off
-    return anchor - k if far else anchor + k
+    k, off = float(m.group(2) or 0), float(m.group(5) or 0)
+    k, off = k * self_size if m.group(1) else k, off * self_size if m.group(4) else off
+    return anchor + (-k if far else k) + (-off if m.group(3) == '-' else off)
 
 
 def size(v, parent, other=0):
