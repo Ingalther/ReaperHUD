@@ -1838,9 +1838,10 @@ def panels_previews(out, w, h):
 def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
     """HUD Settings' preview pictures, each with its hover (crimson frame) twin: DISTANCE (the cards where each puts
     them), PLAYER CHARACTER (the health card's portrait as the 3D model or the 2D picture) and DEATH SCREEN (the death
-    cam's killer card alone, or the flatline screen over it)."""
+    cam's killer card alone, or the flatline screen over it), the others by functions of their own."""
     import ingame as G
     import picks
+    import speedo
     for mode in picks.SETTINGS['spread'][2]:
         G.set_spread(mode)
         out.thumb(f'dist_{mode}', layout_preview(scene, False, cards, use_dy=True))
@@ -1935,6 +1936,7 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
             _frame(t, w, h, hover)
             out.thumb(f'tidbg_{key}' + ('_h' if hover else ''), t.result())
     objsize_previews(out, w, h)
+    speedo.previews(out, w, h)
 
 
 def objsize_previews(out, w, h):

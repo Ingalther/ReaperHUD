@@ -26,6 +26,7 @@ from PIL import Image, ImageChops, ImageDraw
 import kv
 import ingame as G
 import picks
+import speedo
 from build_art import Tex, c, chamfer, linear_alpha
 from vtf import write_vtf
 
@@ -1447,6 +1448,7 @@ def art(out):
     out.thumb('ink_btn', ink_button_art(), mips=False)
     out.thumb('ink_btn_h', ink_button_art(True), mips=False)
     crosshairs(out.root, out)
+    speedo.art(out)
     damage_material(out.root)
     out.thumb('nt_toast', toast(), mips=False)
     out.thumb('nt_toast_hot', toast(hot=True), mips=False)

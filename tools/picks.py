@@ -28,6 +28,7 @@ SETTINGS = {
     'panels': ('rk_panels_', 'rk_panels.txt', ('solid', 'glass'), 'solid'),               # cards, buildings, scoreboard
     'objsize': ('rk_objsize_', 'rk_objsize.txt', ('s', 'm', 'l'), 'm'),           # the payload track, the points
     'respawnsize': ('rk_respawnsize_', 'rk_respawnsize.txt', ('s', 'm', 'l'), 'm'),  # the "Respawn in" card
+    'speedo': ('rk_speedo_', 'rk_speedo.txt', ('off', 'on'), 'off'),              # the speed under the crosshair
 }
 # settings an earlier version had: (mark, store, values). Nothing reads what they left; clear_retired deletes it
 RETIRED = (('rk_xhoutline_', 'rk_xhoutline.txt', ('dark', 'grey', 'light')),)   # 1.4.6: the HUD crosshair's OUTLINE

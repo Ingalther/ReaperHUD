@@ -10,6 +10,7 @@ import re
 import ingame
 import kv
 import picks
+import speedo
 
 SIZES = {'s': 0.85, 'm': 1.0, 'l': 1.2}
 UW = 480 * 16 / 9        # a reference width to place 'c' / 'r' values (the groups never mix them, so it cancels out)
@@ -362,6 +363,9 @@ def apply_tid(out, write):
             if over >= 0:
                 for q in (main, blk):
                     set_plain(q, 'ypos_minmode', str(round(num(kv.get(q, 'ypos')) - over - 1)))
+                health = load(HEALTH_FILES[0])
+                if speedo.make_room(body(health), num(kv.get(main, 'ypos_minmode'))):
+                    save(HEALTH_FILES[0], health)
     save(lay_rel, lay)
     copy_fonts(out, write, fonts, s, '_T')
     print(f'  target ID size: x{s} ({len(fonts)} fonts resized)')

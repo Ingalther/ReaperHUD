@@ -42,6 +42,7 @@ import minmode
 import loadout
 import menu
 import screens
+import speedo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)  # the project folder is the HUD
@@ -2726,7 +2727,7 @@ def main():
           f"target ID size: {picks.get('tidsize')}; low HP glitch: {picks.get('lowhp')}; "
           f"target ID background: {picks.get('tidbg')}; health bar: {picks.get('hpbar')}; "
           f"panels: {picks.get('panels')}; objective size: {picks.get('objsize')}; "
-          f"respawn timer size: {picks.get('respawnsize')}")
+          f"respawn timer size: {picks.get('respawnsize')}; speedometer: {picks.get('speedo')}")
     work = tempfile.mkdtemp(prefix='rk_stock_')
     stage = None
     try:
@@ -2832,6 +2833,7 @@ def build_parts(work, pdir, own, refs=()):
     custom = {
         'resource/ui/hudplayerhealth.res': lambda root: (ingame.patch_health(root), blackwall.patch_health(root),
                                                           extras.crosshair_panel(root, extras.crosshair_pick(OUT, vpk.TF)),
+                                                          speedo.panels(root),
                                                           minmode.health(root)),
         'resource/ui/hudplayerclass.res': lambda root: (ingame.patch_class(root), minmode.player_class(root),
                                                          blackwall.patch_class(root)),

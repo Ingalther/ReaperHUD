@@ -4,6 +4,7 @@ import os
 import re
 
 import kv
+import speedo
 
 # the HUD's version (VERSION at the project root): shown small in the main menu's bottom right corner, and the
 # number of the GitHub release
@@ -223,6 +224,18 @@ def hud_settings_popup(motd):
     for i, value in enumerate(('s', 'm', 'l')):
         popup_button(motd, f'RK_XhSize_{value}', nx + 44 + i * 36, XH_Y + 56, value.upper(),
                      picks.command('xhsize', value), w=34, h=14)
+    # SPEEDOMETER: the player's speed under the crosshair, or not (speedo.py)
+    divider(motd, 'RK_PopupDivider9', SP_Y - 6)
+    add(motd, 'RK_PopupSpeedoSection', label_block('RK_PopupSpeedoSection', 22, SP_Y, 300, 12, 'SPEEDOMETER', 'RK_Mono',
+                                                   RED))
+    for i, value in enumerate(('off', 'on')):
+        preview_card(motd, f'RK_Speedo_{value}', f'speedo_{value}', 22 + i * 168, SP_Y + 16, 160, 90, value.upper(),
+                     picks.command('speedo', value))
+    blk = label_block('RK_PopupNote16', tx, SP_Y + 16, POPUP_W - tx - 22, 60, 'ON: how fast you move, as a small grey '
+                      'number under the crosshair. A Scout runs at 400, a Soldier at 240. Pick one, close TF2 and run '
+                      'update.bat.', 'RK_Small', '128 124 130 255')
+    blk.update(wrap=1, textAlignment='north-west')
+    add(motd, 'RK_PopupNote16', blk)
     # TARGET ID BACKGROUND: the target ID's card see-through (the game's alpha 100), glass or solid (255, and a glass
     # or dark card after update.bat); the alpha applies at once, the card with update.bat. On the right its SIZE
     # (cardsize.apply_tid)
@@ -287,12 +300,13 @@ def hud_settings_popup(motd):
 
 # HUD Settings' rows under the top two columns, in the scrolling part (y: the popup's units)
 DISTANCES = (('close', 'CLOSE'), ('wide', 'WIDE'), ('corners', 'CORNERS'), ('cornersplus', 'CORNERS+'))
-# in the order: the health card (DISTANCE above, HEALTH BAR), PANELS, CROSSHAIR, TARGET ID, OBJECTIVE SIZE, KILL SOUND,
-# DEATH SCREEN
+# in the order: the health card (DISTANCE above, HEALTH BAR), PANELS, CROSSHAIR, SPEEDOMETER, TARGET ID, OBJECTIVE SIZE,
+# KILL SOUND, DEATH SCREEN
 HB_Y = 488
 PL_Y = HB_Y + 152
 XH_Y = PL_Y + 146
-TB_Y = XH_Y + 82
+SP_Y = XH_Y + 82
+TB_Y = SP_Y + 146
 OB_Y = TB_Y + 138
 KS_Y = OB_Y + 124
 DS_Y = KS_Y + 86
@@ -371,6 +385,7 @@ def mark_picks(motd):
              (f"RK_Card_RK_HpBar_{picks.get('hpbar')}", f"hpbar_{picks.get('hpbar')}_h"),
              (f"RK_Card_RK_LowHp_{picks.get('lowhp')}", f"lowhp_{picks.get('lowhp')}_h"),
              (f"RK_Card_RK_Panels_{picks.get('panels')}", f"panels_{picks.get('panels')}_h"),
+             (f"RK_Card_RK_Speedo_{picks.get('speedo')}", f"speedo_{picks.get('speedo')}_h"),
              ('RK_Card_RK_Death_' + ('flatline' if picks.get('flatline') == 'on' else 'off'),
               'death_' + ('flatline' if picks.get('flatline') == 'on' else 'off') + '_h')]
     xh = extras.crosshair_choice()
@@ -441,7 +456,7 @@ def card_button(body, blk, img, x, y, w, h, command=None):
 
 
 CARD_BORDERS = ['layout_centred', 'layout_minmode'] + [f'dist_{m}' for m in ('close', 'wide', 'corners', 'cornersplus')] + [
-    'char_3d', 'char_2d', 'death_off', 'death_flatline', 'tidbg_see', 'tidbg_glass', 'tidbg_solid', 'objsize_s', 'objsize_m', 'objsize_l', 'hpbar_classic', 'hpbar_pillar', 'lowhp_on', 'lowhp_off', 'panels_solid', 'panels_glass',  'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
+    'char_3d', 'char_2d', 'death_off', 'death_flatline', 'tidbg_see', 'tidbg_glass', 'tidbg_solid', 'objsize_s', 'objsize_m', 'objsize_l', 'hpbar_classic', 'hpbar_pillar', 'lowhp_on', 'lowhp_off', 'panels_solid', 'panels_glass', 'speedo_off', 'speedo_on', 'team_tag_blu', 'team_tag_red', 'sc_thalf_blu', 'sc_thalf_red', 'sc_trandom'] + [
     f'cs_cell_{c}' for c in ('scout', 'soldier', 'pyro', 'demoman', 'heavyweapons', 'engineer', 'medic', 'sniper',
                              'spy', 'random')]
 
@@ -871,6 +886,7 @@ def winpanel(root):
         kv.setmany(kv.find(scores, t + 'TeamLabel'), xpos=off + name, wide=80)
         kv.setmany(kv.find(scores, t + 'LeaderAvatarBG'), xpos=off + pic, ypos=21, wide=26, tall=26)
         kv.setmany(kv.find(scores, t + 'LeaderAvatar'), xpos=off + pic + 1, ypos=22, wide=24, tall=24)
+    speedo.score_shade(scores, off + (PAGE_L + PAGE_R) // 2, 11, 38)
     text = dict(xpos=PAGE_L + 9, wide=PAGE_W - 18)
     kv.setmany(kv.find(body, 'ShadedBar'), **text)
     # 0.9: RED WINS large, the reason and details under it. The title under the page's own ROUND OVER (it ran across
