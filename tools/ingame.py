@@ -2664,6 +2664,14 @@ def patch_flag_scores(body):
 FEED_RIGHT = u(1920 - 1890)
 
 
+def glass_key(solid):
+    """An alpha that goes into a file as a key, not into a picture (linear_alpha): `solid`, or on PANELS: GLASS what the
+    panels' pictures end up with. With the panels' own number there (picks.GLASS_A) far more of the scene came through
+    than through the panels: the game paints such a colour as it is written."""
+    a = _picks.panel_a(solid)
+    return a if a == solid else linear_alpha(Image.new('RGBA', (1, 1), (*PANEL, a))).getpixel((0, 0))[3]
+
+
 def patch_hudlayout(body):
     # The match status keeps the game's zpos (3): it holds the match-start and match-end doors, which have to cover
     # the whole HUD; everything of ours below it draws at 2 or under (the win panel is 4)
@@ -2752,8 +2760,8 @@ def patch_hudlayout(body):
                IconScale='0.35', LineHeight=13, LineSpacing=2, CornerRadius=0, RightJustify=1,
                TextFont='RK_Feed', TeamBlue='58 146 255 255', TeamRed='255 64 86 255',
                IconColor='236 232 232 255', LocalPlayerColor='16 14 20 255',
-               BaseBackgroundColor='10 10 15 %d' % _picks.panel_a(232),      # PANELS: GLASS: the scene through the rows
-               LocalBackgroundColor='236 234 242 %d' % _picks.panel_a(242))
+               BaseBackgroundColor='10 10 15 %d' % glass_key(232),
+               LocalBackgroundColor='236 234 242 %d' % glass_key(242))
     # chat: the preview's first line starts 60 px in, the newest one ends 769 px down
     chat = kv.find(body, 'HudChat')
     if chat is not None:

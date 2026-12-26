@@ -831,13 +831,27 @@ PAGE_W = PAGE_R - PAGE_L
 HEAD_W = PAGE_W // 2 - 2
 
 
+def win_art(body, tall, art):
+    """The page of a round's end, and the light shade under its list (on purpose no more: solid ink there turned the
+    lower half of the page into a black box). On PANELS: GLASS the page's own art grows denser there instead
+    (build_art.win_page), in MINMODE from higher up."""
+    import picks
+    page = image('RK_WinPage', PAGE_L, 66, PAGE_W, tall, T + art, z=0)
+    shade = '0 0 0 70'
+    if picks.get('panels') == 'glass':
+        page['image_minmode'] = T + art + '_mm'
+        shade = '0 0 0 0'
+    add(body, 'RK_WinPage', page)
+    kv.set(kv.find(body, 'ShadedBar'), 'fillcolor', shade)
+
+
 def winpanel(root):
     """End-of-round win panel. The game re-sets the stock team borders on its panels every round, so they drop to
     zpos -1 at zero size and our art takes their place: a black glass page (ROUND OVER in its corner), the team
     heads behind the scores, crimson rules instead of the grey lines."""
     body = _root(root)
     kv.setmany(kv.find(body, 'WinPanelBGBorder'), zpos=-1, wide=0, tall=0)  # the page is see-through: no stock box
-    add(body, 'RK_WinPage', image('RK_WinPage', PAGE_L, 66, PAGE_W, 190, T + 'win_page', z=0))
+    win_art(body, 190, 'win_page')
     scores = kv.find(body, 'TeamScoresPanel')
     off = -int(kv.get(scores, 'xpos'))          # its own left edge lies out of the panel
     # the two heads as wide as the page, a gap over it; the digits inside them (they rose over the heads' top) and the
@@ -851,10 +865,8 @@ def winpanel(root):
         kv.setmany(kv.find(scores, t + 'TeamLabel'), xpos=off + name, wide=80)
         kv.setmany(kv.find(scores, t + 'LeaderAvatarBG'), xpos=off + pic, ypos=21, wide=26, tall=26)
         kv.setmany(kv.find(scores, t + 'LeaderAvatar'), xpos=off + pic + 1, ypos=22, wide=24, tall=24)
-    # a light shade on purpose: solid ink here turned the lower half of the see-through page into a black box (and
-    # the bottom-center cards still showed through it, only darker)
     text = dict(xpos=PAGE_L + 9, wide=PAGE_W - 18)
-    kv.setmany(kv.find(body, 'ShadedBar'), fillcolor='0 0 0 70', **text)
+    kv.setmany(kv.find(body, 'ShadedBar'), **text)
     # 0.9: RED WINS large, the reason and details under it. The title under the page's own ROUND OVER (it ran across
     # it), the details a full line under the reason, the lists the same step down into the page's empty foot
     for n in ('WinningTeamLabel', 'AdvancingTeamLabel'):
@@ -893,7 +905,7 @@ def arena_winpanel(root):
     plate, over the gap between the heads and the page."""
     body = _root(root)
     kv.setmany(kv.find(body, 'WinPanelBG'), zpos=-1, wide=0, tall=0)
-    add(body, 'RK_WinPage', image('RK_WinPage', PAGE_L, 66, PAGE_W, 150, T + 'win_page_wide', z=0))
+    win_art(body, 150, 'win_page_wide')
     scores = kv.find(body, 'ArenaWinPanelScores')
     kv.setmany(scores, xpos=PAGE_L, wide=PAGE_W, zpos=1)
     mid = PAGE_W // 2
@@ -914,9 +926,9 @@ def arena_winpanel(root):
                    xpos=text['xpos'] + 1, wide=text['wide'])
     kv.setmany(kv.find(body, 'WinReasonLabel'), ypos=101, **text)
     kv.setmany(kv.find(body, 'DetailsLabel'), ypos=111, **text)
-    # the list: a light shade as on the win panel, the crimson rule, a step down with the title over it. A row: the
-    # picture, the name with the class under it, the four numbers under their words' ends
-    kv.setmany(kv.find(body, 'ShadedBar'), fillcolor='0 0 0 70', ypos=131, tall=80, **text)
+    # the list: the crimson rule, a step down with the title over it. A row: the picture, the name with the class under
+    # it, the four numbers under their words' ends
+    kv.setmany(kv.find(body, 'ShadedBar'), ypos=131, tall=80, **text)
     line = kv.find(body, 'HorizontalLine')
     if line is not None:
         kv.remove(line, 'fillcolor')

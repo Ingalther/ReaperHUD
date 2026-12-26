@@ -233,15 +233,29 @@ def wall_over(img, side='right', strength=0.26):
 
 
 def glass(w, h, cuts=None, tab=None, tab_w=0.0, fill=PANEL, fill_a=236, edge=RED, edge_a=100, dots=True, ss=2,
-          line=1.2, wall='right', wall_a=0.34):
+          line=1.2, wall='right', wall_a=0.34, foot=None):
     """Black glass panel: cut corners (cuts: dict tl / tr / br / bl in px), a hairline, a team / accent tab on the
     left, a faint dot grid. Since 0.9 the Wall is in it: its pattern fading in from one side (wall: 'right',
-    'left' or None; panels too small to carry it stay plain), the hairline brighter, the cut corners hot. Returns
-    the Tex for more drawing."""
+    'left' or None; panels too small to carry it stay plain), the hairline brighter, the cut corners hot. foot: (y0,
+    y1, a), the glass growing denser from y0 to y1 (0 to 1 of the height) by a of the fill over it and on to its foot.
+    Returns the Tex for more drawing."""
     t = Tex(w, h, ss)
     cuts = cuts or {}
     shape = chamfer(0, 0, w, h, **cuts)
     t.poly(shape, c(fill, fill_a))
+    if foot:
+        y0, y1, top = foot
+        W_, H_ = t.im.size
+        ramp = Image.new('L', (1, H_))
+        px = ramp.load()
+        for y in range(H_):
+            f = min(1.0, max(0.0, (y / H_ - y0) / (y1 - y0)))
+            px[0, y] = round(top * f * f * (3 - 2 * f))
+        clip = Image.new('L', (W_, H_), 0)
+        ImageDraw.Draw(clip).polygon(t._p(shape), fill=255)
+        more = Image.new('RGBA', (W_, H_), c(fill))
+        more.putalpha(ImageChops.multiply(ramp.resize((W_, H_)), clip))
+        t.im.alpha_composite(more)
     if dots:
         t.dots(3, 3, w - 3, h - 3, WHITE, 9, step=4)
     if wall and w >= 150 and h >= 40:
@@ -481,6 +495,7 @@ def generic(out):
     import picks
     # PANELS: GLASS (build.glass_panels, RK_ItemGlass); a SOLID build uses none of them (prune_textures)
     out.thumb('panel_glass', slice_panel(PANEL, RED, fill_a=picks.GLASS_A), mips=False)
+    out.thumb('slot_glass', slice_panel(PANEL, RED, fill_a=60), mips=False)   # thin, on a menu's own glass (menu_item)
     out.thumb('panel_red_glass', slice_panel((38, 8, 12), TEAM['red'], edge_a=120, fill_a=picks.GLASS_A), mips=False)
     out.thumb('panel_blue_glass', slice_panel((10, 16, 30), TEAM['blue'], edge_a=120, fill_a=picks.GLASS_A), mips=False)
     out.thumb('panel_opaque', slice_panel(PANEL, RED, fill_a=255), mips=False)
@@ -1228,12 +1243,12 @@ def portrait_frame(w=128, h=100):
     return t.result()
 
 
-def banner(team, mirror=False, w=1024, h=256, hatch=True):
+def banner(team, mirror=False, w=1024, h=256, hatch=True, a=None):
     """Scoreboard / win panel team head, the friends panel's header in the team's colour: black glass, the team tab
     on the outer end, ■ 青 // BLU in mono and a hatch toward the middle (none on the win panel, where it was under the
-    score's digits)."""
+    score's digits). a: its alpha, the scoreboard's page's by default."""
     col = TEAM[team]
-    t = glass(w, h, cuts={'tr' if mirror else 'tl': h * 0.16}, fill_a=page_a(232), edge=col, edge_a=150)
+    t = glass(w, h, cuts={'tr' if mirror else 'tl': h * 0.16}, fill_a=page_a(232) if a is None else a, edge=col, edge_a=150)
     jp, en = ('青', 'BLU') if team == 'blue' else ('赤', 'RED')
     if mirror:
         t.rect(w - 10, 0, w, h, c(col))
@@ -1288,10 +1303,15 @@ def score_time(w=288, h=292):
     return t.result()
 
 
-def win_page(w=874, h=680, k=1.0):
-    """End-of-round page: black glass, ■ 勝負 // ROUND OVER in the top right corner. Near solid: the centre strip
-    (stickies, ÜberCharge, metal) sits under its list of top players."""
-    t = glass(w, h, cuts={'tr': 40 * k, 'bl': 40 * k}, fill_a=246, edge_a=150)
+def win_page(w=874, h=680, k=1.0, list_y=(0.26, 0.46)):
+    """End-of-round page: black glass, ■ 勝負 // ROUND OVER in the top right corner. The centre strip (stickies,
+    ÜberCharge, the bow) stands under it, and the game leaves that on: SOLID is near solid. On PANELS: GLASS the page
+    has the panels' alpha under its title and grows denser down to its list (list_y: from, to), so the strip does not
+    stand behind the names."""
+    import picks
+    glassy = picks.get('panels') == 'glass'
+    t = glass(w, h, cuts={'tr': 40 * k, 'bl': 40 * k}, fill_a=picks.panel_a(246), edge_a=150,
+              foot=(*list_y, 170) if glassy else None)
     t.mixed(w - 64 * k, 30 * k, [('勝負', ('jp5', round(26 * k)), c(RED)), ('  //  ', ('mono', round(26 * k)), c(RED, 150)),
                                  ('ROUND OVER', ('mono', round(28 * k)), c(RED))], 'rm')
     return t.result()
@@ -2140,6 +2160,7 @@ def portrait_cards(out, pdir):
 
 def page_cards(out):
     """The cards of the scoreboard, the win panel, the loadout's search and the crafting page."""
+    import picks
     out.thumb('score_blue', banner('blue', h=263))
     out.thumb('score_red', banner('red', mirror=True, h=263))
     out.thumb('score_main', score_main())
@@ -2147,10 +2168,13 @@ def page_cards(out):
     out.thumb('score_time', score_time(), mips=False)
     out.thumb('rule_v', rule_v(), mips=False)
     # the end of a round (screens.winpanel): the heads 120 x 38 units, the page 244 x 190; arena's page 244 x 150
-    out.thumb('win_blue', banner('blue', w=872, h=276, hatch=False))
-    out.thumb('win_red', banner('red', mirror=True, w=872, h=276, hatch=False))
+    out.thumb('win_blue', banner('blue', w=872, h=276, hatch=False, a=picks.panel_a(232)))
+    out.thumb('win_red', banner('red', mirror=True, w=872, h=276, hatch=False, a=picks.panel_a(232)))
     out.thumb('win_page', win_page())
-    out.thumb('win_page_wide', win_page(830, 510, 0.95))
+    out.thumb('win_page_wide', win_page(830, 510, 0.95, (0.1, 0.33)))
+    if picks.get('panels') == 'glass':      # MINMODE's centre strip stands higher: behind the title (screens.win_art)
+        out.thumb('win_page_mm', win_page(list_y=(0.02, 0.2)))
+        out.thumb('win_page_wide_mm', win_page(830, 510, 0.95, (-0.2, 0.0)))
     out.thumb('search_bar', search_bar())
     out.thumb('search_field', search_bar(chip=False))
     out.thumb('craft_list', craft_card(512, 614))

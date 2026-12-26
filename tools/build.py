@@ -512,7 +512,10 @@ def build_scheme(src_text):
         blk = kv.find(borders, name)
         if blk is not None:
             kv.set(blk, 'color', '224 26 46 255')
-    for name, blk in {**RK_BORDERS, **ingame.BORDERS, **menu.BORDERS, **loadout.BORDERS, **extras.BORDERS}.items():
+    ours = {**RK_BORDERS, **ingame.BORDERS, **menu.BORDERS, **loadout.BORDERS, **extras.BORDERS}
+    if picks.get('panels') == 'glass':
+        ours['RK_SlotGlass'] = scalable_border('slot_glass')      # the taunt menu's slots (patch_menu)
+    for name, blk in ours.items():
         kv.remove(borders, name)
         borders.append([name, blk, None])
     print(f'  scheme: {changed} borders re-skinned')
@@ -688,13 +691,28 @@ def glass_itempanel(root):
     kv.set(item, 'border', 'RK_ItemGlass')
 
 
-def patch_pass_notify(root):
-    """PASS Time's box ("Pass incoming!"): it names the border TFFatLineBorder, near opaque here: on PANELS: GLASS one
-    of the glass alpha, like the item cards (glass_itempanel)."""
-    import picks
-    if picks.get('panels') == 'glass':
-        body = next(e[1] for e in root if isinstance(e[1], list))
-        kv.set(kv.find(body, 'TextBox'), 'border', 'RK_ItemGlass')
+CODE_FRAMED = re.compile(r'modelpanel\d+|playerpanels_kv|TextBox')
+
+
+def glass_code_frames(root):
+    """PANELS: GLASS: the panels whose frame the game's code picks, again and again and whatever their file names: the
+    weapon selection's boxes, the players' boxes of a tournament and of MvM, PASS Time's box ("Pass incoming!"). It
+    takes TFFatLineBorder and its team colours, near opaque here and shared with the menus' item tooltips. So these
+    panels are glass by an alpha of their own, which the code leaves alone. The game multiplies it into all they draw:
+    what stands in them gets as much more, so only the frame thins out (a health tag's pictures cover each other, and
+    what they hide showed through). A weapon's picture and name stay a little lighter than full: they come from the
+    item panels' own file, which the game loads again when it likes."""
+    alpha = ingame.glass_key(255)
+    if alpha == 255:
+        return
+    for ent in kv.walk(root):
+        if not isinstance(ent[1], list) or not CODE_FRAMED.fullmatch(ent[0]):
+            continue
+        kv.set(ent[1], 'alpha', alpha)
+        if not ent[0].startswith('modelpanel'):
+            for sub in ent[1]:
+                if isinstance(sub[1], list) and not sub[0].lower().startswith('if_'):
+                    kv.set(sub[1], 'alpha', round(255 * 255 / alpha))
 
 
 def patch_coach(root):
@@ -2334,6 +2352,12 @@ def patch_menu(root, rel):
             continue
         if ent[0].lower() in ('fgcolor', 'fgcolor_override', 'iconcolor'):
             ent[1] = MENU_TEXT.get(ent[1].lower(), ent[1])
+    # the taunt menu's slots are item panels: the frame the game gives those is near opaque (glass_itempanel)
+    import picks
+    if picks.get('panels') == 'glass':
+        for ent in body:
+            if ent[0].startswith('TauntModelPanel'):
+                kv.set(ent[1], 'border', 'RK_SlotGlass')
 
 
 def menu_head(body):
@@ -2856,7 +2880,7 @@ def build_parts(work, pdir, own, refs=()):
         'resource/ui/hudstopwatch.res': ingame.patch_stopwatch,
         'resource/ui/hudpasstimeballstatus.res': ingame.patch_passtime,
         'resource/ui/hudobjectiveplayerdestruction.res': ingame.patch_player_destruction,
-        'resource/ui/hudpasstimepassnotify.res': patch_pass_notify,
+        'resource/ui/hudpasstimepassnotify.res': glass_code_frames,
         'resource/ui/winpanel.res': screens.winpanel,
         'resource/ui/hudarenawinpanel.res': screens.arena_winpanel,
         'resource/ui/freezepanel_basic.res': lambda root: (patch_freezepanel(root), blackwall.flatline_panels(root),
@@ -2864,7 +2888,8 @@ def build_parts(work, pdir, own, refs=()):
         'resource/ui/invitenotification.res': patch_invite,
         'resource/ui/statpanel_base.res': patch_statpanel,
         'resource/ui/hudtournament.res': lambda root: (patch_tournament(root),
-                                                       ingame.patch_player_boxes(root, ready=True)),
+                                                       ingame.patch_player_boxes(root, ready=True),
+                                                       glass_code_frames(root)),
         'resource/ui/targetid.res': ingame.patch_targetid,
         'resource/ui/mapinfomenu.res': menu.mapinfo,
         'resource/ui/textwindow.res': menu.textwindow,
@@ -2873,7 +2898,8 @@ def build_parts(work, pdir, own, refs=()):
         'resource/ui/textwindowcustomserver_sc.res': menu.textwindow,
         'resource/ui/spectator.res': lambda root: (patch_spectator(root), glass_itempanel(root)),
         'resource/ui/spectatortournament.res': lambda root: (patch_spectator(root), glass_itempanel(root),
-                                                             ingame.patch_player_boxes(root)),
+                                                             ingame.patch_player_boxes(root),
+                                                             glass_code_frames(root)),
         'resource/ui/spectator_sc.res': lambda root: (patch_spectator(root), glass_itempanel(root)),  # Steam Controller
         'resource/ui/spectatorcoach.res': patch_coach,
         'resource/ui/revivedialog.res': patch_revive,
@@ -2889,6 +2915,8 @@ def build_parts(work, pdir, own, refs=()):
     }
     if cardsize.OBJ_SIZES.get(picks.get('objsize'), 1.0) != 1.0:      # moves its two tracks; the stock file fits M
         custom[cardsize.TWO_CARTS] = lambda root: None
+    if picks.get('panels') == 'glass':      # only its boxes' alpha; the stock file fits SOLID
+        custom['resource/ui/hudweaponselection.res'] = glass_code_frames
     medic = os.path.join(work, 'resource', 'ui', 'hudmediccharge.res')
     if not os.path.exists(medic):
         write(medic, STOCK_MEDIC)
