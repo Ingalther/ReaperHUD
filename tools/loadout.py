@@ -36,7 +36,7 @@ import ui_kit  # noqa: E402
 from build_art import THUMB, c, chamfer, linear_alpha
 from screens import PAGE_Y  # the inventory pages' top on the screen, in units
 from vtf import write_vtf
-from ui_kit import F, rgba, PANEL, INK, RED, RED_DEEP, WHITE, GREY, SPLIT_R, SPLIT_C  # noqa: E402
+from ui_kit import F, rgba, PANEL, INK, RED, RED_DEEP, WHITE, GREY, NOTE, SPLIT_R, SPLIT_C  # noqa: E402
 
 T = 'replay/thumbnails/rk/'
 PX = 2.25
@@ -387,9 +387,9 @@ def header(cv):
     ui_kit.label(cv, x0, Y(8), 'ARSENAL', '兵装')
     cv.rect(x0, Y(42), x0 + 34, Y(42) + 3, rgba(RED))
     cv.rect(x0 + 34, Y(42) + 1, x1, Y(42) + 2, rgba(RED, 140))
-    cv.mixed(x0, Y(48), [('LOADOUT', F('mono', 11), rgba(GREY)), ('  //  ', F('mono', 11), rgba(RED, 150)),
-                         ('装備', F('jp5', 10), rgba(GREY)), ('  //  ', F('mono', 11), rgba(RED, 150)),
-                         ('SOUL HARVEST DIVISION', F('mono', 11), rgba(GREY))], 'lm')
+    cv.mixed(x0, Y(48), [('LOADOUT', F('mono', 11), rgba(NOTE)), ('  //  ', F('mono', 11), rgba(RED, 150)),
+                         ('装備', F('jp5', 10), rgba(NOTE)), ('  //  ', F('mono', 11), rgba(RED, 150)),
+                         ('SOUL HARVEST DIVISION', F('mono', 11), rgba(NOTE))], 'lm')
 
 
 def team_head(cv):
@@ -409,8 +409,8 @@ def preset_strip(cv):
     cv.mixed(lx, cy, parts, 'lm')
     bx0, by0, bx1, by1 = X(-53), Y(ROW_Y - 3), X(53), Y(ROW_Y + PRESET_BTN[1] + 3)
     cv.brackets(bx0, by0, bx1, by1, 8, rgba(RED), 1.5)
-    cv.mixed(X(57), cy, [('A-D', F('mono', 12), rgba(GREY)), ('  //  ', F('mono', 11), rgba(RED, 150)),
-                         ('4 SLOTS', F('mono', 11), rgba(GREY))], 'lm')
+    cv.mixed(X(57), cy, [('A-D', F('mono', 12), rgba(NOTE)), ('  //  ', F('mono', 11), rgba(RED, 150)),
+                         ('4 SLOTS', F('mono', 11), rgba(NOTE))], 'lm')
 
 
 def scan_frame(cv):
@@ -589,7 +589,7 @@ def class_loadout(root):
                    image_armedcolor='255 255 255 255', image_selectedcolor='255 255 255 255')
         kv.setmany(kv.find(blk, 'SubImage'), xpos=5, ypos=4, wide=10, tall=10)
     kv.setmany(kv.find(body, 'TauntHintLabel'), xpos=f'c{SCAN[0]}', ypos=SCAN[3] + 1, wide=SCAN[2] - SCAN[0], tall=9,
-               font='RK_Small', textAlignment='center', centerwrap=0, fgcolor='138 132 138 255', zpos=3)
+               font='RK_Small', textAlignment='center', centerwrap=0, fgcolor='176 170 176 255', zpos=3)
     for n in ('CharacterLoadoutButton', 'TauntLoadoutButton'):
         with_sounds(kv.find(body, n))
     with_sounds(kv.find(panel, 'itemoptionpanels_kv'))
@@ -609,7 +609,7 @@ def class_loadout(root):
     sx0, sy0 = SOCKET[0] + NUM[0] + NUM[2] + 2, SOCKET[1] + 13
     kv.setmany(kv.find(body, 'PassiveAttribsLabel'), visible=1, xpos=f'c{sx0}', ypos=sy0, wide=SOCKET[2] - sx0 - 4,
                tall=SOCKET[3] - sy0 - 3, font='RK_Small', textAlignment='north-west', wrap=1, centerwrap=0,
-               fgcolor='138 132 138 255', zpos=-3)
+               fgcolor='176 170 176 255', zpos=-3)
 
     # the BLU / RED preview, top right over the right column (screens.TEAM_PREVIEW)
     art_panel(body, 'RK_LoadoutTeamHead', TEAM_HEAD, 'ld_team_head', z=1)
@@ -619,7 +619,7 @@ def class_loadout(root):
         screens.tag_button(body, n, img, f'c{COL_B + i * 50}', 15, 46, 19, text, command)
         with_sounds(kv.find(body, n))
     label(body, 'RK_TeamPreviewNote', f'c{COL_B}', 37, CARD_W, 9, 'Works outside matches', 'RK_Small',
-          '128 124 130 255', z=5)
+          '176 170 176 255', z=5)
 
     # the inventory's vertical tagline runs on over the page (the page hides the inventory's own below its top)
     put(body, 'RK_Tagline', {'ControlName': 'ImagePanel', 'fieldName': 'RK_Tagline', 'xpos': 'r20', 'ypos': 43 - PAGE_Y,

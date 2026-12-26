@@ -9,7 +9,7 @@ import os
 
 import numpy as np
 from PIL import ImageChops
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from vtf import write_vtf
 
@@ -29,6 +29,7 @@ RED_DEEP = (52, 6, 14)
 WHITE = (236, 232, 232)
 PINK = (255, 200, 206)
 GREY = (138, 132, 138)
+NOTE = (176, 170, 176)       # GREY for small print that is meant to be read (the loadout, the class select)
 GREY_D = (66, 64, 70)
 TEAM = {'red': (255, 120, 104), 'blue': (112, 164, 232), 'ink': (138, 132, 138)}
 TEAM_DEEP = {'red': (60, 12, 14), 'blue': (12, 22, 40), 'ink': (22, 22, 24)}
@@ -322,6 +323,37 @@ def duotone(img, dark=RED_DEEP, mid=RED, light=WHITE, gamma=0.9, keep_alpha=True
     out = np.stack([np.interp(lum, stops, cols[:, i]) for i in range(3)], -1)
     alpha = a[..., 3:4] if keep_alpha else np.ones_like(a[..., :1])
     return Image.fromarray((np.concatenate([out, alpha], -1) * 255).astype(np.uint8), 'RGBA')
+
+
+# a class's figure at rest and lit: where on the scale of its light each colour is. Only its darkest is black
+FIGURE = {False: ((0, (10, 3, 6)), (0.28, (84, 10, 22)), (0.58, (186, 26, 46)), (0.84, (240, 120, 134)),
+                  (1, (255, 226, 228))),
+          True: ((0, (12, 3, 6)), (0.28, (112, 12, 28)), (0.58, (232, 30, 54)), (0.84, (255, 150, 160)),
+                 (1, (255, 255, 255)))}
+
+
+def class_figure(img, lit=False):
+    """A class's picture from the game (the loadout's cards, the class select's cells) in the hologram's crimson, every
+    class in the same light: the game's pictures are lit differently and most of each is dark, which duotone (nearly
+    black up to 42 % light) left a black shape in a dark card. Here a figure's own darkest and brightest go to the ends
+    of the scale and its mean to one light for all, a little higher when lit."""
+    a = np.asarray(img.convert('RGBA'), np.float32) / 255
+    lum = a[..., :3] @ np.array([0.3, 0.55, 0.15], np.float32)
+    on = a[..., 3] > 0.5
+    mean = 0.52 if lit else 0.46
+    t = np.full(lum.shape, mean, np.float32)
+    if on.any():
+        lo, hi = np.percentile(lum[on], (2, 98))
+        own = np.clip((lum - lo) / max(hi - lo, 1e-3), 0, 1)
+        g0, g1 = 0.2, 4.0                            # the gamma that takes the mean there, by halving
+        for _ in range(18):
+            g = (g0 * g1) ** 0.5
+            g0, g1 = (g, g1) if (own[on] ** g).mean() > mean else (g0, g)
+        # a figure in one flat tone (RANDOM's silhouette) has no light of its own to spread: it stays at the mean
+        t += (own ** g - t) * min(1.0, (hi - lo) / 0.15)
+    stops, cols = zip(*FIGURE[bool(lit)])
+    rgb = np.stack([np.interp(t, stops, [col[i] for col in cols]) for i in range(3)], -1)
+    return Image.fromarray(np.dstack([rgb, a[..., 3] * 255]).round().astype(np.uint8), 'RGBA')
 
 
 def scanlines(img, step=3, depth=0.35):
@@ -1381,15 +1413,13 @@ def class_card(portrait, num, label_txt, kana, hover=False, w=512, h=192):
 
 def tall_card(figure, num, kana, active=False, w=256, h=512, label_txt='', id_tag=True):
     """Loadout class card (68 x 136 units) in the in-game ID photo's language: black glass, the class figure in the
-    crimson duotone behind scan lines and ID brackets, the number in mono over it, the class and its katakana under
-    it; the active class is lit crimson."""
+    hologram's crimson (class_figure) behind scan lines and ID brackets, the number in mono over it, the class and its
+    katakana under it; the active class is lit crimson."""
     t = glass(w, h, cuts={'br': 24}, fill=PANEL, fill_a=236, edge=HOT if active else RED, edge_a=255 if active else 100,
               line=2.4 if active else 1.2)
     x0, y0, x1, y1 = 10, 44, w - 10, h - 78
     t.rect(x0, y0, x1, y1, c((26, 5, 10), 255))
-    fig = duotone(figure.convert('RGBA'), dark=(26, 5, 10), mid=RED if active else (150, 18, 34),
-                  light=WHITE if active else PINK)
-    fig = scanlines(fig, step=4, depth=0.45)
+    fig = scanlines(class_figure(figure, active), step=4, depth=0.2)
     fh = (y1 - y0) * 0.98
     fw = fh * fig.width / fig.height
     if fw > (x1 - x0):
@@ -1400,10 +1430,10 @@ def tall_card(figure, num, kana, active=False, w=256, h=512, label_txt='', id_ta
     t.rect(10, 16, 22, 28, c(HOT if active else RED))
     t.text(30, 22, num if isinstance(num, str) else '%02d' % num, ('mono', 28), c(WHITE if active else RED), 'lm')
     if id_tag:  # the class select puts how many teammates play the class there instead
-        t.text(w - 12, 22, 'ID', ('mono', 22), c(GREY), 'rm')
+        t.text(w - 12, 22, 'ID', ('mono', 22), c(NOTE), 'rm')
     if label_txt:
         t.text(12, h - 52, label_txt, ('raj7', 38 if len(label_txt) <= 7 else 30), c(WHITE), 'lm')
-    t.text(12, h - 22, kana, ('jp5', 22), c(RED if active else GREY), 'lm')
+    t.text(12, h - 22, kana, ('jp5', 22), c(HOT if active else NOTE), 'lm')
     if active:
         t.rect(0, 0, w, 5, c(RED))
     return t.result()
@@ -1423,32 +1453,24 @@ def matrix_cell(figure, code, key, label_txt, kana, lit=False, w=190, h=132):
     t = glass(w, h, cuts={'br': 12} if not lit else {'tr': 12, 'br': 12}, fill=PANEL, fill_a=240,
               edge=HOT if lit else RED, edge_a=255 if lit else 110, dots=False, line=2.0 if lit else 1.0,
               wall=None)
+    card = t.im.split()[3].point(lambda v: 255 if v > 128 else 0)     # its shape
+    W_, H_ = t.im.size
     if lit:
-        W_, H_ = t.im.size
         flood = Image.new('RGBA', (W_, H_), (104, 12, 26, 220))
         flood = wall_over(flood, 'left', 0.95)
         flood = wall_over(flood, 'right', 0.6)
-        mask = t.im.split()[3].point(lambda v: 255 if v > 128 else 0)
-        flood.putalpha(ImageChops.multiply(flood.split()[3], mask))
+        flood.putalpha(ImageChops.multiply(flood.split()[3], card))
         t.im.alpha_composite(flood)
         t.rect(0, 0, 4, h, c(HOT))
     # the class behind the code, on the right (back by the user's call): the game's large class portrait (256 px,
-    # the bust) in the hologram duotone with scan lines and a red / cyan split, fading out towards the code
-    from PIL import ImageOps
-    src = figure.convert('RGBA')
-    lifted = ImageOps.autocontrast(src.convert('RGB'), cutoff=1).convert('RGBA')   # dark portraits (soldier) read
-    lifted.putalpha(src.split()[3])
-    fig = duotone(lifted, dark=(20, 4, 8), mid=RED if lit else (150, 22, 38),
-                  light=PINK if lit else (236, 150, 160))
-    fig = scanlines(fig, step=3, depth=0.45)
-    a = np.asarray(fig, np.float32)
-    fw_px = a.shape[1]
-    ramp = np.clip(np.linspace(-0.15, 1.6, fw_px), 0, 1) ** 1.4
-    a[..., 3] *= ramp[None, :] * (0.95 if lit else 0.75)
+    # the bust) in the hologram's crimson (class_figure) with scan lines and a red / cyan split, fading out towards the
+    # code
+    a = np.asarray(scanlines(class_figure(figure, lit), step=4, depth=0.2), np.float32)
+    a[..., 3] *= np.clip(np.linspace(-0.05, 2.4, a.shape[1]), 0, 1)
     fig = Image.fromarray(a.astype(np.uint8), 'RGBA')
     fh = h
     fw = fh * fig.width / fig.height
-    fx, fy = w - fw - (30 if wide else 3), 0
+    fx, fy = w - fw - (74 if wide else 3), 0          # (RANDOM's: clear of >> LINK at the cell's end)
     for dx, col, al in ((-3, (255, 20, 60), 90), (3, (0, 214, 255), 70)):
         ghost = Image.new('RGBA', fig.size, col + (0,))
         ghost.putalpha(fig.split()[3].point(lambda v, al=al: v * al // 255))
@@ -1460,17 +1482,34 @@ def matrix_cell(figure, code, key, label_txt, kana, lit=False, w=190, h=132):
     if wide:
         t.text(16, h / 2, '??', ('raj7', 26), c(WHITE), 'lm')
         t.mixed(60, h / 2, [(label_txt, ('raj7', 26), c(WHITE)), ('  //  ', ('mono', 13), c(RED)),
-                            (kana, ('jp5', 13), c(PINK if lit else GREY))], 'lm')
+                            (kana, ('jp5', 13), c(PINK if lit else NOTE))], 'lm')
         if lit:
-            t.text(w - 16, h / 2, '>> LINK', ('mono', 13), c(HOT), 'rm')
+            t.text(w - 16, h / 2, '>> LINK', ('mono', 13), c(WHITE), 'rm')
         return t.result()
-    t.text(12, 13, f'KEY {key}', ('mono', 11), c(PINK if lit else GREY), 'lm')
+    # the lettering reaches over the figure (DEMOMAN's end, >> LINK): a soft dark edge of its own keeps it readable
+    # there, a stronger one for the thin letters
+    dark = (44, 4, 12) if lit else PANEL
+
+    def over_figure(strength, *lines):
+        ink = Tex(w, h, t.ss)
+        for line in lines:
+            ink.text(*line)
+        ink.glow(2.5, dark, strength)
+        t.im.alpha_composite(ink.im)
+    # the same under the teammate count, which the game writes into the top right corner (menu.classselection),
+    # inside the card's edge
+    yy, xx = np.mgrid[0:H_, 0:W_].astype(np.float32) / t.ss
+    spot = np.clip(1.5 - 1.5 * np.hypot((xx - (w - 18)) / 28, (yy - 13) / 22), 0, 1) * 200
+    shade = Image.new('RGBA', t.im.size, dark + (0,))
+    inside = ImageOps.crop(ImageOps.expand(card, 5).filter(ImageFilter.MinFilter(11)), 5)
+    shade.putalpha(ImageChops.multiply(Image.fromarray(spot.astype(np.uint8)), inside))
+    t.im.alpha_composite(shade)
+    over_figure(2.4, (12, 13, f'KEY {key}', ('mono', 11), c(PINK if lit else NOTE), 'lm'),
+                *([(12 + 3, 22, code, ('raj7', 58), c(RED), 'lt')] if lit else []),
+                (12, 22, code, ('raj7', 58), c(WHITE), 'lt'),
+                (12, 104, label_txt, ('raj7', 24 if len(label_txt) <= 7 else 20), c(WHITE), 'lm'))
     if lit:
-        t.text(12 + 3, 22, code, ('raj7', 58), c(RED), 'lt')
-    t.text(12, 22, code, ('raj7', 58), c(WHITE), 'lt')
-    t.text(12, 104, label_txt, ('raj7', 24 if len(label_txt) <= 7 else 20), c(WHITE), 'lm')
-    if lit:
-        t.text(w - 10, h - 11, '>> LINK', ('mono', 11), c(HOT), 'rm')
+        over_figure(6, (w - 10, h - 11, '>> LINK', ('mono', 11), c(WHITE), 'rm'))
     return t.result()
 
 
@@ -1802,7 +1841,6 @@ def settings_previews(out, scene, cards, portraits=None, w=512, h=288):
     cam's killer card alone, or the flatline screen over it)."""
     import ingame as G
     import picks
-    from PIL import ImageOps
     for mode in picks.SETTINGS['spread'][2]:
         G.set_spread(mode)
         out.thumb(f'dist_{mode}', layout_preview(scene, False, cards, use_dy=True))
@@ -2113,8 +2151,8 @@ def hub_art(out):
         t = Tex(w, 28, 2)
         t.rect(0, 7, 10, 17, c(RED))
         t.text(20, 12, f'{num}  //  {label}', ('mono', 18), c(WHITE), 'lm')
-        t.text(40 + 11 * len(f'{num}  //  {label}'), 12, jp, ('jp5', 16), c(GREY), 'lm')
-        t.text(w - 2, 12, note, ('mono', 14), c(GREY, 170), 'rm')
+        t.text(40 + 11 * len(f'{num}  //  {label}'), 12, jp, ('jp5', 16), c(NOTE), 'lm')
+        t.text(w - 2, 12, note, ('mono', 14), c(NOTE), 'rm')
         t.rect(0, 24, 64, 27, c(RED))
         t.rect(64, 25, w, 26, c(RED, 130))
         out.thumb(f'hub_strip_{key}', t.result())
@@ -2129,14 +2167,14 @@ def hub_art(out):
         t = glass(tw, th, cuts={'br': 18}, fill_a=205, edge_a=110)
         t.rect(10, 12, 18, 20, c(RED))
         t.text(26, 16, '%02d' % i, ('mono', 20), c(RED), 'lm')
-        t.text(tw - 12, 16, 'SYS', ('mono', 16), c(GREY), 'rm')
+        t.text(tw - 12, 16, 'SYS', ('mono', 16), c(NOTE), 'rm')
         t.brackets(44, 30, tw - 44, th - 46, 14, c(WHITE, 150), 2)
         t.rect(2, th - 40, tw - 2, th - 39, c(RED, 110))
         out.thumb(f'hub_tile_{i}', t.result())
 
 
 def portrait_cards(out, pdir):
-    """Class / team / loadout cards, from the game's own class portraits in the hologram duotone."""
+    """Class / team / loadout cards, from the game's own class pictures (class_figure)."""
     from vtfread import read_vtf
 
     def tex(rel):

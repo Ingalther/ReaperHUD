@@ -487,7 +487,7 @@ def loadout_sub(root):
     cy = HUB_ROSTER_Y + 20
     # the cards: the game's row (class_ypos, class_wide_min with class_xdelta between), growing a little under the
     # mouse and staying inside the frame; the class's item count in the HUD's crimson
-    kv.setmany(page, itemcountcolor='224 26 46 255', itemcountcolor_noitems='138 132 138 255', class_ypos=cy + 6,
+    kv.setmany(page, itemcountcolor='224 26 46 255', itemcountcolor_noitems='176 170 176 255', class_ypos=cy + 6,
                class_wide_min=cw, class_xdelta=4, class_tall_min=ch, class_wide_max=cw + 6, class_tall_max=ch + 12,
                selectlabely_default=9999, selectlabely_onchanges=9999)
     for i, btn in enumerate(('scout', 'soldier', 'pyro', 'demoman', 'heavyweapons', 'engineer', 'medic', 'sniper', 'spy')):

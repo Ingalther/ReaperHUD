@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'style'))
 import ui_kit  # noqa: E402  (the preview's drawing kit)
 import preview_menu as PM  # noqa: E402
-from ui_kit import (F, rgba, panel, tears, INK, PANEL, RED, RED_DIM, RED_DEEP, WHITE, GREY, GREY_D, SPLIT_R,  # noqa
+from ui_kit import (F, rgba, panel, tears, INK, PANEL, RED, RED_DIM, RED_DEEP, WHITE, GREY, GREY_D, NOTE, SPLIT_R,  # noqa
                     SPLIT_C)
 
 PX = 2.25
@@ -1003,18 +1003,18 @@ def matrix_frame(cv):
     cv.rect(x0, y0 + 30, x0 + 3, y1 - 40, rgba(RED))
     cv.rect(x0 + 20, y0 + 18, x0 + 27, y0 + 25, rgba(RED))
     cv.mixed(x0 + 34, y0 + 22, [('NEURAL MATRIX', F('mono', 15), rgba(TEXT_RGB)), ('  //  ', F('mono', 13), rgba(RED)),
-                                ('神経回路', F('jp5', 13), rgba(GREY))], 'lm')
+                                ('神経回路', F('jp5', 13), rgba(NOTE))], 'lm')
     bx = x1 - 20
     for _ in range(3):  # BUFFER: three empty slots, right to left
         cv.chamfer(bx - 30, y0 + 13, bx, y0 + 31, outline=rgba(RED, 170), width=1, tl=5)
         bx -= 38
-    cv.text(bx - 4, y0 + 22, 'BUFFER', F('mono', 12), rgba(GREY), 'rm')
+    cv.text(bx - 4, y0 + 22, 'BUFFER', F('mono', 12), rgba(NOTE), 'rm')
     cv.rect(x0 + 20, y0 + MTITLE - 4, x1 - 20, y0 + MTITLE - 3, rgba(RED, 110))
     for i, (en, jp, _) in enumerate(CLASS_GROUPS):
         y = y0 + MTITLE + i * (ROW_LABEL + CELL_H + ROW_GAP) + ROW_LABEL / 2
         end = cv.mixed(x0 + 20, y, [('%02d' % (i + 1), F('mono', 12), rgba(RED)), ('  //  ', F('mono', 12), rgba(RED, 140)),
-                                    (en, F('mono', 13), rgba(TEXT_RGB)), ('   ', F('mono', 12), rgba(GREY)),
-                                    (jp, F('jp5', 12), rgba(GREY))], 'lm')
+                                    (en, F('mono', 13), rgba(TEXT_RGB)), ('   ', F('mono', 12), rgba(NOTE)),
+                                    (jp, F('jp5', 12), rgba(NOTE))], 'lm')
         for x in range(int(end) + 12, x1 - 20, 6):
             cv.rect(x, y, x + 2, y + 1, rgba(RED, 90))
 
@@ -1030,17 +1030,17 @@ def scan_frame(cv):
         cv.line([a, b], rgba(RED, 46), 1)
     cv.rect(x0 + 26, y0 + 26, x0 + 33, y0 + 33, rgba(RED))
     cv.mixed(x0 + 40, y0 + 30, [('BIOMETRIC SCAN', F('mono', 15), rgba(TEXT_RGB)), ('  //  ', F('mono', 13), rgba(RED)),
-                                ('生体走査', F('jp5', 13), rgba(GREY))], 'lm')
-    cv.mixed(x1 - 26, y0 + 30, [('SUBJECT', F('mono', 13), rgba(GREY)), ('  //  ', F('mono', 12), rgba(RED)),
-                                ('被験体', F('jp5', 12), rgba(GREY))], 'rm')
-    cv.text(x1 - 26, y0 + 52, '0x7F3A // SOUL HARVEST DIVISION', F('mono', 11), rgba(GREY, 150), 'rm')
+                                ('生体走査', F('jp5', 13), rgba(NOTE))], 'lm')
+    cv.mixed(x1 - 26, y0 + 30, [('SUBJECT', F('mono', 13), rgba(NOTE)), ('  //  ', F('mono', 12), rgba(RED)),
+                                ('被験体', F('jp5', 12), rgba(NOTE))], 'rm')
+    cv.text(x1 - 26, y0 + 52, '0x7F3A // SOUL HARVEST DIVISION', F('mono', 11), rgba(NOTE), 'rm')
     for side, sx in ((1, x0 + 34), (-1, x1 - 34)):  # rulers
         cv.line([(sx, y0 + 100), (sx, y1 - 120)], rgba(RED, 90), 1)
         for k, y in enumerate(range(y0 + 100, y1 - 119, 20)):
             long = k % 5 == 0
             cv.line([(sx, y), (sx + side * (14 if long else 7), y)], rgba(RED, 150 if long else 80), 1)
             if long and side == 1:
-                cv.text(sx + 20, y, '%03d' % (k * 10), F('mono', 10), rgba(GREY, 170), 'lm')
+                cv.text(sx + 20, y, '%03d' % (k * 10), F('mono', 10), rgba(NOTE), 'lm')
     by = y0 + (y1 - y0) * 0.36  # the scan beam
     for k, a in ((10, 18), (5, 40), (2, 90)):
         cv.rect(x0 + 60, by - k, x1 - 60, by + k, rgba(RED, a))
@@ -1056,14 +1056,14 @@ def scan_frame(cv):
     rows = (('NEURAL SYNC', '98.6 %'), ('LINK STATUS', 'STANDBY'), ('SIGNAL', None))
     for i, (k, v) in enumerate(rows):
         y = y1 - 74 + i * 22
-        cv.text(x0 + 30, y, k, F('mono', 12), rgba(GREY), 'lm')
+        cv.text(x0 + 30, y, k, F('mono', 12), rgba(NOTE), 'lm')
         if v:
             cv.text(x0 + 180, y, v, F('mono', 12), rgba(RED), 'lm')
         else:
             for b in range(8):
                 cv.rect(x0 + 180 + b * 11, y - 5, x0 + 187 + b * 11, y + 5, rgba(RED, 230 if b < 6 else 60))
-    cv.mixed(x1 - 30, y1 - 30, [('死神', F('jp5', 11), rgba(GREY, 170)), ('  //  ', F('mono', 11), rgba(RED, 170)),
-                                ('OPERATIVE PREVIEW', F('mono', 11), rgba(GREY, 170))], 'rm')
+    cv.mixed(x1 - 30, y1 - 30, [('死神', F('jp5', 11), rgba(NOTE)), ('  //  ', F('mono', 11), rgba(RED, 170)),
+                                ('OPERATIVE PREVIEW', F('mono', 11), rgba(NOTE))], 'rm')
 
 
 # team select, in units: BLU and RED as two big panels side by side, RANDOM and SPECTATE under them
@@ -1219,7 +1219,7 @@ def header(cv, label, jp, title, line):
     cv.rect(60, 162, 94, 165, rgba(RED))
     cv.rect(94, 163, 600, 164, rgba(RED, 140))
     if line:
-        cv.mixed(60, 178, [(part, F('jp5', 11) if is_cjk(part) else F('mono', 12), rgba(GREY))
+        cv.mixed(60, 178, [(part, F('jp5', 11) if is_cjk(part) else F('mono', 12), rgba(NOTE))
                            for part in split_cjk(line)], 'lm')
 
 
