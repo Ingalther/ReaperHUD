@@ -612,6 +612,12 @@ def confirm_dialog(root):
                 kv.setmany(v, font='RK_Title', fgcolor='236 232 232 255')
             visit(v)
     visit(body)
+    # leaving a match: the game sets the buttons 15 units under the text's last line (CConfirmDialog::PerformLayout), so
+    # with a line of text they lay over the icon beside it. The line stands at the icon's middle now, they clear its foot
+    icon, text = kv.find(body, 'AbandonIcon'), kv.find(body, 'ExplanationLabel')
+    if icon is not None and text is not None:
+        kv.setmany(icon, ypos=52, wide=36, tall=36)
+        kv.set(text, 'ypos', 64)
 
 
 def search_field(body, cx, y, w):
