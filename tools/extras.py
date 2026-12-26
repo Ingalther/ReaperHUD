@@ -27,7 +27,7 @@ import kv
 import ingame as G
 import picks
 import speedo
-from build_art import Tex, c, chamfer, linear_alpha
+from build_art import Tex, c, chamfer, linear_alpha, page_a
 from vtf import write_vtf
 
 PX = 2.25
@@ -894,7 +894,7 @@ def ms_bar(team):
     mirror = team == 'red'
     cut = 12
     shape = chamfer(0, 0, w, h, tl=cut) if mirror else chamfer(0, 0, w, h, tr=cut)
-    p.poly(shape, c(dark, 244))
+    p.poly(shape, c(dark, picks.panel_a(244)))
     G.scan_in(p, shape, col, 16)
     edge = chamfer(0.5, 0.5, w - 0.5, h - 0.5, tl=cut - 0.5) if mirror else chamfer(0.5, 0.5, w - 0.5, h - 0.5,
                                                                                    tr=cut - 0.5)
@@ -977,18 +977,42 @@ def ms_list(team, fill_a=236):
 
 
 _MS_SRC_W = round(MS_BAR_CW * 1024 / MS_BAR[0])
+# PANELS: GLASS: the page as glass of its own: the solid one is a dialog's card in the menus as well
 BORDERS['RK_VoteGlass'] = _border('vote_glass', 4, 4, 16, 16)
 for _t in ('blue', 'red'):
+    BORDERS[f'RK_MSGlass_{_t}'] = _border(f'ms_glass_{_t}', 4, 4, 16, 16)
     BORDERS[f'RK_MSBar_{_t}'] = _border(f'ms_bar_{_t}', MS_BAR_CW, MS_BAR[1] // 2, _MS_SRC_W, 128)
     BORDERS[f'RK_MSList_{_t}'] = _border(f'ms_list_{_t}', 4, 4, 16, 16)
     BORDERS[f'RK_MSHead_{_t}'] = _border(f'ms_head_{_t}', MS_BAR_CW, MS_BAR[1] // 2, _MS_SRC_W, 128)
 
 
+def ms_page(team):
+    """The border of a team's list, at the match's end and at its start."""
+    return ('RK_MSGlass_' if picks.get('panels') == 'glass' else 'RK_MSList_') + team
+
+
+def under_bar(bar, page):
+    """A list's page from the score bar's foot down. The game's own reaches up under the bar: a solid bar hides that
+    part, through a glass one the page's top edge ran across its middle. In both states (if_large: 12 against 12)."""
+    from cardsize import num
+
+    def box(blk, large):
+        own = (kv.find(blk, 'if_large') or []) if large else []
+        return [num(kv.get(own, k) or kv.get(blk, k, '')) for k in ('ypos', 'tall')]
+    states = [(box(bar, large), box(page, large), kv.find(page, 'if_large') if large else page)
+              for large in (False, True)]
+    for (by, bt), (py, pt), blk in states:
+        if blk is not None and None not in (by, bt, py, pt) and py < by + bt < py + pt:
+            kv.setmany(blk, ypos=round(by + bt), tall=round(py + pt - by - bt))
+
+
 def match_summary(root):
     body = _body(root)
     for team, name in (('blue', 'Blue'), ('red', 'Red')):
-        _set(body, f'{name}TeamScoreBG', border=f'RK_MSBar_{team}')
-        _set(body, f'{name}PlayerListBG', border=f'RK_MSList_{team}')
+        bar = _set(body, f'{name}TeamScoreBG', border=f'RK_MSBar_{team}')
+        page = _set(body, f'{name}PlayerListBG', border=ms_page(team))
+        if bar and page and picks.get('panels') == 'glass':
+            under_bar(bar, page)
         _set(body, f'{name}TeamImage', image=T + f'ms_seal_{team}')
         # under the logo: it was grey round the seal (the game shows it with the leader's avatar in competitive)
         _set(body, f'{name}LeaderAvatarBG', bgcolor_override='0 0 0 0')
@@ -1010,7 +1034,7 @@ def match_doors(root):
         r, g, b = TEAM_COL[team]
         # 0.9 (preview 20): the head filled in the team's colour, BLU / RED large in ink on it, no seal
         _set(panel, f'{name}TeamBG', border=f'RK_MSHead_{team}')
-        _set(panel, f'{name}PlayerListBG', border=f'RK_MSList_{team}')
+        _set(panel, f'{name}PlayerListBG', border=ms_page(team))
         _set(panel, f'{name}TeamImage', visible=0, wide=0, tall=0)
         # two full parties: the game shows their leaders' pictures here, at the inner ends (they stood on BLU / RED)
         _set(panel, f'{name}LeaderAvatar', xpos=101 if team == 'blue' else 11)
@@ -1458,6 +1482,7 @@ def art(out):
         out.thumb(f'ms_head_{team}', ms_head(team), mips=False)
         out.thumb(f'ms_seal_{team}', ms_seal(team))
         out.thumb(f'ms_list_{team}', ms_list(team), mips=False)
+        out.thumb(f'ms_glass_{team}', ms_list(team, page_a(236)), mips=False)   # PANELS: GLASS (ms_page)
     out.thumb('vote_glass', ms_list('red', picks.GLASS_A), mips=False)   # PANELS: GLASS (vote)
     out.thumb('mvm_glass', mvm_glass(), mips=False)
     out.thumb('mvm_fill', mvm_fill(), mips=False)

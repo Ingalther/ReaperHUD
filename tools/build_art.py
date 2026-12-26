@@ -1149,7 +1149,10 @@ def cart_badge(team, bottom=False, size=128):
     inset = [(x0 + e, y0 + f), (x0 + f, y0 + e), (x1 - f, y0 + e), (x1 - e, y0 + f), (x1 - e, y1 - e),
              (size * 0.57, y1 - e), (size * 0.5, size * 0.84), (size * 0.43, y1 - e), (x0 + e, y1 - e)]
     import picks
-    t.poly(inset, c(dark, picks.panel_a(240)))
+    if picks.panel_a(240) == 240:
+        t.poly(inset, c(dark, 240))
+    else:                       # PANELS: GLASS: in the body's place there. Laid over it, it came out solid, only paler
+        ImageDraw.Draw(t.im).polygon(t._p(inset), fill=c(dark, picks.GLASS_A))
     if bottom:
         t.im = t.im.transpose(Image.FLIP_TOP_BOTTOM)
     # the cart: a tub on two wheels
