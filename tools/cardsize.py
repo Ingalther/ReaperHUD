@@ -3,7 +3,8 @@ settings (picks.py). The cards are laid out at M everywhere else; this runs over
 build and scales them as a whole: every part of the health card about its outer bottom corner (the one away from the
 crosshair), the ammo card the same on its side, their fonts with them. The strips over the ammo card (item meters,
 the engineer's metal) keep their size and move with the card's top edge. MINMODE is left as it is: its _minmode
-keys are written out first wherever a key changes, so it keeps the values it had."""
+keys are written out first wherever a key changes, so it keeps the values it had. On 4:3 and 5:4 a LARGE health card
+reaches over the objective at the screen's foot: there both cards end above it (over_flag)."""
 import os
 import re
 
@@ -19,11 +20,23 @@ KEYS = ('xpos', 'ypos', 'wide', 'tall')
 HEALTH_FILES = ('resource/ui/hudplayerhealth.res', 'resource/ui/hudplayerclass.res',
                 'resource/ui/huditemeffectmeter_killstreak.res')
 SUFFIX = '_Z'
+FLAG_OUT, FLAG_TOP = 111, 419        # CTF's compass, its pointer included: from the screen's middle out, and its top
 LOW_HEALTH_SCREEN = ('RK_BWBlock', 'RK_BWStrip', 'RK_BWVig', 'RK_BWCode')   # the near-death screen's parts
 
 
 def scale():
     return SIZES.get(picks.get('cardsize'), 1.0)
+
+
+def inner_room():
+    """From the screen's middle to the health card's inner end, at its own size (it keeps its outer end)."""
+    return ingame.card_room() - ingame.CARD[2] * (scale() - 1)
+
+
+def over_flag():
+    """A LARGE health card reaches as far as CTF's compass (4:3 and 5:4), which has a control point and the payload's
+    start about it too."""
+    return scale() > 1 and inner_room() < FLAG_OUT
 
 
 def to_abs(v, axis):
@@ -69,9 +82,8 @@ def box(blk):
     return x, y, w, h
 
 
-def place(blk, s, ax, ay, fonts, move_only=False):
-    """Scale a screen-placed panel about (ax, ay): its corner maps, its size scales (not with move_only, then the
-    corner that faces the anchor keeps its distance... the panel just follows the card's edge)."""
+def place(blk, s, ax, ay, fonts, up=0):
+    """Scale a screen-placed panel about (ax, ay): its corner maps, its size scales; up: and that much higher."""
     x, y, w, h = box(blk)
     if x is None or y is None:
         return
@@ -83,7 +95,7 @@ def place(blk, s, ax, ay, fonts, move_only=False):
                 set_plain(blk, key, str(round(num(kv.get(blk, key, '0')) * s)))
     else:
         set_plain(blk, 'xpos', from_abs(ax + (x - ax) * s, kv.get(blk, 'xpos', '0'), 'x'))
-        set_plain(blk, 'ypos', from_abs(ay + (y - ay) * s, kv.get(blk, 'ypos', '0'), 'y'))
+        set_plain(blk, 'ypos', from_abs(ay + (y - ay) * s - up, kv.get(blk, 'ypos', '0'), 'y'))
         for key, v in (('wide', w), ('tall', h)):
             if v is not None:
                 set_plain(blk, key, str(round(v * s)))
@@ -144,6 +156,7 @@ def apply(out, write):
     outer_right = hx + hw / 2 > UW / 2        # (always the left side here, but a mirrored layout would hold)
     hax, hay = (hx + hw if outer_right else hx), hy + hh
     zone = (hx - 4, hy - 4, hx + hw + 30, hy + hh + 4)   # the card and the status icons at its inner side
+    up = hay - FLAG_TOP if over_flag() else 0
     inside = lambda x, y: zone[0] <= x <= zone[2] and zone[1] <= y <= zone[3]
 
     def health_panels(node):
@@ -157,7 +170,7 @@ def apply(out, write):
             # the overheal's image is far wider than the card (ingame.OVER_WIDE)
             if kv.get(blk, 'pin_to_sibling') or name == 'PlayerStatusHealthBonusImage' or (
                     x is not None and y is not None and inside(x, y)):
-                place(blk, s, hax, hay, fonts)
+                place(blk, s, hax, hay, fonts, up)
 
     for rel in HEALTH_FILES[:2]:
         root = cls if rel == HEALTH_FILES[1] else load(rel)
@@ -179,7 +192,7 @@ def apply(out, write):
         for name, blk, _ in b:
             if isinstance(blk, list):
                 if name == 'HudItemEffectMeter':
-                    place(blk, s, hax, hay, fonts)
+                    place(blk, s, hax, hay, fonts, up)
                 else:
                     inner(blk, s, fonts)
         save(ks, root)
@@ -191,13 +204,13 @@ def apply(out, write):
     ammo = kv.find(L, 'HudWeaponAmmo')
     ax0, ay0, aw, ah = box(ammo)
     aax, aay = ax0 + aw, ay0 + ah
-    place(ammo, s, aax, aay, fonts)
+    place(ammo, s, aax, aay, fonts, up)
     a_left_d = (aax - aw * s) - ax0          # how far the card's left and top edges moved
-    a_top_d = (aay - ah * s) - ay0
+    a_top_d = (aay - ah * s) - ay0 - up
     # the strips over the card: in CENTRED left-aligned with its inner (left) edge, which moves; in CORNERS and
     # CORNERS+ right-aligned with its outer edge at the screen's side, which stays (ingame.strip_box)
     strip_dx = 0 if picks.get('spread') in ('corners', 'cornersplus') else a_left_d
-    h_top_d = (hay - hh * s) - hy
+    h_top_d = (hay - hh * s) - hy - up
     h_right_d = (hax + hw * s if not outer_right else hax) - (hx + hw)
     for n in ('HudItemEffectMeter', 'CHudAccountPanel'):
         blk = kv.find(L, n)
@@ -208,7 +221,7 @@ def apply(out, write):
         shift(dis, 0, h_top_d)
     # by the card's inner end: the microphone, and in CORNERS+ MvM's credits and the Halloween spell; over it: the
     # health a hit gives you
-    low = picks.get('spread') == 'cornersplus'
+    low = ingame.SPREAD_MODE == 'cornersplus'
     aside = max(0, h_right_d) * low
     mic = 2 if s < 1 else h_top_d * low      # LARGE in CORNERS+: under the status icons, over a LARGE payload track
     for n, dx, dy in (('HudVoiceSelfStatus', h_right_d, mic), ('CHealthAccountPanel', 0, h_top_d),
@@ -216,21 +229,43 @@ def apply(out, write):
         blk = kv.find(L, n)
         if blk is not None:
             shift(blk, dx, dy)
+    # where a LARGE card leaves the microphone no room by the centre cards (4:3 and 5:4 again), it is by the ammo card
+    # instead: in CLOSE and WIDE at the outer end, in CORNERS at the inner one
+    blk = kv.find(L, 'HudVoiceSelfStatus')
+    if blk is not None and s > 1 and inner_room() - 4 - num(kv.get(blk, 'wide')) < ingame.UBER_CARD[0] / 2 + 2:
+        side, x = NUM.match(kv.get(ammo, 'xpos')).groups()
+        x = int(x) + (4 + num(kv.get(blk, 'wide')) if side == 'r' else num(kv.get(ammo, 'wide')) + 3)
+        for key, v in (('xpos', '%s%d' % (side, x)), ('ypos', '%d' % (num(kv.get(ammo, 'ypos')) + 4))):
+            keep_minmode(blk, key)
+            set_plain(blk, key, v)
     blk = kv.find(L, 'HudArenaClassLayout')      # arena's classes, over the cards' top (extras.arena_classes)
     if blk is not None:
         shift(blk, 0, min(0, h_top_d))
     blk = kv.find(L, 'HudVoiceStatus')      # its foot over the highest strip
     if blk is not None and a_top_d < 0:
         kv.set(blk, 'tall', round(num(kv.get(blk, 'tall')) + a_top_d))
+    if up and kv.find(L, 'HudCloseCaption') is not None:       # captions end where the status icons by the card start
+        shift(kv.find(L, 'HudCloseCaption'), 0, -up)
     save(lay_rel, lay)
-    if s > 1 and picks.get('spread') == 'close':      # LARGE: the two cards closer: the notices' line smaller between them
-        rel = 'resource/ui/notifications/'
-        for fn in sorted(os.listdir(os.path.join(out, rel))):
-            root = load(rel + fn)
-            blk = kv.find(body(root), 'Notification_Label')
-            if blk is not None and str(kv.get(blk, 'font', '')).startswith('RK_NoticeL'):
-                set_plain(blk, 'font', 'RK_NoticeLineL' if kv.get(blk, 'font') == 'RK_NoticeLine' else 'RK_NoticeLongL')
-                save(rel + fn, root)
+    # LARGE: the two cards closer: the notices' line smaller between them; and where the cards go up, a notice's card ends
+    # over them: closer about its line
+    line, folder = s > 1 and picks.get('spread') == 'close', 'resource/ui/notifications/'
+    for fn in sorted(os.listdir(os.path.join(out, folder))) if line or up else ():
+        root, changed = load(folder + fn), False
+        blk = kv.find(body(root), 'Notification_Label')
+        if line and blk is not None and str(kv.get(blk, 'font', '')).startswith('RK_NoticeL'):
+            set_plain(blk, 'font', 'RK_NoticeLineL' if kv.get(blk, 'font') == 'RK_NoticeLine' else 'RK_NoticeLongL')
+            changed = True
+        if up and fn == 'base_notification.res':
+            for n, key, less in (('Notification_Background', 'tall', 10), ('Notification_Icon', 'ypos', 5),
+                                 ('Notification_Label', 'ypos', 5)):
+                blk = kv.find(body(root), n)
+                if blk is not None and num(kv.get(blk, key, 'x')) is not None:
+                    keep_minmode(blk, key)
+                    set_plain(blk, key, '%d' % (num(kv.get(blk, key)) - less))
+                    changed = True
+        if changed:
+            save(folder + fn, root)
     for rel, between in (('resource/ui/hudpasstimeballstatus.res', ingame.passtime_track),
                          ('resource/ui/hudobjectiveplayerdestruction.res', ingame.destruction_row)):
         if s > 1 and os.path.isfile(os.path.join(out, rel)):      # and what PASS Time and Player Destruction have there

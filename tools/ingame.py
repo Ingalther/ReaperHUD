@@ -561,13 +561,18 @@ def set_screen(units, height=None):
 
 def set_spread(mode):
     """CORNERS+ ('cornersplus'): CORNERS down at the screen's foot (CORNER_EDGE up from it); a Spy's disguise card,
-    under the health card otherwise, goes over it (patch_hudlayout)."""
+    under the health card otherwise, goes over it (patch_hudlayout). LARGE cards have no room down there beside the
+    objective on 4:3 and 5:4 (the health card lay on a flag, a control point, the payload's start): CORNERS then, all
+    but MINMODE's plates (minmode.LOW)."""
     global INNER, CORNERS, HEALTH_DY, AMMO_DY, SPREAD_MODE
-    SPREAD_MODE = mode
     CORNERS = mode in ('corners', 'cornersplus')
     INNER = SPREADS.get(mode, 160)
     if SCREEN_W and not CORNERS:
         INNER = max(INNER_MIN, min(INNER, int(SCREEN_W / 2 - CORNER_EDGE - CARD[2])))
+    import cardsize
+    if mode == 'cornersplus' and cardsize.over_flag():
+        mode = 'corners'
+    SPREAD_MODE = mode
     if mode == 'cornersplus':
         HEALTH_DY = 480 - CORNER_EDGE - (CARD[1] + CARD[3])
         AMMO_DY = 480 - CORNER_EDGE - (AMMO[1] + AMMO[3])
@@ -2679,16 +2684,13 @@ def glass_key(solid):
 def patch_hudlayout(body):
     # The match status keeps the game's zpos (3): it holds the match-start and match-end doors, which have to cover
     # the whole HUD; everything of ours below it draws at 2 or under (the win panel is 4)
-    if SPREAD_MODE == 'cornersplus':  # the disguise card (30 down in its panel, 32 tall) just over the health card
-        dis = kv.find(body, 'DisguiseStatus')
-        if dis is not None:
-            kv.set(dis, 'ypos', CARD[1] + HEALTH_DY - 4 - 32 - 30)
-            # MINMODE: over the lowered plates, and over their status icons and the microphone (26 over them)
-            kv.set(dis, 'ypos_minmode', minmode.MM_Y - 26 - 4 - 32 - 30)
-    elif narrow():     # at the screen's foot it lay on the payload track's end, or left no room for what is under the card
-        dis = kv.find(body, 'DisguiseStatus')
-        if dis is not None:
-            kv.setmany(dis, ypos=CARD[1] + HEALTH_DY - 4 - 32 - 30, ypos_minmode=minmode.STREAK_Y + 12 - 30)
+    # the disguise card (30 down in its panel, 32 tall) just over the health card: in CORNERS+, and on a narrow screen (at
+    # the screen's foot it lay on the payload track's end, or left no room for what is under the card)
+    dis = kv.find(body, 'DisguiseStatus')
+    if dis is not None and (SPREAD_MODE == 'cornersplus' or narrow()):
+        # MINMODE, CORNERS+: over the lowered plates, and over their status icons and the microphone (26 over them)
+        kv.setmany(dis, ypos=CARD[1] + HEALTH_DY - 4 - 32 - 30,
+                   ypos_minmode=minmode.MM_Y - 26 - 4 - 32 - 30 if minmode.LOW else minmode.STREAK_Y + 12 - 30)
     queue = kv.find(body, 'QueueHUDStatus')     # extras.queue_status: its own file says the same
     if queue is not None:
         kv.set(queue, 'alpha', 255)
@@ -2840,9 +2842,12 @@ def spell_place():
     """Where the Halloween spell stands, and in MINMODE: under the health card, beside the disguise card if that is there
     too; in CORNERS+ over the two of them."""
     foot = CARD[1] + CARD[3] + 2
+    card, plate = ((centred(CARD[0]), foot), (minmode.hx(0), foot)) if narrow() else ((PAST_DISGUISE, foot),) * 2
     if SPREAD_MODE == 'cornersplus':
-        return (centred(CARD[0]), CARD[1] + HEALTH_DY - 36 - 46), (PAST_DISGUISE, minmode.MM_Y)
-    return ((centred(CARD[0]), foot), (minmode.hx(0), foot)) if narrow() else ((PAST_DISGUISE, foot),) * 2
+        card = centred(CARD[0]), CARD[1] + HEALTH_DY - 36 - 46
+    if minmode.LOW:
+        plate = PAST_DISGUISE, minmode.MM_Y
+    return card, plate
 
 
 def left_by(x, n):

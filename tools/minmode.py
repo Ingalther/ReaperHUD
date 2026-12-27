@@ -47,6 +47,7 @@ def c(v):
 WIDE_OUT = 35
 EDGE = 8
 SPREAD = ['close']
+LOW = False      # CORNERS+: the plates down near the screen's foot (set_spread)
 WIDE = [WIDE_OUT]   # WIDE's extra distance for this build: less on a narrow screen (set_screen)
 
 
@@ -65,9 +66,10 @@ def set_screen(units):
 
 def set_spread(mode):
     """CORNERS+ also lowers the plates near the screen's foot, with room under them for two meter rows."""
-    global MM_Y, METER_Y, STREAK_Y
+    global MM_Y, METER_Y, STREAK_Y, LOW
+    LOW = mode == 'cornersplus'
     SPREAD[0] = 'corners' if mode == 'cornersplus' else mode
-    MM_Y = 480 - EDGE - PLATE[1] - 2 * 15 if mode == 'cornersplus' else 318
+    MM_Y = 480 - EDGE - PLATE[1] - 2 * 15 if LOW else 318
     METER_Y = MM_Y + PLATE[1] + 4
     STREAK_Y = MM_Y + PLATE[1] + 4
 

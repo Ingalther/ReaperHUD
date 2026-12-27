@@ -2731,9 +2731,10 @@ def main():
     ingame.set_hpbar(picks.get('hpbar'))
     minmode.set_spread(picks.get('spread'))
     if px:
-        narrowed = ingame.INNER < ingame.SPREADS.get(picks.get('spread'), ingame.INNER)
-        print(f'  screen: {px[0]}x{px[1]}' + (' (narrow: the cards come in to fit it; after changing the resolution '
-                                               f'run {owner.UPDATER} again)' if narrowed else ''))
+        narrowed = 'the cards come in to fit it' if ingame.INNER < ingame.SPREADS.get(picks.get('spread'), 0) else \
+            'LARGE cards stay over the objective, as in CORNERS' if ingame.SPREAD_MODE != picks.get('spread') else ''
+        print(f'  screen: {px[0]}x{px[1]}' + (f' (narrow: {narrowed}; after changing the resolution run {owner.UPDATER} '
+                                               'again)' if narrowed else ''))
     # the one-time changes a fresh pick asks of TF2's config (its crosshair back on for DEFAULT / MINE, the target
     # ID's strength back to 100 for SEE-THROUGH): kept in PENDING, config by config, until game_settings has made
     # them, so an update that stops before (or a build that installs nothing) does not lose them with the marks
