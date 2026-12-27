@@ -2359,12 +2359,17 @@ def patch_menu(root, rel):
             continue
         if ent[0].lower() in ('fgcolor', 'fgcolor_override', 'iconcolor'):
             ent[1] = MENU_TEXT.get(ent[1].lower(), ent[1])
-    # the taunt menu's slots are item panels: the frame the game gives those is near opaque (glass_itempanel)
+    # the taunt menu's slots are item panels, and the game's code frames them after it has read this file: with the tile of
+    # the taunt's quality, near opaque and shared with the backpack. On GLASS that frame is switched off, and a thin plate
+    # of ours lies behind each slot instead. The Steam Controller's file keeps the game's frame: it marks the chosen slot
     import picks
-    if picks.get('panels') == 'glass':
-        for ent in body:
-            if ent[0].startswith('TauntModelPanel'):
-                kv.set(ent[1], 'border', 'RK_SlotGlass')
+    if picks.get('panels') == 'glass' and not rel.endswith('_sc.res'):
+        for ent in [e for e in body if isinstance(e[1], list) and e[0].startswith('TauntModelPanel')]:
+            kv.set(ent[1], 'paintborder', 0)
+            name = 'RK_Slot' + ent[0][len('TauntModelPanel'):]
+            kv.add_block(body, name, {
+                'ControlName': 'EditablePanel', 'fieldName': name, **{k: kv.get(ent[1], k) or '0' for k in BOX}, 'zpos': 2,
+                'visible': 1, 'enabled': 1, 'mouseinputenabled': 0, 'paintbackground': 0, 'border': 'RK_SlotGlass'})
 
 
 def menu_head(body):
