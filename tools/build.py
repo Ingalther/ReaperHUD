@@ -67,6 +67,7 @@ C = {
     'RK_TextMid': '200 196 198 255',
     'RK_Grey': '138 132 138 255',
     'RK_GreyDim': '138 132 138 120',
+    'RK_GreyLow': '112 108 112 255',    # what the layouts call TanDark (grey_low)
     'RK_Ink': '7 7 9 255',
     'RK_InkSoft': '7 7 9 200',
     'RK_Shadow': '0 0 0 190',
@@ -100,7 +101,8 @@ SCHEME_COLORS = {
     'HudProgressBarActiveLow': '255 52 76 255', 'HudProgressBarInActiveLow': '255 52 76 99',
     'HudTimerProgressActive': '236 232 232 255', 'HudTimerProgressInActive': '28 28 30 255',
     'HudTimerProgressWarning': '255 52 76 255', 'HudTrainingHint': '224 26 46 255',
-    'TanDark': '112 108 112 255', 'TanLight': '236 232 232 255', 'TanDarker': '14 14 16 255',
+    'TanDark': '160 155 160 255',   # the game's code writes Advanced Options in it; the layouts' own is grey_low's
+    'TanLight': '236 232 232 255', 'TanDarker': '14 14 16 255',
     'StoreDarkTan': '58 56 60 255', 'StoreGreen': '120 16 30 255', 'SaleGreen': '120 16 30 255',
     'LowHealthRed': '255 52 76 255', 'ProgressOffWhite': '236 232 232 255', 'ProgressBackground': '255 255 255 36',
     'HealthBgGrey': '36 34 38 255', 'ProgressOffWhiteTransparent': '236 232 232 128',
@@ -455,12 +457,13 @@ def build_scheme(src_text):
         # the chat's typing line: the game keeps its own panel see-through, so its dark field is the text entry's
         # (every other text entry of the HUD brings its own colour), the typed text bone white instead of orange
         'TextEntry.BgColor': '4 4 6 240', 'Chat.TypingText': 'RK_Text',
-        'Slider.NobColor': 'RK_Red', 'Slider.TrackColor': '30 31 32 255',
+        # a slider's line: the stock's is a groove in its brown window, next to nothing on our black ones
+        'Slider.NobColor': 'RK_Red', 'Slider.TrackColor': '110 105 110 255',
         'ScrollBarSlider.FgColor': 'RK_Grey', 'ScrollBarButton.FgColor': 'RK_Grey',
         'ItemColor': '224 26 46 200', 'MenuColor': 'RK_Text', 'VguiScreenCursor': 'RK_Red',
         # what the game switches off (a trade not ready yet, the last page's arrow, Craft with nothing in it): the stock
         # writes it black, lost on our dark buttons. The light and the green ones keep that (buttons_rest_colour)
-        'Label.DisabledFgColor2': 'TanDark',
+        'Label.DisabledFgColor2': 'RK_GreyLow',
         'SelectionNumberFg': 'RK_Text', 'SelectionTextFg': 'RK_Text',
     })
     import picks
@@ -525,6 +528,7 @@ def build_scheme(src_text):
     for name, blk in ours.items():
         kv.remove(borders, name)
         borders.append([name, blk, None])
+    grey_low(root)
     print(f'  scheme: {changed} borders re-skinned')
     return '\n'.join([kv.dump(root), ''])
 
@@ -2226,6 +2230,28 @@ event TrainingHudBounce
 	Animate ObjectiveStatusTraining	Position	"c-150 -8"	Linear 0.0 0.0
 	Animate ObjectiveStatusTraining	Position	"c-150 42"	Bounce 0.0 2.0
 }
+
+// the game's own, with the layouts' grey for the game's (grey_low): the store's cart button as something goes in, and
+// the name of a casual mode the pointer has left
+event AddToCartBlink
+{
+	Animate CartButton	BgColor	"RK_GreyLow"	Linear 0.0 0.01
+	Animate CartButton	BgColor	"255 150 0 255"	Linear 0.1 0.01
+	Animate CartButton	BgColor	"RK_GreyLow"	Linear 0.2 0.01
+	Animate CartButton	BgColor	"255 150 0 255"	Linear 0.3 0.01
+	Animate CartButton	BgColor	"RK_GreyLow"	Linear 0.4 0.01
+	Animate CartButton	BgColor	"255 150 0 255"	Linear 0.5 0.01
+	Animate CartButton	BgColor	"RK_GreyLow"	Linear 0.6 0.01
+	Animate CartButton	BgColor	"255 150 0 255"	Linear 0.7 0.01
+	Animate CartButton	BgColor	"RK_GreyLow"	Linear 0.8 0.01
+	Animate CartButton	BgColor	"255 150 0 255"	Linear 0.9 0.01
+	Animate CartButton	BgColor	"RK_GreyLow"	Linear 1.0 0.01
+}
+event CasualCategory_NotSelected
+{
+	Animate Shade	BgColor	"0 0 0 200"	Deaccel 0 0.2
+	Animate Title	FgColor	"RK_GreyLow"	Deaccel 0 0.2
+}
 '''
 
 # ------------------------------------------------------------------ respawn card, menus, objectives
@@ -2924,6 +2950,7 @@ def build_parts(work, pdir, own, refs=()):
         'resource/ui/hudinspectpanel.res': patch_inspect,
         'resource/ui/huditemattributetracker.res': patch_tracker,
         'resource/ui/pvprankpanel.res': menu.patch_rank,
+        'resource/ui/econ/questviewsubpanel.res': quest_button,
         **extras.RES,  # notification toasts, the casual match summary, MvM
     }
     if cardsize.OBJ_SIZES.get(picks.get('objsize'), 1.0) != 1.0:      # moves its two tracks; the stock file fits M
@@ -3112,8 +3139,26 @@ def ship_res(full, rel, custom):
     normalize_base(root)
     silence_other_health_warnings(root, rel)
     linux_texts(root)
+    grey_low(root)
     write(os.path.join(OUT, rel), kv.dump(root) + '\n')
     return True
+
+
+def grey_low(root):
+    """TanDark is what the game's code writes the option names, boxes and ticks of Advanced Options in: light enough to
+    read there, they looked switched off. A layout, or the scheme, that names it wants a dim text or line: that stays the
+    HUD's low grey."""
+    for ent in kv.walk(root):
+        if isinstance(ent[1], str) and ent[1].lower() == 'tandark':
+            ent[1] = 'RK_GreyLow'
+
+
+def quest_button(root):
+    """The contract map's Activate button: while it is switched off the game's code gives it a ground in TanDark, and
+    the scheme's grey for what is switched off was lost on that. Black, as in the stock."""
+    for ent in kv.walk(root):
+        if ent[0] == 'ActivateButton' and isinstance(ent[1], list):
+            kv.set(ent[1], 'disabledfgcolor2_override', '0 0 0 255')
 
 
 def score_lines(root):
