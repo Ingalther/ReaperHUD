@@ -803,7 +803,9 @@ def scoreboard(root):
     kv.setmany(kv.find(body, 'TimerBG'), xpos=284, ypos=-2, wide=72, tall=73, border='RK_ScoreTime')
     kv.setmany(kv.find(body, 'ServerTimeLeftInsetBG'), wide=0, tall=0)
     kv.setmany(kv.find(body, 'ServerTimeLeftLabel'), xpos=284, ypos=13, wide=72, tall=10, fgcolor='128 124 130 255')
-    kv.setmany(kv.find(body, 'ServerTimeLeftValue'), xpos=286, ypos=26, wide=68, tall=30,
+    # without a time limit a sentence stands here instead of the time, in the end-of-match table's larger font
+    # (extras.ms_font): room for the three lines it takes in some languages
+    kv.setmany(kv.find(body, 'ServerTimeLeftValue'), xpos=286, ypos=22, wide=68, tall=38,
                fgcolor='236 232 232 255')
     line = kv.find(body, 'VerticalLine')  # crimson hairline between the teams
     kv.remove(line, 'fillcolor')
@@ -835,6 +837,9 @@ def scoreboard(root):
                   ('ServerTimeLeft', dict(xpos=446, wide=180)), ('MvMScoreboard', dict(xpos=20))):
         blk = kv.find(body, n)
         kv.setmany(kv.find(blk, 'if_mvm'), **kw)
+    # its rows share the end-of-match table's larger font (extras.ms_font): as much of a name as before, the room taken
+    # from the numbers (1,234,567 still fits)
+    kv.setmany(kv.find(body, 'MvMScoreboard'), name_width=120, stat_width=40)
     for n in ('ServerLabelNew', 'MapName'):
         kv.set(kv.find(body, n), 'wide', 245)
     kv.setmany(kv.find(body, 'classmodelpanel'), xpos=-6, ypos=205, wide=118, tall=240)

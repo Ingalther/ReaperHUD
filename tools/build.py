@@ -180,6 +180,10 @@ STOCK_FACE_FONTS = ('Default', 'DefaultSmall', 'DefaultVerySmall', 'ScoreboardVe
                     'TFFontMedium', 'GoalText', 'ItemTrackerScore_InGame', 'AchievementTracker_Desc',
                     'QuestObjectiveTracker_Desc', 'QuestObjectiveTracker_DescBlur', 'QuestObjectiveTracker_DescGlow',
                     'HudNumbers', 'InstructionalText')
+# The end-of-match table's rows are written in ScoreboardVerySmall: the game's code picks it, and the stock's 8 units were
+# hard to read there. It is larger in the HUD (extras.ms_font); every .res line in it stays in the stock's size, which it is
+# laid out for, as SCORE_LINE (score_lines): the scoreboard's numbers, the win panels, the stats page
+SCORE_FONT, SCORE_LINE = 'ScoreboardVerySmall', 'RK_ScoreLine'
 
 
 def font_block(name, tall, weight=400, italic=0, outline=0, dropshadow=0, antialias=1):
@@ -481,7 +485,9 @@ def build_scheme(src_text):
         for sub in kv.find(fonts, name) or []:
             if isinstance(sub[1], list) and (kv.get(sub[1], 'name') or '').lower() in STOCK_FACES:
                 kv.set(sub[1], 'name', GAME_FACE)
-    for name, blk in {**RK_FONTS, **ingame.FONTS, **menu.FONTS, **loadout.FONTS, **extras.FONTS}.items():
+    line = kv.find(fonts, SCORE_FONT) or font_block(GAME_FACE, 8)
+    rows = {SCORE_LINE: line, SCORE_FONT: font_block(GAME_FACE, extras.ms_font())}
+    for name, blk in {**RK_FONTS, **ingame.FONTS, **menu.FONTS, **loadout.FONTS, **extras.FONTS, **rows}.items():
         kv.remove(fonts, name)
         fonts.append([name, blk, None])
     linux_fonts.apply(fonts)
@@ -3062,6 +3068,7 @@ def ship_res(full, rel, custom):
     changed = reskin_res(root)
     changed |= strip_minmode(root)
     changed |= recolor_logos(root)
+    changed |= score_lines(root)
     if METER_FILE.search(rel) and not rel.endswith('killstreak.res'):  # first: the card patches refine it
         patch_meter_style(root)
         changed = True
@@ -3102,6 +3109,14 @@ def ship_res(full, rel, custom):
     linux_texts(root)
     write(os.path.join(OUT, rel), kv.dump(root) + '\n')
     return True
+
+
+def score_lines(root):
+    """The lines in SCORE_FONT keep the stock's size, in a font of their own; True when there were any."""
+    lines = [ent for ent in kv.walk(root) if isinstance(ent[1], str) and ent[1].lower() == SCORE_FONT.lower()]
+    for ent in lines:
+        ent[1] = SCORE_LINE
+    return bool(lines)
 
 
 def linux_texts(root):

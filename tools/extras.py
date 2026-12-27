@@ -1006,9 +1006,29 @@ def under_bar(bar, page):
             kv.setmany(blk, ypos=round(by + bt), tall=round(py + pt - by - bt))
 
 
+# The end-of-match table's rows. The game takes horiz_inset off a strip's top and foot, not off its sides: the stock's 5
+# units left a gap two thirds of a strip high between two players. The strips now touch, a hairline between them, each row
+# as far from the next as it was. The text is larger (ms_font); the names' room for it comes from the rank's and the
+# picture's columns. Widths are shares of the list's: the rank to the class icon keep the stock's .4, which is all that
+# shows while the lists slide in; the last award no longer runs over the list's right end. Casual (if_large, 12 against
+# 12) hands out no awards: the numbers get their room.
+MS_ROWS = dict(linespacing=29, linegap=1, horiz_inset=0, medal_width='s.06', avatar_width='s.07', name_width='s.22',
+               stats_width='s.081', award_width='s.037')
+MS_ROWS_LARGE = dict(linespacing=26, linegap=1, stats_width='s.097', award_width='s.02')
+
+
+def ms_font():
+    """The size of the rows' text, in the font the game's code picks for them (build.build_scheme); the stock's is 8. A
+    list is a share of the screen's width, so a narrower screen has less room for it: 10 on 16:10 and 3:2, 9 on 4:3, 8 on
+    5:4."""
+    return max(8, min(11, int((G.SCREEN_W or 853) / 71)))
+
+
 def match_summary(root):
     body = _body(root)
     for team, name in (('blue', 'Blue'), ('red', 'Red')):
+        rows = _set(body, f'{name}PlayerList', **MS_ROWS)
+        kv.setmany(kv.find(rows or [], 'if_large'), **MS_ROWS_LARGE)
         bar = _set(body, f'{name}TeamScoreBG', border=f'RK_MSBar_{team}')
         page = _set(body, f'{name}PlayerListBG', border=ms_page(team))
         if bar and page and picks.get('panels') == 'glass':
