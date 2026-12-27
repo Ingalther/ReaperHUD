@@ -1047,6 +1047,7 @@ def match_doors(root):
     """The match's start (the doors, the two teams' lists sliding in: HudMatchStatus.res) in the match summary's
     look: the teams' bars and seals, the lists' frames, the countdown white on a crimson ghost."""
     body = _body(root)
+    _set(body, 'HudMatchStatus', horiz_inset=0)
     for team, name in (('blue', 'Blue'), ('red', 'Red')):
         panel = kv.find(body, f'{name}TeamPanel')
         if panel is None:
@@ -1059,10 +1060,10 @@ def match_doors(root):
         # two full parties: the game shows their leaders' pictures here, at the inner ends (they stood on BLU / RED)
         _set(panel, f'{name}LeaderAvatar', xpos=101 if team == 'blue' else 11)
         _set(panel, f'{name}LeaderAvatarBG', xpos=99 if team == 'blue' else 9, bgcolor_override='0 0 0 0')
+        # the players' strips touch, a hairline between them, as in the table at the match's end (MS_ROWS).
         # 12 against 12: the stock's rows (26 and a gap of 4) leave room for ten, the last two players were cut off
-        large = kv.find(kv.find(panel, f'{name}PlayerList') or [], 'if_large')
-        if large is not None:
-            kv.setmany(large, linespacing=24, linegap=1)
+        rows = _set(panel, f'{name}PlayerList', linespacing=29, linegap=1)
+        kv.setmany(kv.find(rows or [], 'if_large'), linespacing=24, linegap=1)
         # the game's team-name label stays empty in casual matches (the heads came up blank): BLU / RED are the
         # HUD's own lines, the game's is hidden
         _set(panel, f'{name}TeamLabel', visible=0, wide=0)
