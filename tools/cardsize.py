@@ -450,6 +450,48 @@ def hang_notes(body, tops=TWO_TOPS):
         if kv.find(drop, two + part) is None:
             drop.append([two + part, [], None])
         kv.setmany(kv.find(drop, two + part), ypos=NOTE_FOOT - tall - y0, ypos_minmode=NOTE_TOP_MM - y0)
+    return raise_track(body)
+
+
+def raise_track(body):
+    """The note stays over the centre cards when the track is SMALL, higher than the track's panel and the cart's in it
+    reach, and the game draws nothing of a panel outside its parent: the card lost its top. Both panels grow upward by
+    what is missing; all that is in them stays where it is on the screen. Returns a race's part, for the two panels'
+    places in its own file (apply_obj)."""
+    two = 'if_multiple_trains'
+    own, item = body[0][1], kv.find(body, 'EscortItemPanel')
+
+    def heights(blk):
+        return [e for e in blk if e[0].lower() in ('ypos', 'ypos_minmode') and num(e[1]) is not None]
+
+    def parts(blk, race):
+        """What a block says for a race, or for one cart: its own keys and the other conditions'."""
+        subs = [b for c, b, _ in blk if isinstance(b, list) and c.lower().startswith('if_')
+                and c.lower().startswith(two) == race]
+        return subs if race else [blk] + subs
+
+    def missing(race):
+        # in fours of units, whole pixels at 720p, 1080p and 1440p: with other steps the track moved by one in the
+        # rounding
+        note = kv.find(item, 'EscortTeardrop')
+        return -(-max([0] + [-round(num(e[1])) for b in parts(note, race) for e in heights(b)]) // 4) * 4
+    up = {race: missing(race) for race in (False, True)}
+    if not any(up.values()):
+        return 0
+    for name, blk, _ in body[1:] + item:
+        if not isinstance(blk, list) or blk is item or name.lower().startswith('if_'):
+            continue
+        if not heights(kv.find(blk, two) or []):        # a race takes the lone cart's place
+            if kv.find(blk, two) is None:
+                blk.append([two, [], None])
+            kv.setmany(kv.find(blk, two), **{e[0]: e[1] for e in heights(blk)})
+        for race in up:
+            for e in [e for b in parts(blk, race) for e in heights(b)]:
+                e[1] = str(round(num(e[1])) + up[race])
+    kv.set(own, 'ypos', 'r%d' % (int(str(kv.get(own, 'ypos')).lstrip('rR')) + up[False]))
+    for blk, race in ((own, False), (item, False), (kv.find(item, two), True)):
+        kv.set(blk, 'tall', round(num(kv.get(blk, 'tall'))) + up[race])
+    return up[True]
 
 
 def _obj_scale(blk, s, fonts, top=False, two=None, sx=None):
@@ -501,23 +543,12 @@ def apply_obj(out, write):
     save = lambda rel, root: write(os.path.join(out, rel), kv.dump(root) + '\n')
     have = lambda rel: os.path.isfile(os.path.join(out, rel))
 
-    tops = TWO_TOPS
-    if have(TWO_CARTS):      # the first panel is the screen itself, the two tracks on it are placed by this file
-        root = load(TWO_CARTS)
-        # the lowest thing, the lower badge, stays; LARGE: it goes down to the screen's foot
-        foot = lambda y0, k: y0 + (48 + TWO_DOWN + 71 + 24) * k
-        low = 478 if big else foot(TWO_TOPS[1], 1)
-        b = round(low - foot(0, s_in))
-        tops = (b - round((TWO_TOPS[1] - TWO_TOPS[0]) * s_in), b)
-        for _, blk, _ in body(root)[1:]:
-            if isinstance(blk, list):
-                _obj_scale(blk, s, fonts, top=True)
-                kv.set(blk, 'ypos', 'r%d' % (480 - tops[1]))
-                kv.set(blk, 'tall', round(200 * s_in))
-                for cond, sub, _ in blk:
-                    if isinstance(sub, list) and cond.lower().endswith('_is_top'):
-                        kv.set(sub, 'ypos', 'r%d' % (480 - tops[0]))
-        save(TWO_CARTS, root)
+    # a race's two tracks: the lowest thing, the lower badge, stays; LARGE: it goes down to the screen's foot
+    foot = lambda y0, k: y0 + (48 + TWO_DOWN + 71 + 24) * k
+    low = 478 if big else foot(TWO_TOPS[1], 1)
+    lower = round(low - foot(0, s_in))
+    tops = (lower - round((TWO_TOPS[1] - TWO_TOPS[0]) * s_in), lower)
+    up = 0
 
     rel = 'resource/ui/objectivestatusescort.res'
     if have(rel):
@@ -531,8 +562,20 @@ def apply_obj(out, write):
             tip = 6
             kv.set(own, 'ypos', 'r%d' % (round(150 * s) - 10))
             kv.set(item, 'ypos', round(125 * s - tip * s_in - (77 + 40) * s_in))
-        hang_notes(b, tops)
+        up = hang_notes(b, tops)
         save(rel, root)
+
+    if have(TWO_CARTS):      # the first panel is the screen itself, the two tracks on it are placed by this file
+        root = load(TWO_CARTS)
+        for _, blk, _ in body(root)[1:]:
+            if isinstance(blk, list):
+                _obj_scale(blk, s, fonts, top=True)
+                kv.set(blk, 'ypos', 'r%d' % (480 - tops[1] + up))
+                kv.set(blk, 'tall', round(200 * s_in) + up)
+                for cond, sub, _ in blk:
+                    if isinstance(sub, list) and cond.lower().endswith('_is_top'):
+                        kv.set(sub, 'ypos', 'r%d' % (480 - tops[0] + up))
+        save(TWO_CARTS, root)
 
     rel = 'resource/ui/controlpointicon.res'
     if have(rel):
@@ -540,6 +583,9 @@ def apply_obj(out, write):
         for _, blk, _ in body(root):
             if isinstance(blk, list):
                 _obj_scale(blk, s, fonts)
+        # rounded apart, its place and its width left it a unit out of the icon
+        size, count = num(kv.get(body(root)[0][1], 'wide')), kv.find(body(root), 'CapNumPlayers')
+        kv.set(count, 'xpos', round(size - num(kv.get(count, 'wide'))))
         save(rel, root)
 
     lay_rel = 'scripts/hudlayout.res'
