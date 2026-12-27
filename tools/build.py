@@ -2978,7 +2978,7 @@ def build_parts(work, pdir, own, refs=()):
     shutil.copy(os.path.join(HERE, 'fonts', 'OFL.txt'), os.path.join(OUT, 'resource', 'fonts', 'ofl.txt'))
     write(os.path.join(OUT, 'resource/ui/chatfilters.res'), ingame.chat_filters())
     dim = '120' if picks.panel_a(255) == 255 else '185'       # on GLASS the other time was lost over a bright scene
-    write(os.path.join(OUT, 'scripts/hudanimations_rk.txt'), ANIMS.replace('@DIM', dim) + blackwall.anims(picks.get('lowhp') != 'off') + ingame.CHAT_ANIMS + ANIMS_HITMARKER + ANIMS_MENU)
+    write(os.path.join(OUT, 'scripts/hudanimations_rk.txt'), ANIMS.replace('@DIM', dim) + blackwall.anims(picks.get('lowhp') != 'off') + ingame.CHAT_ANIMS + ANIMS_HITMARKER + ANIMS_MENU + menu.XP_ANIMS)
     write(os.path.join(OUT, 'scripts/hudanimations_manifest.txt'),
           'hudanimations_manifest\n{\n\t"file"\t\t"scripts/hudanimations.txt"\n'
           '\t"file"\t\t"scripts/hudanimations_rk.txt"\n\t"file"\t\t"scripts/hudanimations_tf.txt"\n}\n')

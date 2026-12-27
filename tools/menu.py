@@ -190,7 +190,24 @@ def avatar_frame(cv):
                    outline=rgba(RED, 90), width=ui_kit.K)
 
 
+XP_FILL = '100 255 100 255'  # the XP bar's full part: the game's own colour for what a match brought (patch_rank)
 XP_TRACK = '12 235 56 255'   # the XP bar's empty part: dark grey under mm_xp_mul (patch_rank)
+# a new level flashes the bar, and the game's own events then leave it in the scheme's colours. mm_xp_mul turns the
+# empty part's (ProgressBackground, a see-through white) as crimson as the full part: after a level-up the bar looked
+# full from end to end until the panel was loaded anew
+XP_ANIMS = f'''
+// a new level: the XP bar flashes, then has the colours its sheet needs again (the game leaves it in the scheme's)
+event PvPRankLevelUpXPBar
+{{
+	Animate ContinuousProgressBar	BgColor	"{XP_FILL}"	Linear 0.0 0.1
+	Animate ContinuousProgressBar	BgColor	"{XP_TRACK}"	Linear 0.1 0.3
+}}
+event PvPRankLevelDownXPBar
+{{
+	Animate ContinuousProgressBar	FgColor	"255 100 100 255"	Linear 0.0 0.1
+	Animate ContinuousProgressBar	FgColor	"{XP_FILL}"	Linear 0.1 0.3
+}}
+'''
 
 
 def xp_mul(k=4):
@@ -856,7 +873,7 @@ def patch_rank(root):
         if e[0] == 'ContinuousProgressBar':
             # the empty part painted so that the sheet turns it a neutral dark grey, 2 x (255, 13, 59) x
             # (12, 235, 56) = (24, 24, 26): plainly empty next to the crimson fill (a crimson track hid the progress)
-            kv.setmany(e[1], xpos=0, ypos=0, wide='f0', tall='f0', fgcolor_override='100 255 100 255',
+            kv.setmany(e[1], xpos=0, ypos=0, wide='f0', tall='f0', fgcolor_override=XP_FILL,
                        bgcolor_override=XP_TRACK)
         else:  # the stock segment overlay and frame
             kv.setmany(e[1], wide=0, tall=0, visible=0)
