@@ -253,8 +253,8 @@ def apply(out, write):
     for fn in sorted(os.listdir(os.path.join(out, folder))) if line or up else ():
         root, changed = load(folder + fn), False
         blk = kv.find(body(root), 'Notification_Label')
-        if line and blk is not None and str(kv.get(blk, 'font', '')).startswith('RK_NoticeL'):
-            set_plain(blk, 'font', 'RK_NoticeLineL' if kv.get(blk, 'font') == 'RK_NoticeLine' else 'RK_NoticeLongL')
+        if line and blk is not None and kv.get(blk, 'font') in ('RK_NoticeLine', 'RK_NoticeLong'):
+            set_plain(blk, 'font', kv.get(blk, 'font') + 'L')       # (on 4:3 and 5:4 they are the smaller ones already)
             changed = True
         if up and fn == 'base_notification.res':
             for n, key, less in (('Notification_Background', 'tall', 10), ('Notification_Icon', 'ypos', 5),
