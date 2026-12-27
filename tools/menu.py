@@ -814,6 +814,22 @@ def patch_rank(root):
             kv.remove(blk, key)
         kv.setmany(blk, xpos=tx, ypos=u(252) - oy - 4, wide=bar_w, tall=9, font=font, fgcolor_override=color,
                    textAlignment=align, allcaps=1)
+
+    # the same file is the strip at the foot of a casual match's summary (if_mini: the game's 505 x 35, 429 of it for
+    # the bar). The card's places left its bar at half the width, and the XP numbers under its edge, where nothing of it
+    # is drawn
+    def mini(name, **keys):
+        blk = next((e[1] for e in kv.walk(bgp) if isinstance(e[1], list) and e[0] == name), None)
+        if blk is not None:
+            if kv.find(blk, 'if_mini') is None:
+                blk.append(['if_mini', [], None])
+            kv.setmany(kv.find(blk, 'if_mini'), **keys)
+    mini('DescLine1', xpos=66, ypos=2, wide=220, tall=14, font='RK_PanelTitle', fgcolor_override=TEXT)
+    mini('StatsContainer', tall=35)
+    mini('XPBar', wide='p1', tall=35)
+    mini('ProgressBarsContainer', ypos=18, wide='p1', tall=4)
+    for n, x in (('CurrentXPLabel', 0), ('NextLevelXPLabel', 'rs1')):
+        mini(n, xpos=x, ypos=24, wide=150, tall=9, font='RK_Hint', fgcolor_override='176 170 176 255')
     stats = kv.find(bgp, 'StatsContainer')
     if stats is None:
         return
@@ -835,7 +851,7 @@ def patch_rank(root):
     # is painted that same green throughout and a Modulate-2x sheet over it (mm_xp_mul) turns all of it crimson,
     # with the 34 segments' gaps black
     for e in pb:
-        if not isinstance(e[1], list):
+        if not isinstance(e[1], list) or e[0].startswith('if_'):
             continue
         if e[0] == 'ContinuousProgressBar':
             # the empty part painted so that the sheet turns it a neutral dark grey, 2 x (255, 13, 59) x
