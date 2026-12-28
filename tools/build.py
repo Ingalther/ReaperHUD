@@ -3285,6 +3285,11 @@ def whole_letters(root):
             more += more % 2
         up = 0 if where.startswith('north') else more if where.startswith('south') else more // 2
         kv.setmany(blk, tall=int(tall) + more, ypos=moved_down(y, -up), mouseinputenabled=0)
+        # its place under a condition goes the same way (a casual match's score stood low in its bar)
+        for key, cond, *_ in blk:
+            place = kv.get(cond, 'ypos') or '' if isinstance(cond, list) and key.lower().startswith('if_') else ''
+            if re.fullmatch(r'[rc]?-?\d{1,4}', place) and kv.get(cond, 'tall') is None:
+                kv.set(cond, 'ypos', moved_down(place, -up))
 
 
 def moved_down(y, d):
