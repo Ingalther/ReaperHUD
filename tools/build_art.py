@@ -1317,7 +1317,7 @@ def score_main(w=1024, h=717):
     return glass(w, h, cuts={'tl': 24, 'br': 24}, fill_a=page_a(232), edge_a=120).result()
 
 
-def score_page(w=1024, h=603):
+def score_page(w=1024, h=629):
     """The scoreboard's page under the team heads: their foot lines are its top edge, its other sides a crimson
     hairline, the bottom right corner cut."""
     k = 24

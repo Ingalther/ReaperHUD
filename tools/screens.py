@@ -806,19 +806,58 @@ def crafting_dialog(root):
 
 
 # ------------------------------------------------------------------ scoreboard
+# A player's row. The stock leaves 5 units empty between two of them; here they touch, a hairline between them, as in
+# the end-of-match table (extras.MS_ROWS). A rank's medal is as large as its column is wide, and the row's edges cut it
+# off: at 31 (the stock's column has 18) the star over it and the point under it just fit. medal_width, which looks like
+# the setting for it, only sizes the medals of a developer's test switch; it says the same here. The text is larger too
+# (row_text), and the numbers' columns with it: the names' one gives the room ("Ping" over its column needs 26 in our
+# lettering). For the twelve rows of a full team (score_rows) the page is SCORE_MORE taller than the stock's, which the
+# game puts in the middle of the screen, and what stands under the lists that much lower. Not in MvM, which has no lists
+# of players.
+SCORE_MORE = 16
+SCORE_COLUMNS = dict(medal_width=31, medal_column_width=31, killstreak_width=20, score_width=29, ping_width=27, name_width=87)
+SCORE_COLUMNS_54 = dict(medal_width=31, medal_column_width=31, ping_width=26)
+
+
+def score_rows():
+    """The two lists: twelve rows under the column names, all in view, and no more: a part of a thirteenth player's row stood
+    at the foot of a larger team's list (the stock's shows twelve as well). The game cuts every size to whole pixels, and the
+    column names' line is in pixels below 1200 lines, so the height goes by the screen (ingame.SCREEN_H; 290 has room for
+    them on the usual ones)."""
+    import ingame
+    h = ingame.SCREEN_H
+    rows = dict(linespacing=22, linegap=1, ypos=70, tall=290)
+    if h:
+        px = lambda v: int(v * h / 480)
+        if h < 600:     # the text is in pixels there
+            rows['linespacing'] = 21
+        names = 12 if h < 1024 else 14 if h < 1200 else px(9)
+        need = 5 + names + 7 + 12 * (px(rows['linespacing']) + px(rows['linegap'])) + 3
+        rows['tall'] = math.ceil(need * 480 / h)
+    return rows
+
+
+def row_text():
+    """The rows' text in units, in the font the game's code picks for them (build.row_font); the stock's is 9. None: as in
+    the stock. On 5:4 the lists are narrower, a larger one would cut the names sooner."""
+    return None if EDGE else 11
+
+
 def scoreboard(root):
     body = _root(root)
-    # our header font is wider than TF2 Secondary: give "Ping" room so it is not cut to "Pi...".
     # On 5:4 the page is wider than the screen (the game's own lists lose their outer 15 units there: the medals and the
     # pings): what stands at its two sides comes in, the names' column gives the room
-    kv.setmany(kv.find(body, 'scores'), ping_width=26, name_width=107 - EDGE)
+    scores = kv.find(body, 'scores')
+    columns = dict(SCORE_COLUMNS_54, name_width=94 - EDGE) if EDGE else SCORE_COLUMNS
+    kv.setmany(scores, tall=448 + SCORE_MORE, **columns)
+    kv.add_block(scores, 'if_mvm', dict(tall=448))
     if EDGE:
         kv.setmany(kv.find(body, 'BluePlayerList'), xpos=5 + EDGE, wide=310 - EDGE)
         kv.setmany(kv.find(body, 'RedPlayerList'), wide=310 - EDGE)
     # the team heads side by side, the time box between them, the page under them: nothing over another panel (on GLASS
     # that was a darker strip). MvM has no team heads: the page alone, whole
     main = kv.find(body, 'MainBG')
-    kv.setmany(main, border='RK_ScorePage', ypos=71, tall=377)
+    kv.setmany(main, border='RK_ScorePage', ypos=71, tall=377 + SCORE_MORE)
     kv.setmany(kv.find(main, 'if_mvm'), border='RK_ScoreMain', ypos=0, tall=448)
     for n in ('BlueScoreBG', 'RedScoreBG', 'BlueTeamImage', 'RedTeamImage'):
         kv.setmany(kv.find(body, n), wide=0, tall=0, image=T + 'blank')
@@ -859,11 +898,10 @@ def scoreboard(root):
                fgcolor='236 232 232 255')
     line = kv.find(body, 'VerticalLine')  # crimson hairline between the teams
     kv.remove(line, 'fillcolor')
-    kv.setmany(line, visible=1, image=T + 'rule_v', scaleImage=1, xpos=313, wide=14, ypos=72, tall=276)
+    kv.setmany(line, visible=1, image=T + 'rule_v', scaleImage=1, xpos=313, wide=14, ypos=72, tall=276 + SCORE_MORE)
     kv.setmany(kv.find(body, 'PlayerNameBG'), border='RK_TornTag')
-    # tighter rows: 12 players per team fit without the stock grey scroll bar; the column names clear of the heads
-    for n in ('BluePlayerList', 'RedPlayerList'):
-        kv.setmany(kv.find(body, n), linespacing=16, ypos=70, tall=277)
+    for n in ('BluePlayerList', 'RedPlayerList'):       # the column names clear of the heads
+        kv.setmany(kv.find(body, n), **score_rows())
     # the local player block moves up 8 so the 4th stats row clears the page's bottom edge; the server / map
     # text ends before the tag's slanted right end; the class model sits lower, clear of the last list row
     for n, y in (('PlayerNameBG', 364), ('PlayerNameLabel', 369), ('ServerLabelNew', 367), ('MapName', 377),
@@ -871,7 +909,7 @@ def scoreboard(root):
                  ('Spectators', 345), ('SpectatorsInQueue', 337)):
         blk = kv.find(body, n)
         if blk is not None:
-            kv.set(blk, 'ypos', y)
+            kv.set(blk, 'ypos', y + SCORE_MORE)
     duel = kv.find(body, 'LocalPlayerDuelStatsPanel')       # its word stood on the icon's top edge
     kv.set(kv.find(duel, 'DuelingLabel'), 'ypos', 0)
     kv.set(kv.find(duel, 'DuelingIcon'), 'ypos', 17)
@@ -894,9 +932,9 @@ def scoreboard(root):
     for n in ('ServerLabelNew', 'MapName'):
         kv.set(kv.find(body, n), 'wide', 245)
     # (the game squeezes a model whose panel leaves the screen: whole on it on 4:3 and 5:4)
-    kv.setmany(kv.find(body, 'classmodelpanel'), xpos=EDGE if NARROW else -6, ypos=205, wide=118, tall=240)
+    kv.setmany(kv.find(body, 'classmodelpanel'), xpos=EDGE if NARROW else -6, ypos=205 + SCORE_MORE, wide=118, tall=240)
     # 2D mode (cl_hud_playerclass_use_playermodel 0) shows the class art instead, where the model stands
-    kv.setmany(kv.find(body, 'ClassImage'), xpos=4 + EDGE, ypos=332 + EDGE, wide=108 - EDGE, tall=108 - EDGE)
+    kv.setmany(kv.find(body, 'ClassImage'), xpos=4 + EDGE, ypos=332 + EDGE + SCORE_MORE, wide=108 - EDGE, tall=108 - EDGE)
     # the tag's left edge slants in ~17 at the top: the name starts inside it
     kv.set(kv.find(body, 'PlayerNameLabel'), 'xpos', 130)
 

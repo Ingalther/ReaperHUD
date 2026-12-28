@@ -1008,13 +1008,27 @@ def under_bar(bar, page):
 
 # The end-of-match table's rows. The game takes horiz_inset off a strip's top and foot, not off its sides: the stock's 5
 # units left a gap two thirds of a strip high between two players. The strips now touch, a hairline between them, each row
-# as far from the next as it was. The text is larger (ms_font); the names' room for it comes from the rank's and the
-# picture's columns. Widths are shares of the list's: the rank to the class icon keep the stock's .4, which is all that
-# shows while the lists slide in; the last award no longer runs over the list's right end. Casual (if_large, 12 against
-# 12) hands out no awards: the numbers get their room.
-MS_ROWS = dict(linespacing=29, linegap=1, horiz_inset=0, medal_width='s.06', avatar_width='s.07', name_width='s.22',
-               stats_width='s.081', award_width='s.037')
+# as far from the next as it was. The text is larger (ms_font). Widths are shares of the list's (ms_columns); the last award
+# no longer runs over the list's right end. Casual (if_large, 12 against 12) hands out no awards: the numbers get their
+# room.
+MS_ROWS = dict(linespacing=29, linegap=1, horiz_inset=0, stats_width='s.081', award_width='s.037')
 MS_ROWS_LARGE = dict(linespacing=26, linegap=1, stats_width='s.097', award_width='s.02')
+
+
+def ms_columns():
+    """A player's rank, picture, name and class. They keep the stock's .4 of the list (.465 of the screen), which is all that
+    shows while the lists slide in. A rank's medal is as wide as its column, and .69 of that high: .087, a little more than
+    the stock's .08, fits the rows of a full team; a wider screen has wider lists but no higher rows, a narrower one needs
+    the room for the names. A player's picture is 32 pixels on every screen, at the right end of its column. The class icon
+    is 13 units; the names get what is left."""
+    w, h = G.SCREEN_W or 853.33, G.SCREEN_H or 1080
+    medal = .08 if w < 700 else .087 * min(1, 853.33 / w)
+    listed = .465 * w * h / 480
+    picture = min(.07, min(46, max(37, .05 * listed)) / listed)
+    gap, icon = (.01, .04) if w < 700 else (.007, .037)
+    return {k: f's{v:.4f}'.replace('s0.', 's.').rstrip('0') for k, v in (
+        ('medal_width', medal), ('avatar_width', picture), ('spacer', gap),
+        ('name_width', .4 - medal - picture - gap - icon), ('class_width', icon))}
 
 
 def ms_font():
@@ -1027,7 +1041,7 @@ def ms_font():
 def match_summary(root):
     body = _body(root)
     for team, name in (('blue', 'Blue'), ('red', 'Red')):
-        rows = _set(body, f'{name}PlayerList', **MS_ROWS)
+        rows = _set(body, f'{name}PlayerList', **MS_ROWS, **ms_columns())
         kv.setmany(kv.find(rows or [], 'if_large'), **MS_ROWS_LARGE)
         bar = _set(body, f'{name}TeamScoreBG', border=f'RK_MSBar_{team}')
         page = _set(body, f'{name}PlayerListBG', border=ms_page(team))
@@ -1047,7 +1061,9 @@ def match_doors(root):
     """The match's start (the doors, the two teams' lists sliding in: HudMatchStatus.res) in the match summary's
     look: the teams' bars and seals, the lists' frames, the countdown white on a crimson ghost."""
     body = _body(root)
-    _set(body, 'HudMatchStatus', horiz_inset=0)
+    # the names' room for the larger text of these lists (build.row_font): a player's picture takes 55 pixels with the
+    # friend's mark beside it, the stock keeps 63 for them
+    _set(body, 'HudMatchStatus', horiz_inset=0, avatar_width=55, spacer=3)
     for team, name in (('blue', 'Blue'), ('red', 'Red')):
         panel = kv.find(body, f'{name}TeamPanel')
         if panel is None:
@@ -1055,7 +1071,7 @@ def match_doors(root):
         r, g, b = TEAM_COL[team]
         # 0.9 (preview 20): the head filled in the team's colour, BLU / RED large in ink on it, no seal
         _set(panel, f'{name}TeamBG', border=f'RK_MSHead_{team}')
-        _set(panel, f'{name}PlayerListBG', border=ms_page(team))
+        page = _set(panel, f'{name}PlayerListBG', border=ms_page(team))
         _set(panel, f'{name}TeamImage', visible=0, wide=0, tall=0)
         # two full parties: the game shows their leaders' pictures here, at the inner ends (they stood on BLU / RED)
         _set(panel, f'{name}LeaderAvatar', xpos=101 if team == 'blue' else 11)
@@ -1064,6 +1080,8 @@ def match_doors(root):
         # 12 against 12: the stock's rows (26 and a gap of 4) leave room for ten, the last two players were cut off
         rows = _set(panel, f'{name}PlayerList', linespacing=29, linegap=1)
         kv.setmany(kv.find(rows or [], 'if_large'), linespacing=24, linegap=1)
+        if rows and page:   # as wide as its page: the game itself keeps 5 pixels free on each side
+            kv.setmany(rows, **{k: kv.get(page, k) for k in ('xpos', 'wide') if kv.get(page, k)})
         # the game's team-name label stays empty in casual matches (the heads came up blank): BLU / RED are the
         # HUD's own lines, the game's is hidden
         _set(panel, f'{name}TeamLabel', visible=0, wide=0)

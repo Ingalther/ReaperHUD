@@ -172,7 +172,8 @@ FONT_REMAP = {
 CHAT_FONTS = ('ChatFont', 'ChatMiniFont')
 # the rest of the in-game text the game draws in Verdana / Arial / Tahoma: players said the scoreboard kept the classic
 # lettering. "Default" is the scoreboard's player names (the game picks it in code), the others its stat lines, the
-# timer's sub line, target ID, hints, the spectator bar and the trackers. Only the face changes, each size stays
+# timer's sub line, target ID, hints, the spectator bar and the trackers. Only the face changes, each size stays, but for
+# the tables the game's code writes (SCORE_FONT, ROW_FONT)
 STOCK_FACES = ('verdana', 'arial', 'tahoma')
 # the scoreboard's own stock fonts (TF2 Secondary, so Bahnschrift through FONT_REMAP): headers, team counts, names
 SCOREBOARD_FONTS = ('ScoreboardMedium', 'ScoreboardMediumSmall', 'ScoreboardSmall', 'ScoreboardTeamCountNew',
@@ -187,6 +188,17 @@ STOCK_FACE_FONTS = ('Default', 'DefaultSmall', 'DefaultVerySmall', 'ScoreboardVe
 # hard to read there. It is larger in the HUD (extras.ms_font); every .res line in it stays in the stock's size, which it is
 # laid out for, as SCORE_LINE (score_lines): the scoreboard's numbers, the win panels, the stats page
 SCORE_FONT, SCORE_LINE = 'ScoreboardVerySmall', 'RK_ScoreLine'
+# The same with the scoreboard's rows and the match-start lists: the code writes them in "Default", larger here
+# (row_font). Every line of the layouts in it stays as it was, as ROW_LINE: the ones that say so, and the ones that name no
+# font and get it for that (NO_FONT: the texts among them; the others have one from the code, or are no texts)
+ROW_FONT, ROW_LINE = 'Default', 'RK_RowLine'
+NO_FONT = {f'resource/ui/{n}.res': re.compile(names) for n, names in {
+    'winpanel': r'(KillStreak)?Player\d(Name|Class|Score)$',
+    'hudarenawinpanel': r'Player\d(Name|Class|Damage|Healing|Lifetime|Kills)$',
+    'statsummary': r'(NextTip|ResetStats|Close)Button$', 'statsummary_embedded': r'(NextTip|ResetStats|Close)Button$',
+    'hudupgradepanel': r'NextTipButton$', 'hudtournamentsetup': r'TournamentNameEdit$',
+    'hudpasstimeballstatus': r'ProgressBallCarrierName$', 'econ/inspectionpanel': r'(NewSeedButton|SeedTextEntry)$',
+}.items()}
 
 
 def font_block(name, tall, weight=400, italic=0, outline=0, dropshadow=0, antialias=1):
@@ -378,7 +390,7 @@ def build_chatscheme(src_text, client_text):
     client_fonts = kv.path(kv.parse(client_text), 'Scheme', 'Fonts')
     fonts = kv.find(scheme, 'Fonts')
     for name in CHAT_SCHEME_FONTS:
-        blk = kv.find(client_fonts, name)
+        blk = kv.find(client_fonts, ROW_LINE if name == ROW_FONT else name)
         if blk is not None:
             kv.remove(fonts, name)
             fonts.append([name, copy.deepcopy(blk), None])
@@ -490,7 +502,10 @@ def build_scheme(src_text):
             if isinstance(sub[1], list) and (kv.get(sub[1], 'name') or '').lower() in STOCK_FACES:
                 kv.set(sub[1], 'name', GAME_FACE)
     line = kv.find(fonts, SCORE_FONT) or font_block(GAME_FACE, 8)
-    rows = {SCORE_LINE: line, SCORE_FONT: font_block(GAME_FACE, extras.ms_font())}
+    row = kv.find(fonts, ROW_FONT) or font_block(GAME_FACE, 9, weight=900)
+    rows = {SCORE_LINE: line, SCORE_FONT: font_block(GAME_FACE, extras.ms_font()), ROW_LINE: row, ROW_FONT: row_font(row),
+            # a player who is still connecting, or lost the connection: in the stock 6 units, hardly to be read
+            'ScoreboardSmallest': font_block(GAME_FACE, 9)}
     for name, blk in {**RK_FONTS, **ingame.FONTS, **menu.FONTS, **loadout.FONTS, **extras.FONTS, **rows}.items():
         kv.remove(fonts, name)
         fonts.append([name, blk, None])
@@ -3134,7 +3149,7 @@ def ship_res(full, rel, custom):
     changed = reskin_res(root)
     changed |= strip_minmode(root)
     changed |= recolor_logos(root)
-    changed |= score_lines(root)
+    changed |= score_lines(root, rel)
     if METER_FILE.search(rel) and not rel.endswith('killstreak.res'):  # first: the card patches refine it
         patch_meter_style(root)
         changed = True
@@ -3203,12 +3218,40 @@ def quest_button(root):
             kv.set(ent[1], 'disabledfgcolor2_override', '0 0 0 255')
 
 
-def score_lines(root):
-    """The lines in SCORE_FONT keep the stock's size, in a font of their own; True when there were any."""
-    lines = [ent for ent in kv.walk(root) if isinstance(ent[1], str) and ent[1].lower() == SCORE_FONT.lower()]
-    for ent in lines:
-        ent[1] = SCORE_LINE
+def score_lines(root, rel=''):
+    """The lines in SCORE_FONT and in ROW_FONT keep the stock's size, in a font of their own; True when there were any."""
+    lines = []
+    for blk in [root] + [ent[1] for ent in kv.walk(root) if isinstance(ent[1], list)]:
+        bar = (kv.get(blk, 'ControlName') or '').lower().endswith('progressbar')     # it names a font, but has no text
+        for ent in blk:
+            if isinstance(ent[1], list):
+                if rel in NO_FONT and NO_FONT[rel].match(ent[0]) and kv.get(ent[1], 'font') is None:
+                    lines.append(ent)
+                    kv.set(ent[1], 'font', ROW_LINE)
+            elif ent[1].lower() == SCORE_FONT.lower():
+                lines.append(ent)
+                ent[1] = SCORE_LINE
+            elif ent[1].lower() == ROW_FONT.lower() and 'font' in ent[0].lower() and not bar:   # (other keys use the word)
+                lines.append(ent)
+                ent[1] = ROW_LINE
     return bool(lines)
+
+
+def row_font(stock):
+    """The scoreboard's rows' text, screens.row_text units high on every screen from 600 lines up. Like the stock's font it
+    has lines in pixels below 1200 lines, but none where the text is much smaller than elsewhere (14 pixels of 900)."""
+    tall = screens.row_text()
+    if not tall:
+        return copy.deepcopy(stock)
+    lines = [copy.deepcopy(sub[1]) for sub in stock
+             if isinstance(sub[1], list) and (kv.get(sub[1], 'yres') or '').startswith('480 ')]
+    for lo, hi in zip(RES_BANDS, RES_BANDS[1:]):
+        if 600 <= lo < 1200:
+            lines.append(font_block(GAME_FACE, tall * lo // 480, weight=900)[0][1] + [['yres', f'{lo} {hi - 1}', None]])
+    lines.append(font_block(GAME_FACE, tall, weight=900)[0][1])
+    for blk in lines:
+        kv.set(blk, 'range', '0x0000 0x017F')
+    return [[str(i + 1), blk, None] for i, blk in enumerate(lines)]
 
 
 def linux_texts(root):
