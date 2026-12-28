@@ -1440,8 +1440,18 @@ def arena_classes(root):
         _set(body, n, ypos=201 + (n != 'changeLabel'))
 
 
+def access_info(root):
+    """What competitive asks for (resource/ui/competitiveaccessinfo.res): the + between its pictures was a hair wider
+    than its label in our font, and the game wrote ... for it."""
+    body = next(e[1] for e in root if isinstance(e[1], list))
+    row = kv.find(kv.find(body, 'MainContainer'), 'Option1Panel')
+    for n in ('AndLabel1', 'AndLabel2'):
+        kv.setmany(kv.find(row, n), font='HudFontMediumSmallBold')
+
+
 RES = {
     'resource/ui/ingamequeuestatus.res': queue_status,
+    'resource/ui/competitiveaccessinfo.res': access_info,
     'resource/ui/hudarenaplayercount.res': arena_counts,
     'resource/ui/hudarenaclasslayout.res': arena_classes,
     'resource/ui/hudarenanotification.res': arena_notice,

@@ -297,6 +297,7 @@ def hud_settings_popup(motd):
          'close TF2 and run update.bat.')
     mark_picks(motd)
     scroll(motd)
+    fit_popup(motd)
 
 
 # HUD Settings' rows under the top two columns, in the scrolling part (y: the popup's units)
@@ -361,6 +362,31 @@ def scroll(motd):
     blk.append(['ScrollBar', bar, None])
     blk.extend(inner)
     motd.append(['RK_PopupScroll', blk, None])
+
+
+def fit_popup(motd):
+    """The window on a screen narrower than itself (5:4; EDGE): as wide as the screen, and what is in it a hair closer
+    together. Its sides were off the screen, the scroll bar and the edge of the close button with them."""
+    if not EDGE:
+        return
+    w = POPUP_W - 2 * EDGE
+    left, k = 8, (w - 20) / (POPUP_W - 40)     # what stands from 22 to 622 in the window, from 8 to 12 short of its end
+
+    def squeeze(blocks):
+        for e in blocks:
+            if not isinstance(e[1], list) or not e[0].startswith('RK_') or e[0] in ('RK_PopupBG', 'RK_PopupScroll'):
+                continue
+            x, wide = kv.get(e[1], 'xpos'), kv.get(e[1], 'wide')
+            if all(re.fullmatch(r'-?[0-9]{1,9}', str(v)) for v in (x, wide)):
+                kv.setmany(e[1], xpos=round(left + (int(x) - 22) * k), wide=max(1, round(int(wide) * k)))
+
+    kv.setmany(motd, xpos='c-%d' % (w // 2), wide=w)
+    kv.set(kv.find(motd, 'RK_PopupBG'), 'wide', w)
+    kv.setmany(kv.find(motd, 'MOTD_CloseButton'), xpos=w - 22)
+    squeeze(motd)
+    blk = kv.find(motd, 'RK_PopupScroll')
+    kv.set(blk, 'wide', w)
+    squeeze(blk)
 
 
 def selected(motd, name):

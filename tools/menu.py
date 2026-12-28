@@ -453,7 +453,9 @@ def mainmenu(root, hud_settings_popup):
     kv.setmany(kv.find(body, 'RankPanel'), xpos=u(px0) - RANK_BG_X, ypos=u(py0), wide=RANK_BG_X + RANK_BG_W, tall=44)
     kv.setmany(kv.find(body, 'CycleRankTypeButton'), xpos=u(578 - 9), ypos=u(220 - 9), wide=u(18), tall=u(18))
     kv.setmany(kv.find(body, 'RankTooltipPanel'), xpos=u(px0) + 2, ypos=u(py0) + 2)
-    kv.setmany(kv.find(body, 'NoGCMessage'), xpos=u(px0), ypos=u(py0), wide=u(px1) - u(px0), tall=u(py1) - u(py0))
+    # not connected: the stock's text starts 10 down, and its last line, "Your rank is unavailable.", fell off the card
+    kv.setmany(kv.find(body, 'NoGCMessage'), xpos=u(px0), ypos=u(py0), wide=u(px1) - u(px0), tall=u(py1) - u(py0),
+               font='RK_Toast', textAlignment='west', textinsetx=44, textinsety=0)
     kv.setmany(kv.find(body, 'NoGCImage'), xpos=u(px0) + 8, ypos=u(py0) + 8)
 
     # the eight buttons, (60, 326 + 51 i)-(560, 370 + 51 i); the art runs 60 px past the button's cut corner for
@@ -957,18 +959,20 @@ def dashboard(root):
                 kv.setmany(blk, xpos='rs1-6', ypos='cs-0.5', wide=12, tall=12)
                 kv.setmany(kv.find(blk, 'SubImage'), xpos=0, ypos=0, wide=12, tall=12)
     # in a game: Disconnect takes the power block's place, Resume Game sits left of FIND A GAME. Their icons sat at
-    # the stock spots for a 35-unit bar (Resume's 10 down, half out of ours): centred on the bar's height now
+    # the stock spots for a 35-unit bar (Resume's 10 down, half out of ours): centred on the bar's height now, and the
+    # words with them (textinsety: the stock's stand 2.5 lower)
     dc = kv.find(top, 'DisconnectButton')
     if dc is not None:
         kv.setmany(dc, ypos=0, tall=h, paintbackground=0, paintborder=1, border_default='RK_PowerBlock',
                    border_armed='RK_PowerBlock_h', border_depressed='RK_PowerBlock_h', border_selected='RK_PowerBlock_h',
-                   defaultFgColor_override=TEXT, armedFgColor_override=TEXT, font='RK_FriendsTitle', allcaps=1)
+                   defaultFgColor_override=TEXT, armedFgColor_override=TEXT, font='RK_FriendsTitle', allcaps=1,
+                   textinsety=0)
     rs = kv.find(top, 'ResumeButton')
     if rs is not None:
         kv.setmany(rs, xpos='rs1-%d' % (u(1920 - FIND[0]) + 4), ypos=0, tall=h, paintbackground=0, paintborder=1,
                    border_default='RK_PowerBlock', border_armed='RK_PowerBlock_h', border_depressed='RK_PowerBlock_h',
                    border_selected='RK_PowerBlock_h', defaultFgColor_override=TEXT, armedFgColor_override=TEXT,
-                   font='RK_FriendsTitle', allcaps=1)
+                   font='RK_FriendsTitle', allcaps=1, textinsety=0)
     for btn in (dc, rs):
         sub = kv.find(btn, 'SubImage') if btn is not None else None
         if sub is not None:
