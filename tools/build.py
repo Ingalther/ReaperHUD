@@ -1959,8 +1959,7 @@ def loading_still():
     wide = Image.fromarray(np.clip(np.rint(img), 0, 255).astype(np.uint8), 'RGB')
     out = build_art.Out(OUT)
     out.console('background_reaper_video_widescreen', wide)
-    h = wide.height
-    out.console('background_reaper_video', wide.crop(((wide.width - h) // 2, 0, (wide.width + h) // 2, h)))
+    out.console('background_reaper_video', build_art.for_43(wide))
 
 
 def game_tracks():

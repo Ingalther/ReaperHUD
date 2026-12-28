@@ -2224,12 +2224,18 @@ def page_cards(out):
     out.thumb('craft_chip', craft_chip())
 
 
+def for_43(wide):
+    """The console background for screens narrower than 16:10, which the game stretches over the whole of them: what a
+    4:3 screen shows of the wide one in the main menu (its right side), squeezed into the texture. The middle square
+    of it came out half as wide again as it is."""
+    return wide.crop((wide.width // 4, 0, wide.width, wide.height)).resize((1024, 1024), Image.LANCZOS)
+
+
 def menu_art(out, portraits=None):
     import screens
     scene = menu_background()
     out.console('background_reaper_widescreen', scene.resize((2048, 1024), Image.LANCZOS))
-    sq = scene.crop(((scene.width - scene.height) // 2, 0, (scene.width + scene.height) // 2, scene.height))
-    out.console('background_reaper', sq.resize((1024, 1024), Image.LANCZOS))
+    out.console('background_reaper', for_43(scene))
     out.thumb('logo', logo())
     out.thumb('emblem', logo(compact=True))
     import menu
