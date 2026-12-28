@@ -2814,13 +2814,16 @@ def patch_hudlayout(body):
     blk = kv.find(body, 'HudArenaClassLayout')               # MINMODE: over its plates (extras.arena_classes)
     if blk is not None:
         kv.setmany(blk, ypos=155, ypos_minmode=105)
-    # MvM's credits (their chip 14 in, 71 down in the panel): there too; the disguise card lay on them
+    # MvM's credits (their chip 14 in, 71 down in the panel): beside the disguise card, which lay on them. Where that
+    # stands over the health card, beside a dead player's tip. MINMODE: under a lost wave's page, which is longer there
     blk = kv.find(body, 'CurrencyStatusPanel')
     if blk is not None:
-        (x, _), (mx, _) = spell_place()
-        if SPREAD_MODE == 'cornersplus':      # no room there: past the microphone by the card
+        x = mx = PAST_TIP if narrow() else PAST_DISGUISE
+        if SPREAD_MODE == 'cornersplus':      # past the microphone by the card
             x = PAST_DISGUISE + 16
-        kv.setmany(blk, xpos=left_by(x, 14), xpos_minmode=left_by(mx, 14), ypos_minmode='r100')
+        if minmode.LOW:
+            mx = PAST_DISGUISE
+        kv.setmany(blk, xpos=x - 14, xpos_minmode=mx - 14, ypos_minmode='r92')
     # captions and notices: between the target IDs and the centre cards; the notices lay on the patient's name
     blk = kv.find(body, 'HudCloseCaption')
     if blk is not None:
@@ -2833,6 +2836,7 @@ def patch_hudlayout(body):
 VOICE_FOOT = 296             # over the highest item meter strip (METER_ROW), and over minmode's plates
 HEAL_RISE = 48
 PAST_DISGUISE = 222          # right of a Spy's disguise card (10 to 220), wherever the screen ends
+PAST_TIP = 166               # right of the tip while dead (15 to 160)
 
 
 def narrow():
