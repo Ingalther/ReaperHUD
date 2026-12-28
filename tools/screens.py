@@ -1,4 +1,5 @@
 """Full-screen menus: main menu, top bar, class / team select, inventory, crafting, scoreboard, win panel."""
+import math
 import os
 
 import re
@@ -485,8 +486,22 @@ def charinfo(root):
 
 HUB_W = 644                 # units: nine class cards of 68 with 4 between
 HUB_CARD = (68, 136)
+EDGE = 0                    # units of a 640 wide page off each side of the screen (20 on 5:4)
+NARROW = False              # 4:3 and 5:4: a 640 wide page reaches the screen's edges
 HUB_ROSTER_Y, HUB_SYS_Y = 22, 228
 HUB_PAGES = ('ShowBackpack', 'ShowCrafting', 'ShowArmory', 'ShowTrade', 'ShowPaintkits')
+
+
+def set_screen(units):
+    """The player's screen's width in units (extras.screen_units), None: not known. The inventory's first page needs 656
+    and most pages 640: 4:3 has 640 and 5:4 600, where the outer class cards, the ? button, the scoreboard's player
+    counts and the crafting page's cards ran off the screen."""
+    global HUB_W, HUB_CARD, EDGE, NARROW
+    cw = max(48, min(68, int((units - 20 - 8 * 4) // 9))) if units else 68
+    HUB_CARD = (cw, 2 * cw)
+    HUB_W = 9 * cw + 8 * 4
+    EDGE = max(0, min(60, math.ceil(320 - units / 2))) if units else 0
+    NARROW = bool(units) and units < 652
 
 
 def loadout_sub(root):
@@ -705,7 +720,8 @@ def crafting(root):
     body = _root(root)
     panel = kv.find(body, 'crafting_panel')
     x, y, w, h = CRAFT_LIST
-    add(body, 'RK_CraftListCard', image('RK_CraftListCard', f'c{x}', y, w, h, T + 'craft_list', z=-5))
+    in_l = max(0, EDGE + 2 - 320 - x)      # on 5:4 the cards' outer edges come in, clear of what stands in them
+    add(body, 'RK_CraftListCard', image('RK_CraftListCard', f'c{x + in_l}', y, w - in_l, h, T + 'craft_list', z=-5))
     kv.setmany(kv.find(body, 'ClassLabel'), xpos='c-290', ypos=10, wide=280, tall=18, font='RK_NoticeTitle',
                textAlignment='north-west', fgcolor_override='236 232 232 255')
     # the four category buttons: the game places them at filter_xoffset + (size + filter_xdelta) * i from the centre
@@ -731,19 +747,22 @@ def crafting(root):
     # the chosen blueprint: the container grows by the card's margin, everything in it moves in by it
     sel = kv.find(body, 'selectedrecipecontainer')
     kv.setmany(sel, xpos='c0', ypos=4, wide=316, tall=362)
-    add(sel, 'RK_CraftRecipeCard', image('RK_CraftRecipeCard', 0, 0, 316, 362, T + 'craft_recipe', z=-1))
+    card = min(316, 320 - EDGE - 2)
+    add(sel, 'RK_CraftRecipeCard', image('RK_CraftRecipeCard', 0, 0, card, 362, T + 'craft_recipe', z=-1))
     P = CRAFT_PAD
-    kv.setmany(kv.find(sel, 'RecipeTitle'), xpos=P, ypos=8, wide=316 - 2 * P, tall=36, font='RK_NoticeTitle',
+    kv.setmany(kv.find(sel, 'RecipeTitle'), xpos=P, ypos=8, wide=card - 2 * P, tall=36, font='RK_NoticeTitle',
                fgcolor='236 232 232 255')
-    kv.setmany(kv.find(sel, 'RecipeInputStringLabel'), xpos=P, ypos=54, wide=316 - 2 * P, fgcolor='206 202 204 255')
+    kv.setmany(kv.find(sel, 'RecipeInputStringLabel'), xpos=P, ypos=54, wide=card - 2 * P, fgcolor='206 202 204 255')
     kv.setmany(kv.find(sel, 'InputLabel'), xpos=P, ypos=78, tall=14, font='RK_Menu', fgcolor=CRIMSON)
     kv.setmany(kv.find(sel, 'OutputLabel'), xpos=P, ypos=246, tall=14, font='RK_Menu', fgcolor=CRIMSON)
     # item slots: the game lays them out from the container's left edge, at item_ypos / output_item_ypos
     kv.setmany(panel, item_crafting_offcenter_x=P, item_ypos=94, output_item_ypos=262)
-    kv.setmany(kv.find(sel, 'CraftButton'), xpos=P, ypos=320, wide=186, tall=30, font='RK_NoticeTitle', textinsetx=0)
+    kv.setmany(kv.find(sel, 'CraftButton'), xpos=P, ypos=320, wide=186 - (316 - card), tall=30, font='RK_NoticeTitle',
+               textinsetx=0)
     ink_button(kv.find(sel, 'CraftButton'), font='RK_NoticeTitle', main=True)
     kv.setmany(kv.find(sel, 'FreeAccountLabel'), xpos=P, ypos=320)
-    kv.setmany(kv.find(sel, 'UpgradeButton'), xpos=P + 192, ypos=322, wide=316 - 2 * P - 192, textinsetx=0)
+    kv.setmany(kv.find(sel, 'UpgradeButton'), xpos=P + 192 - (316 - card), ypos=322, wide=316 - 2 * P - 192,
+               textinsetx=0)
     ink_button(kv.find(sel, 'UpgradeButton'))  # was olive green
     tip = kv.find(body, 'TooltipPanel')  # the category icons' hover text
     kv.setmany(kv.find(tip, 'TipLabel'), font='RK_Menu', fgcolor_override='236 232 232 255')
@@ -763,8 +782,13 @@ def crafting_dialog(root):
 # ------------------------------------------------------------------ scoreboard
 def scoreboard(root):
     body = _root(root)
-    # our header font is wider than TF2 Secondary: give "Ping" room so it is not cut to "Pi..."
-    kv.setmany(kv.find(body, 'scores'), ping_width=26, name_width=107)
+    # our header font is wider than TF2 Secondary: give "Ping" room so it is not cut to "Pi...".
+    # On 5:4 the page is wider than the screen (the game's own lists lose their outer 15 units there: the medals and the
+    # pings): what stands at its two sides comes in, the names' column gives the room
+    kv.setmany(kv.find(body, 'scores'), ping_width=26, name_width=107 - EDGE)
+    if EDGE:
+        kv.setmany(kv.find(body, 'BluePlayerList'), xpos=5 + EDGE, wide=310 - EDGE)
+        kv.setmany(kv.find(body, 'RedPlayerList'), wide=310 - EDGE)
     # the team heads side by side, the time box between them, the page under them: nothing over another panel (on GLASS
     # that was a darker strip). MvM has no team heads: the page alone, whole
     main = kv.find(body, 'MainBG')
@@ -772,23 +796,23 @@ def scoreboard(root):
     kv.setmany(kv.find(main, 'if_mvm'), border='RK_ScoreMain', ypos=0, tall=448)
     for n in ('BlueScoreBG', 'RedScoreBG', 'BlueTeamImage', 'RedTeamImage'):
         kv.setmany(kv.find(body, n), wide=0, tall=0, image=T + 'blank')
-    for n, x, art in (('RK_BlueHead', 0, 'score_blue'), ('RK_RedHead', 356, 'score_red')):
-        add(body, n, image(n, x, -2, 284, 73, T + art, z=0))
+    for n, x, art in (('RK_BlueHead', EDGE, 'score_blue'), ('RK_RedHead', 356, 'score_red')):
+        add(body, n, image(n, x, -2, 284 - EDGE, 73, T + art, z=0))
         kv.add_block(kv.find(body, n), 'if_mvm', dict(visible=0))
 
     # the game only shows the team names in tournament mode (small, under the count then); the player count takes
     # the name's place, big, beside the 青 / 赤 stamp. zpos above the banner art (same zpos drew them under it)
-    kv.setmany(kv.find(body, 'BlueTeamLabel'), visible=1, xpos=10, ypos=42, wide=142, tall=14, zpos=5,
+    kv.setmany(kv.find(body, 'BlueTeamLabel'), visible=1, xpos=10 + EDGE, ypos=42, wide=142, tall=14, zpos=5,
                font='ScoreboardTeamCountNew', textAlignment='west', fgcolor='128 124 130 255')
-    kv.setmany(kv.find(body, 'BlueTeamPlayerCount'), xpos=10, ypos=18, wide=142, tall=24, zpos=5, font='RK_Title',
+    kv.setmany(kv.find(body, 'BlueTeamPlayerCount'), xpos=10 + EDGE, ypos=18, wide=142, tall=24, zpos=5, font='RK_Title',
                textAlignment='west', fgcolor='236 232 232 255')
     kv.setmany(kv.find(body, 'BlueTeamScore'), xpos=170, ypos=6, wide=96, tall=56, font='RK_ScoreBig',
                textAlignment='east', fgcolor='112 164 232 255')
     kv.setmany(kv.find(body, 'BlueTeamScoreDropshadow'), xpos=171, ypos=7, wide=96, tall=56, font='RK_ScoreBig',
                textAlignment='east', fgcolor='0 0 0 200')
-    kv.setmany(kv.find(body, 'RedTeamLabel'), visible=1, xpos=488, ypos=42, wide=142, tall=14, zpos=5,
+    kv.setmany(kv.find(body, 'RedTeamLabel'), visible=1, xpos=488 - EDGE, ypos=42, wide=142, tall=14, zpos=5,
                font='ScoreboardTeamCountNew', textAlignment='east', fgcolor='128 124 130 255')
-    kv.setmany(kv.find(body, 'RedTeamPlayerCount'), xpos=488, ypos=18, wide=142, tall=24, zpos=5, font='RK_Title',
+    kv.setmany(kv.find(body, 'RedTeamPlayerCount'), xpos=488 - EDGE, ypos=18, wide=142, tall=24, zpos=5, font='RK_Title',
                textAlignment='east', fgcolor='236 232 232 255')
     kv.setmany(kv.find(body, 'RedTeamScore'), xpos=374, ypos=6, wide=96, tall=56, font='RK_ScoreBig',
                textAlignment='west', fgcolor='255 120 104 255')
@@ -833,8 +857,9 @@ def scoreboard(root):
     # spectators; the server's texts end before the wave's card
     for n, kw in (('PlayerNameLabel', dict(ypos=366)), ('HorizontalLine', dict(ypos=387, wide=485)),
                   ('LocalPlayerStatsPanel', dict(ypos=387)), ('Spectators', dict(ypos=430)),
-                  ('ClassImage', dict(xpos=6, ypos=352, wide=92, tall=92)), ('ServerLabel', dict(xpos=14, wide=170)),
-                  ('ServerTimeLeft', dict(xpos=446, wide=180)), ('MvMScoreboard', dict(xpos=20))):
+                  ('ClassImage', dict(xpos=6 + EDGE, ypos=352, wide=92, tall=92)),
+                  ('ServerLabel', dict(xpos=14 + EDGE, wide=170)),
+                  ('ServerTimeLeft', dict(xpos=446 - EDGE, wide=180)), ('MvMScoreboard', dict(xpos=20))):
         blk = kv.find(body, n)
         kv.setmany(kv.find(blk, 'if_mvm'), **kw)
     # its rows share the end-of-match table's larger font (extras.ms_font): as much of a name as before, the room taken
@@ -842,9 +867,10 @@ def scoreboard(root):
     kv.setmany(kv.find(body, 'MvMScoreboard'), name_width=120, stat_width=40)
     for n in ('ServerLabelNew', 'MapName'):
         kv.set(kv.find(body, n), 'wide', 245)
-    kv.setmany(kv.find(body, 'classmodelpanel'), xpos=-6, ypos=205, wide=118, tall=240)
+    # (the game squeezes a model whose panel leaves the screen: whole on it on 4:3 and 5:4)
+    kv.setmany(kv.find(body, 'classmodelpanel'), xpos=EDGE if NARROW else -6, ypos=205, wide=118, tall=240)
     # 2D mode (cl_hud_playerclass_use_playermodel 0) shows the class art instead, where the model stands
-    kv.setmany(kv.find(body, 'ClassImage'), xpos=4, ypos=332, wide=108, tall=108)
+    kv.setmany(kv.find(body, 'ClassImage'), xpos=4 + EDGE, ypos=332 + EDGE, wide=108 - EDGE, tall=108 - EDGE)
     # the tag's left edge slants in ~17 at the top: the name starts inside it
     kv.set(kv.find(body, 'PlayerNameLabel'), 'xpos', 130)
 

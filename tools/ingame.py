@@ -2808,6 +2808,9 @@ def patch_hudlayout(body):
     blk = kv.find(body, 'ArenaWinPanel')
     if blk is not None:
         kv.setmany(blk, xpos='c-150', ypos=263, wide=300, tall=217, zpos=4)
+    blk = kv.find(body, 'PVEWinPanel')      # a lost MvM wave: the stickies' and the meters' cards lay on its credits
+    if blk is not None:
+        kv.set(blk, 'zpos', 4)
     blk = kv.find(body, 'HudArenaClassLayout')               # MINMODE: over its plates (extras.arena_classes)
     if blk is not None:
         kv.setmany(blk, ypos=155, ypos_minmode=105)

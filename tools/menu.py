@@ -563,6 +563,15 @@ CHIP_COMMANDS = {
 }
 
 
+def pn_box():
+    """The patch notes page's box: on 5:4 its right edge was off the screen, there it stands closer to the buttons."""
+    import ingame
+    x0, y0, x1, y1 = PN_BOX
+    over = max(0, x1 + 14 - round(ingame.SCREEN_W * PX)) if ingame.SCREEN_W else 0
+    over = min(over, x0 - 575)              # (the entries end at 567)
+    return x0 - over, y0, x1 - over, y1
+
+
 def patch_notes(body):
     """PATCH NOTES (tools/patchnotes.py), the 9th entry: its resting art is a picture; one big button from the entry
     to the page (PN_BOX) under the buttons (z 2) shows the page as its armed picture, and clear panels (z 3, under
@@ -576,8 +585,8 @@ def patch_notes(body):
         'ControlName': 'ImagePanel', 'fieldName': 'RK_PatchNav', 'xpos': u(x0), 'ypos': u(y0), 'zpos': 1,
         'wide': u(x0 + NAV_ART_W) - u(x0), 'tall': u(y0 + 45) - u(y0), 'visible': 1, 'enabled': 1, 'scaleImage': 1,
         'mouseinputenabled': 0, 'image': T + f'mm_nav{i}'}), None])
-    bx0, by0, bx1, by1 = NAV_X0, PN_BOX[1], PN_BOX[2], PN_BOX[3]
-    px0, py0, px1, py1 = PN_BOX
+    px0, py0, px1, py1 = pn_box()
+    bx0, by0, bx1, by1 = NAV_X0, py0, px1, py1
     blk = _block({'ControlName': 'CExImageButton', 'fieldName': 'RK_PatchNotes', 'xpos': u(bx0), 'ypos': u(by0),
                   'zpos': -2, 'wide': u(bx1) - u(bx0), 'tall': u(by1) - u(by0), 'autoResize': 0, 'pinCorner': 0,
                   'visible': 1, 'enabled': 1, 'tabPosition': 0, 'labelText': '', 'textinsetx': 0,
@@ -592,10 +601,9 @@ def patch_notes(body):
                                     'visible': 1, 'enabled': 1, 'scaleImage': 1, 'image': T + 'blank',
                                     'mouseinputenabled': 0, 'keyboardinputenabled': 0}), None])
     body.append(['RK_PatchNotes', blk, None])
-    entry = (NAV_X0, y0, PN_BOX[0], y0 + 45)          # the only part of the button left open
-    for k, (a, b, c_, d) in enumerate(((PN_BOX[0], by0, bx1, by1), (bx0, by0, PN_BOX[0], entry[1]),
-                                       (bx0, entry[3], PN_BOX[0], by1), (NAV_X0 + NAV_ART_W, entry[1], PN_BOX[0],
-                                                                         entry[3]))):
+    entry = (NAV_X0, y0, px0, y0 + 45)          # the only part of the button left open
+    for k, (a, b, c_, d) in enumerate(((px0, by0, bx1, by1), (bx0, by0, px0, entry[1]), (bx0, entry[3], px0, by1),
+                                       (NAV_X0 + NAV_ART_W, entry[1], px0, entry[3]))):
         if c_ <= a or d <= b:
             continue
         body.append([f'RK_PatchBlock{k}', _block({
@@ -620,7 +628,7 @@ def patch_notes_draw(cv):
     """The patch notes page (PN_BOX): the alert in red first, then every update since 1.0 in two columns (the
     important lines in red), then what comes next."""
     import patchnotes as P
-    x0, y0, x1, y1 = PN_BOX
+    x0, y0, x1, y1 = pn_box()
     panel(cv, x0 + 2, y0 + 6, x1 - 6, y1 - 6, cut='tr', cut_px=18, alpha=238)
     ey = NAV_Y + (len(NAV_BUTTONS) + 1) * NAV_STEP + 22      # a notch on the page's left edge at the entry's height
     cv.poly([(x0, ey - 9), (x0 - 9, ey), (x0, ey + 9)], fill=rgba(RED))
@@ -727,7 +735,8 @@ def patch_notes_draw(cv):
 
 def patch_notes_art(out):
     r = render(patch_notes_draw)
-    out.thumb('pn_page', cut(r, (NAV_X0, PN_BOX[1], PN_BOX[2], PN_BOX[3])).resize((2048, 1024), Image.LANCZOS),
+    _, y0, x1, y1 = pn_box()
+    out.thumb('pn_page', cut(r, (NAV_X0, y0, x1, y1)).resize((2048, 1024), Image.LANCZOS),
               mips=False)
 
 
@@ -999,19 +1008,34 @@ PLATFORM_Y = SCAN[3] - 104                      # px: the platform the model sta
 MODEL = 400                                     # units: the model's panel, a square (the stock one is 480)
 
 
+def scan_box():
+    """The scan frame's box, measured as on a 1920 wide screen (the frame hangs from the right edge). On a narrow screen
+    (4:3, 5:4) it begins right of the matrix: its corner and lines went through the page's title and the matrix."""
+    import ingame
+    x0, y0, x1, y1 = SCAN
+    if ingame.SCREEN_W:
+        x0 = max(x0, round(MX0 + MW + 20 + 1920 - ingame.SCREEN_W * PX))
+    return x0, y0, x1, y1
+
+
 def model_panel():
-    """The class model's panel (x from the right edge, y, size) so that the model stands in the middle of the scan
-    frame with its feet on the platform. The game frames it with the panel's settings: the camera at the panel's
-    centre, horizontal fov 25, the model 320 ahead, 10 to the side and 49 down (origin_x / _y / _z): so it stands
-    left of the centre and low, both in proportion to the panel's size, and its soles show 15 px under that point at
-    the stock 480 (measured in game). The panel stays wholly on the screen: CPotteryWheelPanel::Paint shortens its
-    projection by whatever is above the screen's top and draws it from there, which pushes the model down and
-    stretches it."""
+    """The class model's panel (x from the right edge, y, size, the model's origin_y) so that the model stands in the
+    middle of the scan frame with its feet on the platform. The game frames it with the panel's settings: the camera at
+    the panel's centre, horizontal fov 25, the model 320 ahead, 10 to the side and 49 down (origin_x / _y / _z): so it
+    stands left of the centre and low, both in proportion to the panel's size, and its soles show 15 px under that point
+    at the stock 480 (measured in game). The panel stays wholly on the screen: CPotteryWheelPanel::Paint shortens its
+    projection by whatever is above the screen's top and draws it from there, which pushes the model down and stretches
+    it. Where the frame is too near the right edge for that, the model stands further to the side in its panel."""
     k = MODEL * PX / 2 / np.tan(np.radians(25 / 2))   # px per unit of distance across the view, at 1 unit ahead
-    left = (SCAN[0] + SCAN[2]) / 2 + 10 / 320 * k - MODEL * PX / 2
+    x0, _, x1, _ = scan_box()
+    side, middle = 10, (x0 + x1) / 2
+    left = middle + side / 320 * k - MODEL * PX / 2
+    if left + MODEL * PX > 1920:
+        left = 1920 - MODEL * PX
+        side = round((left + MODEL * PX / 2 - middle) / k * 320, 1)
     top = PLATFORM_Y - 15 * MODEL / 480 - 49 / 320 * k - MODEL * PX / 2
-    assert top >= 0 and left + MODEL * PX <= 1920
-    return right(left), u(top), MODEL
+    assert top >= 0
+    return right(left), u(top), MODEL, side
 
 
 def matrix_cells():
@@ -1055,8 +1079,9 @@ def matrix_frame(cv):
 def scan_frame(cv):
     """The biometric scan frame the class's model stands in: corner brackets, rulers up both sides, a scan beam,
     a platform under the feet, readouts in the corners."""
-    x0, y0, x1, y1 = SCAN
+    x0, y0, x1, y1 = scan_box()
     mx = (x0 + x1) / 2
+    k_ring = min(1, (mx - x0 - 60) / 250)       # the platform between the rulers
     cv.brackets(x0, y0, x1, y1, 64, rgba(RED), 3)
     for a, b in (((x0 + 80, y0), (x1 - 80, y0)), ((x0 + 80, y1), (x1 - 80, y1)),
                  ((x0, y0 + 80), (x0, y1 - 80)), ((x1, y0 + 80), (x1, y1 - 80))):
@@ -1080,15 +1105,17 @@ def scan_frame(cv):
     cv.rect(x0 + 60, by - 0.5, x1 - 60, by + 0.5, rgba(HOT_RGB, 220))
     py = PLATFORM_Y
     for rx, ry, a, wd in ((250, 38, 70, 1), (200, 30, 150, 2), (130, 19, 110, 1)):
+        rx *= k_ring
         cv.d.ellipse([(mx - rx) * ui_kit.K, (py - ry) * ui_kit.K, (mx + rx) * ui_kit.K, (py + ry) * ui_kit.K],
                      outline=rgba(RED, a), width=wd * ui_kit.K)
     for k in range(24):
         ang = k * np.pi / 12
         ca, sa = np.cos(ang), np.sin(ang)
-        cv.line([(mx + 200 * ca, py + 30 * sa), (mx + 224 * ca, py + 34 * sa)], rgba(RED, 140), 1)
+        cv.line([(mx + 200 * k_ring * ca, py + 30 * sa), (mx + 224 * k_ring * ca, py + 34 * sa)], rgba(RED, 140), 1)
     rows = (('NEURAL SYNC', '98.6 %'), ('LINK STATUS', 'STANDBY'), ('SIGNAL', None))
+    top, step = (74, 22) if x0 == SCAN[0] else (62, 18)     # a narrow frame's platform reaches over them: under it
     for i, (k, v) in enumerate(rows):
-        y = y1 - 74 + i * 22
+        y = y1 - top + i * step
         cv.text(x0 + 30, y, k, F('mono', 12), rgba(NOTE), 'lm')
         if v:
             cv.text(x0 + 180, y, v, F('mono', 12), rgba(RED), 'lm')
@@ -1235,6 +1262,7 @@ def team_panel(cv, team, armed):
 CLASS_COUNTS = {'scout': 'numScout', 'soldier': 'numSoldier', 'pyro': 'numPyro', 'demoman': 'numDemoman',
                 'heavyweapons': 'numHeavy', 'engineer': 'numEngineer', 'medic': 'numMedic', 'sniper': 'numSniper',
                 'spy': 'numSpy'}
+COUNT_W = 52
 HEADERS = {  # screen: (label, Japanese label, title (None: the game's), mono line)
     'class': ('CLASS SELECT', '兵科選択', 'CHOOSE A CLASS', 'DEPLOYMENT ORDERS  //  出撃命令  //  SOUL HARVEST DIVISION'),
     'team': ('TEAM SELECT', '陣営選択', 'CHOOSE A SIDE', 'ALLEGIANCE  //  所属  //  SOUL HARVEST DIVISION'),
@@ -1308,7 +1336,7 @@ def screen_art(out):
         r = render(lambda cv: header(cv, label, jp, title, line))
         out.thumb('sc_head_' + key, cut(r, (56, 84, 620, 192)), team=key == 'class')
     out.thumb('cs_matrix', cut(render(matrix_frame), (MX0, MY0, MX0 + MW, MY1)), team=True)
-    out.thumb('cs_scan', cut(render(scan_frame), SCAN), team=True)
+    out.thumb('cs_scan', cut(render(scan_frame), scan_box()), team=True)
     for team in ('blu', 'red'):
         for armed in (False, True):
             out.thumb(f'sc_thalf_{team}' + ('_h' if armed else ''), team_half(team, armed), mips=False)
@@ -1432,7 +1460,8 @@ def classselection(root):
     frame_dressing(body, video='centre')
     screen_header(body, 'class')
     put(body, 'RK_Matrix', image('RK_Matrix', (MX0, MY0, MX0 + MW, MY1), 'cs_matrix', z=2))
-    put(body, 'RK_Scan', image('RK_Scan', SCAN, 'cs_scan', z=1, xpos=right(SCAN[0])))
+    scan = scan_box()
+    put(body, 'RK_Scan', image('RK_Scan', scan, 'cs_scan', z=1, xpos=right(scan[0])))
     for key, x0, y0, x1, y1 in matrix_cells():
         blk = kv.find(body, key)
         if blk is None:
@@ -1440,13 +1469,17 @@ def classselection(root):
         screens.card_button(body, blk, f'cs_cell_{key}', u(x0), u(y0), u(x1) - u(x0), u(y1) - u(y0))
         num = CLASS_COUNTS.get(key)
         if num and kv.find(body, num) is not None:
-            # teammates playing it: the cell's top right corner
-            kv.setmany(kv.find(body, num), xpos=u(x1) - 16, ypos=u(y0) + 1, wide=12, tall=10, zpos=9,
+            # teammates playing it: the cell's top right corner. On a server with class limits the game writes them
+            # beside the number, "1 (Max 2)", "2 (Full)": room for that
+            kv.setmany(kv.find(body, num), xpos=u(x1) - 4 - COUNT_W, ypos=u(y0) + 1, wide=COUNT_W, tall=10, zpos=9,
                        textAlignment='east', fgcolor='255 52 76 255', font='RK_CardCount', autoResize=0,
                        pinCorner=0, textinsetx=0, visible=1)
     # the model in the middle of the scan frame, on its platform; from the right edge, as the frame is
-    mx, my, size = model_panel()
-    kv.setmany(kv.find(body, 'TFPlayerModel'), xpos=mx, ypos=my, wide=size, tall=size, zpos=3)
+    mx, my, size, side = model_panel()
+    model = kv.find(body, 'TFPlayerModel')
+    kv.setmany(model, xpos=mx, ypos=my, wide=size, tall=size, zpos=3)
+    if side != 10:
+        kv.set(kv.find(model, 'model'), 'origin_y', side)
     for slot, n in enumerate(('CancelButton', 'EditLoadoutButton', 'ResetButton')):
         blk = kv.find(body, n)
         if blk is not None:
@@ -1476,6 +1509,9 @@ def teammenu(root):
         if blk is not None:
             kv.set(blk, 'xpos', 9999)
     frame_dressing(body, video='centre')
+    import ingame
+    if ingame.SCREEN_W and ingame.SCREEN_W < 680:       # 4:3, 5:4: RED's own lines reach the tagline there
+        kv.remove(body, 'RK_Tagline')
     kv.remove(body, 'RK_Header')
     sounds = {'sound_depressed': 'UI/buttonclick.wav', 'sound_released': 'UI/buttonclickrelease.wav',
               'sound_armed': 'UI/buttonrollover.wav'}
@@ -1579,6 +1615,24 @@ def textwindow(root):
         kv.setmany(hint, xpos=cx(x1 - FOOT_W - 34), ypos=u(py1 + 24 + (FOOT_H - 25 * PX) / 2))
 
 
+def brief_places():
+    """The map page on the player's screen: what places its left side, the map's picture (x, y), and how wide the name
+    and the text are. The page is as wide as a 16:9 screen and stands in the middle of a wider one; on a narrower one
+    its left side, CONTINUE and the map's name, was off the screen. There it begins at the screen's left, the text ends
+    before the picture, and the picture goes under the name where the two have no room side by side. A build that does
+    not know the screen begins at the left as well: whole on every one."""
+    import ingame
+    full, left, pic = 1920 / PX, u(110), u(440)
+    w = ingame.SCREEN_W or full
+    if w >= full - 1:
+        return cx if ingame.SCREEN_W else u, cx(1250), u(220), u(1250) - 14 - left, u(820)
+    x = int(min(max(w - full + u(1250), left + u(820) + 14), w - pic - 30))
+    name = x - 14 - left
+    if name < 420:                          # (THUNDER MOUNTAIN takes 362, CARNIVAL OF CARNAGE 409)
+        return u, x, u(410), int(w) - left - 30, min(u(820), name)
+    return u, x, u(220), name, u(820)
+
+
 def mapinfo(root):
     """Map briefing before spawning, centred on the screen: the label and the map's name over the crimson rule, its
     game mode under it, the description in a glass panel, the three buttons right under the panel; the menu video
@@ -1597,28 +1651,28 @@ def mapinfo(root):
     # crimson mono over a rule, the description in a larger face. Right: the map's own picture in a framed card
     # (the game shows it when the map has one). The buttons at the foot, from the left
     kv.remove(body, 'RK_Header')
-    put(body, 'RK_BriefLabel', {'ControlName': 'CExLabel', 'fieldName': 'RK_BriefLabel', 'xpos': cx(110),
+    at, pic_x, pic_y, name_w, text_w = brief_places()
+    put(body, 'RK_BriefLabel', {'ControlName': 'CExLabel', 'fieldName': 'RK_BriefLabel', 'xpos': at(110),
                                 'ypos': u(238), 'zpos': 3, 'wide': u(600), 'tall': 12, 'visible': 1, 'enabled': 1,
                                 'labelText': '//  MISSION BRIEFING', 'font': 'RK_Mono12',
                                 'fgcolor': '224 26 46 255', 'textAlignment': 'west'})
-    kv.setmany(kv.find(body, 'MapInfoTitle'), xpos=cx(110), ypos=u(270), wide=u(900), tall=u(130),
+    kv.setmany(kv.find(body, 'MapInfoTitle'), xpos=at(110), ypos=u(270), wide=name_w, tall=u(130),
                font='RK_MapTitle', allcaps=1, fgcolor=TEXT, textAlignment='west')
-    kv.setmany(kv.find(body, 'MapInfoType'), xpos=cx(110), ypos=u(410), wide=u(760), tall=12,
+    kv.setmany(kv.find(body, 'MapInfoType'), xpos=at(110), ypos=u(410), wide=min(u(760), text_w), tall=12,
                font='RK_Mono12', allcaps=1, fgcolor='224 26 46 255', textAlignment='west')
-    put(body, 'RK_BriefRule', {'ControlName': 'ImagePanel', 'fieldName': 'RK_BriefRule', 'xpos': cx(110),
-                               'ypos': u(452), 'zpos': 3, 'wide': u(760), 'tall': 1, 'visible': 1, 'enabled': 1,
-                               'fillcolor': '224 26 46 160'})
+    put(body, 'RK_BriefRule', {'ControlName': 'ImagePanel', 'fieldName': 'RK_BriefRule', 'xpos': at(110),
+                               'ypos': u(452), 'zpos': 3, 'wide': min(u(760), text_w), 'tall': 1, 'visible': 1,
+                               'enabled': 1, 'fillcolor': '224 26 46 160'})
     kv.remove(body, 'RK_BriefPanel')
-    kv.setmany(kv.find(body, 'MapInfoText'), xpos=cx(110), ypos=u(480), wide=u(820), tall=u(300),
+    kv.setmany(kv.find(body, 'MapInfoText'), xpos=at(110), ypos=u(480), wide=text_w, tall=u(300),
                font='RK_BriefBig', fgcolor='220 216 218 255')
-    mx0, my0, ms = 1250, 220, 440
     img = kv.find(body, 'MapImage')
     if img is not None:
         for k in ('xpos_lodef', 'xpos_hidef', 'ypos_lodef', 'ypos_hidef', 'wide_hidef', 'wide_lodef', 'tall_hidef',
                   'tall_lodef'):
             kv.remove(img, k)
         # the card is the picture's own border: maps without one (the game hides it then) had an empty card standing there
-        kv.setmany(img, xpos=cx(mx0), ypos=u(my0), wide=u(ms), tall=u(ms), zpos=2, scaleImage=1, paintborder=1,
+        kv.setmany(img, xpos=pic_x, ypos=pic_y, wide=u(440), tall=u(440), zpos=2, scaleImage=1, paintborder=1,
                    border='RK_MMProfile')
     kv.remove(body, 'RK_MapFrame')
     # each keeps its foot-row look (slot), placed CONTINUE first from the left
@@ -1626,4 +1680,4 @@ def mapinfo(root):
         blk = kv.find(body, n)
         if blk is not None:
             foot_button(blk, slot)
-            kv.setmany(blk, xpos=cx(110 + pos * (FOOT_W + FOOT_GAP)), ypos=u(880))
+            kv.setmany(blk, xpos=at(110 + pos * (FOOT_W + FOOT_GAP)), ypos=u(880))

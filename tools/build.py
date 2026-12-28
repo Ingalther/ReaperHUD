@@ -13,6 +13,7 @@ re-skinned through the scheme and patched where the layout changes. Only files t
 """
 import colorsys
 import contextlib
+import errno
 import json
 import copy
 import hashlib
@@ -2262,6 +2263,9 @@ SPEC_HINTS = ('ClassOrTeamLabel', 'SwitchCamModeKeyLabel', 'SwitchCamModeLabel',
 SPEC_KEYS = re.compile(r'SwitchCamMode|CycleTarget|ClassOrTeam', re.I)  # key hint labels (+ controller icons)
 
 
+TIP_H = 80                  # a dead player's tip, bottom left: seven lines
+
+
 def patch_spectator(root):
     """Spectator / death screen (spectator.res, spectatortournament.res).
     - The black letterbox bars are gone. The game shows them again in code on every scheme load and only sizes them
@@ -2286,8 +2290,13 @@ def patch_spectator(root):
         blk = kv.find(body, name)
         if blk is not None:
             kv.set(blk, 'font', 'RK_SpecMap')
+    # the tip in the corner: the longest of the game's take seven lines of this lettering, and the stock's box, made for
+    # its small one, cut the first and the last of them
+    tip = kv.find(body, 'TipLabel')
+    if tip is not None and kv.get(tip, 'ypos') is not None:
+        kv.setmany(tip, ypos='r%d' % (TIP_H + 3), tall=TIP_H)
     # the camera key hints were on the top bar: without it they ran over the engineer's building cards (top left, also
-    # shown while dead), so the group moves to the bottom left and ends right above the tip (r67). Only the stock
+    # shown while dead), so the group moves to the bottom left and ends right above the tip. Only the stock
     # top-left group moves (numeric ypos), not the centred "change class" line
     group = [e[1] for e in body if isinstance(e[1], list) and SPEC_KEYS.search(e[0])
              and not (kv.get(e[1], 'xpos') or 'c').lower().startswith(('c', 'r'))
@@ -2295,7 +2304,7 @@ def patch_spectator(root):
     if group:
         bottom = max(int(kv.get(b, 'ypos')) + int(kv.get(b, 'tall') or 0) for b in group)
         for b in group:
-            kv.set(b, 'ypos', 'r%d' % (70 + bottom - int(kv.get(b, 'ypos'))))
+            kv.set(b, 'ypos', 'r%d' % (TIP_H + 6 + bottom - int(kv.get(b, 'ypos'))))
     kv.remove(body, 'RK_RespawnCard')  # older builds drew the card as a separate (always visible) image
     lbl = kv.find(body, 'ReinforcementsLabel')
     if lbl is None:
@@ -2606,8 +2615,10 @@ def stock_files(work):
                     n += not rel.startswith('materials/')
         return n, work
     if not os.path.isfile(os.path.join(vpk.TF, 'tf2_misc_dir.vpk')):  # update.bat shows this and stops
-        sys.exit(f"TF2's game files are not in {vpk.TF}\n"
-                 f"Put this HUD folder into {os.path.join('...', 'Team Fortress 2', 'tf', 'custom')} and run {owner.UPDATER} from there.")
+        sys.exit(f"TF2's game files are not in {vpk.TF}\n" + (
+            f'Let Steam finish installing or updating TF2, then run {owner.UPDATER} again.' if IN_CUSTOM else
+            f"Put this HUD folder into {os.path.join('...', 'Team Fortress 2', 'tf', 'custom')} and run {owner.UPDATER} "
+            'from there.'))
     vpk.extract('../hl2/hl2_misc', ['resource/ui/basechat.res'], work)
     n = vpk.extract('tf2_misc', ['resource/*.res', 'resource/ui/*.res', 'resource/ui/*/*.res',
                                  'resource/ui/*/*/*.res', 'resource/ui/*/*/*/*.res', 'scripts/hudlayout.res',
@@ -2727,6 +2738,8 @@ def main():
     units, px = extras.screen_units(vpk.TF)   # a narrow screen (4:3, 5:4) brings CLOSE / WIDE in to fit it
     ingame.set_screen(units, px and px[1])
     minmode.set_screen(units)
+    loadout.set_screen(units)
+    screens.set_screen(units)
     ingame.set_spread(picks.get('spread'))
     ingame.set_hpbar(picks.get('hpbar'))
     minmode.set_spread(picks.get('spread'))
@@ -2771,6 +2784,9 @@ def main():
     try:
         n, pdir = stock_files(work)
         print(f'extracted {n} stock files')
+        if vpk.CHANGED:
+            warn(f"{len(vpk.CHANGED)} of TF2's own files are not as it shipped them, e.g. {vpk.CHANGED[0]}: a mod "
+                 f'changed them, or Steam was still updating TF2 (then let it finish and run {owner.UPDATER} again)')
         # the HUD's parts are made afresh in a stage of their own (outputs_in): the HUD in place, the player's files in
         # it, stays as it is until a whole, checked build replaces it (replace_parts)
         try:
@@ -2789,6 +2805,19 @@ def main():
         raise
     except BaseException as e:   # a game update the build does not know yet, a full disk...: the HUD in place stays
         drop_stage(stage)
+        full = isinstance(e, OSError) and e.errno == errno.ENOSPC
+        if full or isinstance(e, vpk.Damaged):
+            if full:
+                print('ERROR: the disk is full. An update needs about 600 MB of room while it runs. Make some, then run')
+                print(f'       {owner.UPDATER} again.')
+            else:
+                print(f"ERROR: one of TF2's game files is not whole ({e}).")
+                print('       Let Steam finish updating TF2, or have it check them (TF2 > Properties > Installed Files),')
+                print(f'       then run {owner.UPDATER} again.')
+            print('       The HUD in place and TF2\'s settings were not changed; your HUD Settings picks are kept for the')
+            print('       next update.')
+            keep_warnings()
+            sys.exit(1)
         print(f'ERROR: the build stopped ({type(e).__name__}: {e}).')
         print('       The HUD in place and TF2\'s settings were not changed; your HUD Settings picks are kept for the')
         print('       next update. If this stays, send rk_report.txt and the text above.')
@@ -2952,12 +2981,17 @@ def build_parts(work, pdir, own, refs=()):
         'resource/ui/huditemattributetracker.res': patch_tracker,
         'resource/ui/pvprankpanel.res': menu.patch_rank,
         'resource/ui/econ/questviewsubpanel.res': quest_button,
+        # the queue pages: Start Search switched off (no map picked, a friend without the game) was grey on crimson, next
+        # to invisible (buttons_rest_colour), and their titles' letters were cut off (whole_letters)
+        **{f'resource/ui/matchmakingdashboard{n}.res': queue_page for n in (
+            'casualcriteria', 'comp', 'eventmatch', 'mvmcriteria')},
         **extras.RES,  # notification toasts, the casual match summary, MvM
     }
     if cardsize.OBJ_SIZES.get(picks.get('objsize'), 1.0) != 1.0:      # moves its two tracks; the stock file fits M
         custom[cardsize.TWO_CARTS] = lambda root: None
     if picks.get('panels') == 'glass':      # only its boxes' alpha; the stock file fits SOLID
         custom['resource/ui/hudweaponselection.res'] = glass_code_frames
+    font_heights(open(os.path.join(work, 'resource/clientscheme.res'), encoding='utf-8', errors='replace').read())
     medic = os.path.join(work, 'resource', 'ui', 'hudmediccharge.res')
     if not os.path.exists(medic):
         write(medic, STOCK_MEDIC)
@@ -3128,13 +3162,14 @@ def ship_res(full, rel, custom):
     elif rel.startswith(MENU_DIRS):
         patch_menu(root, rel)
         changed = True
+    changed |= buttons_rest_colour(root)
     if not changed:
         return False
     if rel != 'resource/ui/mainmenuoverride.res':
         fill_wide_screens(root)
     glass_panels(root, rel)
     shadows_behind(root)
-    buttons_rest_colour(root)
+    whole_letters(root)
     texts_on_dark(root, rel)
     unpin(root)
     normalize_base(root)
@@ -3152,6 +3187,13 @@ def grey_low(root):
     for ent in kv.walk(root):
         if isinstance(ent[1], str) and ent[1].lower() == 'tandark':
             ent[1] = 'RK_GreyLow'
+
+
+def queue_page(root):
+    """Start Search: crimson, and a lighter one under the pointer (the stock's moss green there)."""
+    for blk in [ent[1] for ent in kv.walk(root) if isinstance(ent[1], list)]:
+        if kv.get(blk, 'defaultBgColor_override') == 'GreenSolid':
+            kv.set(blk, 'armedBgColor_override', '255 52 76 255')
 
 
 def quest_button(root):
@@ -3186,19 +3228,70 @@ def buttons_rest_colour(root):
     tournament box's Ready, the training's Replay, the store's Add to cart) the scheme's. Switched off, one with a light
     or a coloured ground of its own is written in black as in the stock: the scheme's grey is for the dark ones. Held
     down, the scheme's text is black for its red ground: one that paints no ground keeps the colour it has under the
-    pointer."""
+    pointer. True when a text stood dark on dark so: the HUD ships that file then, whatever else it changes in it (the
+    pages of the map's intro and of the round)."""
+    unread = False
     for blk in [ent[1] for ent in kv.walk(root) if isinstance(ent[1], list)]:
         if 'button' not in (kv.get(blk, 'ControlName') or '').lower():
             continue
-        rest = kv.get(blk, 'defaultFgColor_override')
+        rest, first = kv.get(blk, 'defaultFgColor_override'), kv.get(blk, 'fgcolor')
         if rest is not None:
+            unread |= dark_text(first) and not dark_text(rest)
             kv.set(blk, 'fgcolor', rest)
-        elif dark_text(kv.get(blk, 'fgcolor')):
+        elif dark_text(first):
+            unread = True
             kv.set(blk, 'fgcolor', 'Button.TextColor')
         if lit_ground(kv.get(blk, 'defaultBgColor_override')) and kv.get(blk, 'disabledfgcolor2_override') is None:
             kv.set(blk, 'disabledfgcolor2_override', '0 0 0 255')
         if kv.get(blk, 'paintbackground') == '0' and kv.get(blk, 'depressedFgColor_override') is None:
             kv.set(blk, 'depressedFgColor_override', kv.get(blk, 'armedFgColor_override') or 'Button.ArmedTextColor')
+    return unread
+
+
+FONT_TALL = {}              # by name, lowercase: the line height of the fonts that grow with the screen (font_heights)
+
+
+def font_heights(scheme_text):
+    """The scheme's fonts and the HUD's own, for whole_letters."""
+    FONT_TALL.clear()
+    fonts = kv.find(kv.find(kv.parse(scheme_text), 'Scheme'), 'Fonts') or []
+    own = {**RK_FONTS, **ingame.FONTS, **menu.FONTS, **loadout.FONTS, **extras.FONTS}
+    for name, blk in [(f[0], f[1]) for f in fonts] + list(own.items()):
+        first = next((e[1] for e in blk if isinstance(e[1], list)), None) if isinstance(blk, list) else None
+        tall = None if first is None or kv.get(first, 'yres') is not None else kv.get(first, 'tall')
+        if tall and digits(tall):
+            FONT_TALL[name.lower()] = int(tall)
+
+
+def whole_letters(root):
+    """The stock's letters are capitals of two sizes: its labels are a few units lower than a line of their font. In
+    this HUD's font the feet of a g or a p stood out of them and were cut off ("Competitive", "Party"). Such a label is
+    as high as its line, its text stays where it was, and it takes no clicks from what it reaches over now. Not one
+    that others are pinned to, nor one with a ground or a frame of its own, nor one hidden by its height (0)."""
+    ents = [ent for ent in kv.walk(root) if isinstance(ent[1], list)]
+    held = {(kv.get(ent[1], 'pin_to_sibling') or '').lower() for ent in ents} - {''}
+    for name, blk, *_ in ents:
+        tall, y = kv.get(blk, 'tall') or '', kv.get(blk, 'ypos') or ''
+        line = FONT_TALL.get((kv.get(blk, 'font') or '').lower())
+        if line is None or not (kv.get(blk, 'ControlName') or '').lower().endswith('label') or name.lower() in held \
+                or not digits(tall) or not 0 < int(tall) <= line - 3 or line - int(tall) >= 12 \
+                or not re.fullmatch(r'[rc]?-?\d{1,4}', y) \
+                or any(kv.get(blk, k) not in (None, '0', '') for k in ('wrap', 'centerwrap', 'border', 'paintbackground',
+                                                                       'pin_to_sibling')) \
+                or any(e[0].lower().endswith('_minmode') for e in blk):
+            continue
+        where, more = (kv.get(blk, 'textAlignment') or 'west').lower(), line - int(tall)
+        if not where.startswith(('north', 'south')):    # its middle stays: as much over it as under it
+            more += more % 2
+        up = 0 if where.startswith('north') else more if where.startswith('south') else more // 2
+        kv.setmany(blk, tall=int(tall) + more, ypos=moved_down(y, -up), mouseinputenabled=0)
+
+
+def moved_down(y, d):
+    """A place from the top (12), the foot (r12) or the middle (c12, c-12) of the parent, d units further down."""
+    if y[0] in 'rc':
+        return y[0] + str(int(y[1:]) + (-d if y[0] == 'r' else d))
+    return str(int(y) + d)
 
 
 def lit_ground(val):

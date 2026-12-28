@@ -432,7 +432,7 @@ def screen_units(tf):
         root = kv.parse(open(path, encoding='utf-8', errors='replace').read())
         cfg = next((v for _, v, _ in root if isinstance(v, list)), None)
         w, h = float(kv.get(cfg, 'setting.defaultres')), float(kv.get(cfg, 'setting.defaultresheight'))
-    except (OSError, TypeError, ValueError):
+    except (OSError, TypeError, ValueError, AttributeError, LookupError):     # (a damaged file)
         return None, None
     if not (1 <= w <= 100000 and 1 <= h <= 100000):   # no screen: 0, below, nan, inf, 1e308 (all of it checked
         return None, None                             # before any arithmetic)

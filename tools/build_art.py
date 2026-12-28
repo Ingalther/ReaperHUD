@@ -2144,13 +2144,12 @@ def objective_icons(out, pdir):
     payload_icons(out)
 
 
-HUB_W = 644                  # units: the loadout hub's sections, as wide as its row of nine class cards
-
-
 def hub_art(out):
     """The loadout hub (the inventory's first page): a strip over each section (number, name, rule), the glass frame
-    behind the class cards and a tile behind each of the five page buttons."""
-    w = HUB_W * 2
+    behind the class cards and a tile behind each of the five page buttons. As wide as its row of nine class cards on
+    the player's screen."""
+    import screens
+    w = screens.HUB_W * 2
     for key, num, label, jp, note in (('roster', '01', 'OPERATIVES', '兵科', 'SELECT A CLASS TO EDIT ITS LOADOUT'),
                                       ('systems', '02', 'SYSTEMS', 'システム', 'SOUL HARVEST DIVISION  //  ARMORY')):
         t = Tex(w, 28, 2)
@@ -2161,7 +2160,7 @@ def hub_art(out):
         t.rect(0, 24, 64, 27, c(RED))
         t.rect(64, 25, w, 26, c(RED, 130))
         out.thumb(f'hub_strip_{key}', t.result())
-    h = 268
+    h = 2 * screens.HUB_CARD[1] - 4
     t = glass(w, h, cuts={'tl': 22, 'br': 22}, fill_a=150, edge_a=80)
     t.brackets(8, 8, w - 8, h - 8, 20, c(WHITE, 110), 2)
     for i in range(0, w - 60, 23):                       # a ruler along the foot

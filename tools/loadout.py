@@ -86,6 +86,16 @@ SCHEME_BASE = {
 }
 
 
+def set_screen(units):
+    """5:4 is 600 units wide and the page 624: there its two columns stand closer to the middle, whole on the screen."""
+    global COL_A, COL_B, HEAD, TEAM_HEAD, SOCKET
+    by = max(0, min(16, round(312 + 2 - units / 2))) if units else 0
+    COL_A, COL_B = -312 + by, 168 - by
+    HEAD = (COL_A,) + HEAD[1:]
+    TEAM_HEAD = (COL_B, TEAM_HEAD[1], COL_B + CARD_W, TEAM_HEAD[3])
+    SOCKET = (COL_A, SOCKET[1], COL_A + CARD_W, SOCKET[3])
+
+
 def _border(image, src_w=CORNER_SRC, draw_w=CORNER, src_h=None, draw_h=None):
     return [['bordertype', 'scalable_image', None], ['backgroundtype', '2', None], ['image', T + image, None],
             ['src_corner_height', str(src_w if src_h is None else src_h), None], ['src_corner_width', str(src_w), None],
