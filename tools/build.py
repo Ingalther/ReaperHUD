@@ -3140,6 +3140,32 @@ def report_missing(done):
                      for rel, names in sorted(by_file.items())))
 
 
+PRELOAD = 'vguipreload.res'
+
+
+def preloader():
+    """Casual Preloader keeps its textures loaded through one line it adds to the HUD's main menu, a #base of a file in its
+    own VPK. An update writes the menu anew and the line was gone until the preloader was installed again: the build adds
+    it itself while that VPK is in tf/custom. Not in a build that is only made to be given to others."""
+    if not ('--install' in sys.argv or IN_CUSTOM):
+        return False
+    folder = os.path.join(vpk.TF or '', 'custom')
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return False
+    import doctor
+    import struct
+    for name in names:
+        if name.lower() in ('_casual_preloader.vpk', '_casual_preloader_dir.vpk'):
+            try:
+                if 'resource/ui/' + PRELOAD in doctor.vpk_files(os.path.join(folder, name)):
+                    return True
+            except (OSError, ValueError, IndexError, struct.error):    # damaged, or open in another program
+                pass
+    return False
+
+
 def ship_res(full, rel, custom):
     """One of TF2's .res files, laid out in the HUD's look and written into the HUD (True), or left to the game
     (False: nothing of ours changes it)."""
@@ -3186,6 +3212,8 @@ def ship_res(full, rel, custom):
     whole_letters(root)
     texts_on_dark(root, rel)
     unpin(root)
+    if rel == 'resource/ui/mainmenuoverride.res' and preloader():
+        root.insert(0, ['#base', PRELOAD, None])
     normalize_base(root)
     silence_other_health_warnings(root, rel)
     linux_texts(root)

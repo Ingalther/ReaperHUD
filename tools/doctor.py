@@ -508,6 +508,10 @@ def main():
         first = name.lower() < our_key
         if kind == 'folder' and is_this_hud(path):
             why = 'another copy of this HUD: the two copies mix their files'
+        elif files and files <= ours and not first:
+            # TF2 takes every one of its files from this HUD. Casual Preloader's stand-in menu for players without a HUD
+            # is one (a folder zz_run_preloader_again_...): it was called another HUD, but nothing of it is used
+            why = None
         elif (kind == 'folder' and is_hud_folder(path, files)) or files & HUD_MARKERS:
             why = 'another HUD: its panels mix with this one\'s'
         elif clash and first:
