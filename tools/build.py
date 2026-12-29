@@ -3350,11 +3350,11 @@ def lit_ground(val):
     return 'green' in val.lower()
 
 
-def dark_text(val):
+def dark_text(val, under=90):
     """A text colour too dark for this HUD's black cards: a neutral grey, by its numbers or its name in the scheme."""
     val = SCHEME_BY_NAME.get((val or '').lower(), val or '')
     m = re.fullmatch(r'\s*(\d+)\s+(\d+)\s+(\d+)(?:\s+\d+)?\s*', val)
-    return m is not None and luma(val) < 90 and max(map(int, m.groups())) - min(map(int, m.groups())) <= 12
+    return m is not None and luma(val) < under and max(map(int, m.groups())) - min(map(int, m.groups())) <= 12
 
 
 SCHEME_BY_NAME = {k.lower(): v for k, v in SCHEME_COLORS.items()}
@@ -3385,6 +3385,12 @@ def texts_on_dark(root, rel):
                 for key in ('fgcolor', 'fgcolor_override'):
                     if dark_text(kv.get(blk, key)):
                         kv.set(blk, key, INK_TITLE if 'title' in ent[0].lower() else INK_TEXT)
+            # a drop-down list or a text field without a light ground of its own (Select Style's list): what is
+            # picked or typed in it was the stock's dim brown, a dim grey on the black dialog
+            if ctl.endswith(('combobox', 'textentry')) and not lit_ground(kv.get(blk, 'bgcolor_override')):
+                for key in ('fgcolor_override', 'selectionTextColor_override'):
+                    if dark_text(kv.get(blk, key), 140):
+                        kv.set(blk, key, INK_TITLE)
             walk(blk, on)
     walk(root, rel in ON_DARK)
 
